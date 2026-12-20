@@ -1,6 +1,6 @@
 # Altitude · Noctis II
 
-Prototype Android de vol libre en paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd et movement.gd, sans clips préenregistrés.
+Prototype Android de vol libre en paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd et arm_pose.gd, sans clips préenregistrés.
 
 ## Pilotage
 
@@ -13,7 +13,15 @@ Prototype Android de vol libre en paysage. Le personnage fourni a été doté de
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Animation de la version 1.1
+## Animation de la version 1.2
+
+Pendant le vol, le bras droit ouvre la trajectoire et le gauche équilibre le corps. La main décrit un arc devant le buste en changeant de posture. Le solveur du bras utilise les longueurs du modèle et conserve une légère flexion du coude. Le poignet se relâche avec un décalage quand Noctis retire son bras.
+
+Au démarrage et au freinage, le thorax précède le bassin. Les cuisses entraînent ensuite les genoux et les chevilles. Même à vitesse constante, les deux jambes gardent des flexions différentes et le poids se déplace légèrement entre les hanches. La caméra suit le personnage depuis la droite pour mieux montrer les mouvements derrière la cape.
+
+Les tests vérifient notamment que les articulations continuent de bouger à vitesse stabilisée, que les coudes restent souples et que les bras reviennent sans rotation excessive au freinage.
+
+## Vol et appuis
 
 Le regard précède les épaules et le bassin au début du virage. L’inclinaison dépend de l’accélération latérale. La pose change avec la vitesse ascensionnelle, l’allongement du corps et la décélération. Les bras, les poignets et les jambes réagissent avec des délais distincts. Trois chaînes articulées reproduisent les ondulations de la cape.
 

@@ -108,4 +108,48 @@ func run():
 			var q=g.rig.get_bone_pose_rotation(j)
 			if not q.is_finite() or not q.is_normalized():safe=false
 	verify(safe,"finite normalized rotations on interrupted turns")
+	check_soft_motion()
 	quit(failures)
+
+func check_soft_motion():
+	# Sample the actual rotations under steady input, after the transition.
+	# Check both the offset between limbs and the rate of change on release.
+	g.hud.clear_input()
+	g.pos = Vector3(0.,250.,0.)
+	g.velocity = Vector3.ZERO
+	g.inertia = Vector3.ZERO
+	g.heading = 0.
+	advance(270)
+	var joints = ["ArmL","ArmR","ElbowR","KneeL","KneeR","FootR"]
+	var before = {}
+	var peak_brake = 0.
+	var smallest_bend = PI
+	var asymmetry = 0.
+	for mode in ["glide","boost","brake"]:
+		if mode=="glide": g.hud.stick=Vector2.UP
+		if mode=="boost": touch(1,g.hud.centers().boost)
+		if mode=="brake": g.hud.clear_input()
+		var reference = {}
+		var variation = {}
+		for i in 270:
+			advance(1)
+			for name in joints:
+				var q = g.rig.get_bone_pose_rotation(g.bones[name])
+				if mode=="brake" and name.begins_with("Arm"):
+					peak_brake = maxf(peak_brake,60.*q.angle_to(before[name]))
+				before[name] = q
+				if i==120: reference[name] = q
+				if i>=120:
+					var change = reference[name].angle_to(q)
+					variation[name] = maxf(variation.get(name,0.),change)
+			if mode!="brake" and i>=120:
+				var a = g.rig.get_bone_global_pose(g.bones.ArmR).origin
+				var b = g.rig.get_bone_global_pose(g.bones.ElbowR).origin
+				var c = g.rig.get_bone_global_pose(g.bones.WristR).origin
+				smallest_bend = minf(smallest_bend,(b-a).angle_to(c-b))
+				asymmetry += absf(g.channels.kneeL-g.channels.kneeR)
+		if mode!="brake":
+			verify(variation.values().min()>deg_to_rad(2.) and variation.values().max()<deg_to_rad(32.),mode+" retains small joint movements")
+	verify(smallest_bend>.24,"elbow remains slightly bent")
+	verify(asymmetry/300.>.14,"staggered knee flexion")
+	verify(peak_brake>0. and peak_brake<8.,"controlled arm speed while braking")

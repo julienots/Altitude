@@ -33,3 +33,18 @@ func spring(key:String, target:float, hz:float, dt:float, damping:float=.93)->fl
 
 func cloth_phase(speed:float,dt:float):
 	wind_phase=fmod(wind_phase+dt*(3.25+sqrt(speed)*1.03),TAU*100.)
+
+# Slowly changing load across the hips, with a different period from breathing.
+var balance = 0.
+var air_drift = 0.
+var bend_rate = 0.
+var flare = 0.
+var extension = 0.
+var arms = {}
+
+func weight_shift(clock: float, dt: float, airborne: float, speed: float):
+	var phase = clock*1.23 + .51*sin(.83*clock)
+	var shift = .71*sin(phase)+.29*sin(2.03*clock+.31)
+	balance = spring("balance", shift, 1.03, dt)
+	var eddy = .66*sin(clock*2.59+.76*sin(clock*1.17))+.34*sin(4.21*clock)
+	air_drift = spring("drift",eddy*airborne*(.53+.47*speed),1.26,dt,.8)
