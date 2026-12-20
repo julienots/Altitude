@@ -4,6 +4,13 @@ var phase=.19
 var weight=0.
 var run=0.
 var stride=0.
+var rest=0.
+var stop=0.
+var roll_hips=0.
+var travel=0.
+var last_speed=0.
+var foothold=0.
+var cross_slope=0.
 var duty=.62
 var hip_twist=0.
 var sway=0.
@@ -47,21 +54,47 @@ func advance(dt,speed):
 	run=game.spring("run",smoothstep(1.75,3.54,speed_on_foot),3.7,dt,1.)
 	# Contact covers a smaller part of a stride as the runner accelerates.
 	# In a run both feet leave the ground between contacts.
-	var hz=lerpf(.65+.20*speed_on_foot,1.15+.108*speed_on_foot,run)
-	if speed_on_foot>.025:
+	# Keep the swing leg travelling while the front leg takes the load.
+	# Damping the stride avoids changing the contact interval in a single frame.
+	var hz=lerpf(.565+.297*speed_on_foot,1.07+.102*speed_on_foot,run)
+	var stop_goal=clampf((last_speed-speed_on_foot)/maxf(23.*dt,.001),0.,1.) if game.on_land else 0.
+	stop=game.spring("plant",stop_goal,3.8,dt,1.)
+	last_speed=speed_on_foot
+	travel=game.spring("stride",speed_on_foot/hz,5.1,dt,1.)
+	if speed_on_foot>.025 or (weight>.05 and game.on_land):
 		phase=fposmod(phase+hz*dt,1.)
 		if phase<old or (old<.5 and phase>=.5):sound()
 	elif weight<.001:phase=.19
 	if not was_grounded and game.on_land and game.t>.1:sound()
 	was_grounded=game.on_land
-	stride=speed_on_foot/hz
-	duty=clampf(.81/maxf(stride,.01),.24,.615)
+	stride=maxf(0.,travel)
+	duty=clampf(lerpf(.75,.688,run)/maxf(stride,.01),.527-.34*run,.615)
 	var wave=TAU*phase
 	swing=-cos(wave+.24)*weight
-	hip_twist=.105*swing
-	sway=(.047-.025*run)*weight*sin(wave+.20)
-	var compression=cos(2.*wave-1.11*run)
-	bob=weight*lerpf(-.056-.031*compression,-.077-.060*compression,run)
+	rest=(1.-weight)*(.65+.35*sin(.98*game.t+.23*sin(game.t*.51)))
+	hip_twist=.086*swing+.048*rest
+	sway=(.033-.014*run)*weight*sin(wave+.20)+.025*rest
+	roll_hips=(.035+.014*run)*weight*sin(wave+.53)+.021*rest
+	var compression=cos(2.*wave-lerpf(.0,1.32,run))
+	# Pass over a nearly straight support leg. The shorter a step is,
+	# the smaller the dip at heel strike.
+	var step_drop=.026*smoothstep(.57,1.61,stride)
+	bob=weight*lerpf(.017-step_drop*(1.+compression),-.011-.023*compression,run)
+	bob+=.017*(1.-weight)-.054*stop
+	# Land a little farther uphill so the ankle under the weight-bearing
+	# hip stays within reach on both the near and far sides of a stride.
+	var grade=0.
+	var lateral=0.
+	if game.on_land:
+		var step_axis=Vector3.FORWARD.rotated(Vector3.UP,game.heading)*.5
+		grade=game.world.ground(game.pos+step_axis)-game.world.ground(game.pos-step_axis)
+		var across=step_axis.cross(Vector3.UP)*-.308
+		var base=game.pos-.07*step_axis
+		var foot_axis=across+.098*step_axis
+		lateral=atan2(game.world.ground(base+foot_axis)-game.world.ground(base-foot_axis),.216)
+	cross_slope=game.spring("cross_slope",clampf(lateral,-.15,.15),3.7,dt,1.)
+	roll_hips+=cross_slope*(1.-weight)
+	foothold=game.spring("foothold",clampf(.55*grade,-.081,.081),4.,dt,1.)
 	load=game.spring("load",clampf(game.inertia.dot(Vector3.FORWARD.rotated(Vector3.UP,game.heading))/23.,-1.,1.),2.3,dt)
 
 func plan_foot(foot,side,frame):
@@ -71,20 +104,31 @@ func plan_foot(foot,side,frame):
 	var lift=0.
 	var roll=0.
 	var z=0.
+	# At speed the heel lands closer to the centre of mass and the leg
+	# extends further behind. Match ground velocity at both ends of swing.
+	var back=lerpf(.043,.085,run)
+	var heel=lerpf(-.162,-.064,run)
+	var toe=lerpf(.47,.67,run)
 	var supporting=f<duty and game.on_land and weight>.88
 	if f<duty:
 		var u=f/duty
-		z=span*(.5-u)
-		roll=-.145*(1.-smoothstep(.0,.26,u))+(.43+.28*run)*smoothstep(.61,1.,u)
+		z=span*(.5-u)-back
+		roll=heel*(1.-smoothstep(0.,.26,u))+toe*smoothstep(lerpf(.68,.42,run),1.,u)
 	else:
 		var u=(f-duty)/(1.-duty)
-		# Heel recovery, knee drive, then reach and lower the heel.
-		z=span*(smoothstep(.03,.93,u)-.5)-(.078+.23*run)*sin(TAU*u)
-		lift=sin(PI*u)*(.097+run*(.244+.17*cos(PI*u)))
-		roll=lerpf(.43+.28*run,-.145,smoothstep(.10,.90,u))+.55*run*sin(PI*u)
+		var arc=sin(PI*u)
+		var swing_start=cos(PI*u)
+		# Cubic Hermite curve. Recover the heel early and allow the tibia
+		# to extend after the knee has passed the standing leg.
+		z=span*(smoothstep(0.,1.,u)-.5)-back-stride*(1.-duty)*u*(1.-u)*(1.-2.*u)
+		z+=run*.153*arc*arc*(1.+swing_start)
+		z+=.067*run*sin(TAU*u)*arc
+		lift=arc*lerpf(.055+.026*swing_start,.215+.147*swing_start,run)
+		lift+=.15*run*smoothstep(.59,.83,u)*minf(1.,(1.-u)/.148)
+		roll=lerpf(toe,heel,smoothstep(.205,.84,u))+.40*run*sin(PI*minf(u/.61,1.))
 	roll*=weight
-	var width=lerpf(.198,.112-.038*run,weight)
-	var point=game.pos+frame*Vector3(width*side,0.,z*weight-.045)
+	var width=lerpf(.154,.104-.028*run,weight)
+	var point=game.pos+frame*Vector3(width*side,0.,lerpf(-.035+.049*side,z+foothold,weight))
 	# Keep the boot in world space through stance. A short correction
 	# releases it on hard turns, stops or sudden changes of stride length.
 	if supporting:
@@ -102,7 +146,7 @@ func plan_foot(foot,side,frame):
 	var tilt=1.-clampf(lift*2.,0.,1.)
 	foot.shoe=frame*Basis(Vector3.BACK,bank*tilt)*Basis(Vector3.RIGHT,roll-slope*tilt)*Basis(Vector3.UP,side*.08)
 	# The pivot rolls from the heel to the front of the boot on push-off.
-	var pivot=(.186 if roll>0. else -.05)*sin(roll)
+	var pivot=(.174 if roll>0. else -.064)*sin(roll)
 	point.y=floor_y+.125*cos(roll)+pivot+lift*weight
 	foot.target=point
 
@@ -116,9 +160,15 @@ func fit_pelvis(frame,body,offset,contact):
 		var foot=feet[suffix]
 		plan_foot(foot,1. if suffix=="L" else -1.,frame)
 		var delta=pelvis+body*foot.hip-foot.target
-		var max_leg=foot.a+foot.b-.003
+		var max_leg=foot.a+foot.b-.0022
 		var reach=sqrt(maxf(.12,max_leg*max_leg-delta.x*delta.x-delta.z*delta.z))
-		lower=maxf(lower,delta.y-reach)
+		# Transfer the load continuously during toe-off and heel strike.
+		# A swinging boot must never pull the body sharply downwards.
+		var excess=maxf(0.,delta.y-reach)
+		var distance_to_stance=maxf(0.,minf(foot.phase-duty,1.-foot.phase))
+		var free=smoothstep(.0,.105,distance_to_stance)*weight
+		foot.target.y+=free*excess
+		lower=maxf(lower,(1.-free)*excess)
 	offset.y-=clampf(lower,0.,.26)*contact
 	return offset
 

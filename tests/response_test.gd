@@ -141,10 +141,14 @@ func check_budget(g):
 	verify(policy.level==0,"single spike does not change rendering quality")
 	for i in 260:policy.sample(1./30.)
 	verify(policy.level==2 and g.get_viewport().scaling_3d_scale<base and not g.world.sun.shadow_enabled,"sustained slow frames reduce 3D load")
+	g.world.set_detail(policy.level)
+	verify(g.world.foliage.size()>1 and g.world.foliage.all(func(mesh):return mesh.visible_instance_count>0 and mesh.visible_instance_count<=ceili(mesh.instance_count*.37)),"trim grass and tree density on slow devices")
 	verify(hud_size==g.hud.size,"unchanged HUD coordinates")
 	for i in 600:policy.sample(1./60.)
 	verify(policy.level==2,"no immediate rebound in rendering cost")
 	for i in 2700:policy.sample(1./60.)
+	g.world.set_detail(policy.level)
+	verify(g.world.foliage.all(func(mesh):return mesh.visible_instance_count==mesh.instance_count),"restore full foliage")
 	verify(policy.level==0 and g.world.sun.shadow_enabled,"recovery after sustained headroom")
 
 func check_sectors(g):

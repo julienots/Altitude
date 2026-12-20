@@ -1,16 +1,19 @@
 shader_type sky;
-uniform sampler2D pattern : repeat_enable, filter_linear_mipmap;
+uniform sampler2D panorama : filter_linear, repeat_enable;
 void sky(){
  vec3 ray=EYEDIR;
- float h=max(0.,ray.y);
- vec3 light=normalize(vec3(.48,.21,-1.));
- float glow=max(0.,dot(ray,light));
- vec3 base=mix(vec3(.98,.78,.62),vec3(.16,.42,.69),1.-exp(-h*4.8));
- base+=vec3(.23,.17,.1)*pow(glow,12.);
- vec2 uv=ray.xz/(h+.025)*.052;
- float density=texture(pattern,uv).a*.74+texture(pattern,uv*3.1).b*.26;
- float cloud=smoothstep(.43,.75,density)*smoothstep(.025,.25,h);
- vec3 silver=mix(vec3(1.,.92,.82),vec3(.50,.57,.70),smoothstep(.57,.94,density));
- base=mix(base,silver,cloud*.88);
- COLOR=base+vec3(1.,.74,.39)*(pow(glow,260.)*.49+smoothstep(.99989,.99996,glow));
+ // Rotate the photographed sky to the island's sun. Preserve a little of
+ // the horizon colour below eye level for reflections in the armour.
+ float h=max(.001,ray.y);
+ float longitude=atan(ray.x,-ray.z)/TAU+.52842;
+ float latitude=.5-atan(h*3.13,max(.0001,length(ray.xz)))/PI;
+ vec3 light=texture(panorama,vec2(longitude,latitude)).rgb*1.35;
+ vec3 sky=pow(light/(light+vec3(.69)),vec3(.62));
+ sky*=vec3(1.,1.055,1.14);
+ vec3 haze=vec3(.935,.804,.687);
+ sky=mix(haze,sky,smoothstep(.002,.092,h));
+ float glow=max(0.,dot(ray,normalize(vec3(.48,.33,-1.))));
+ sky+=vec3(.47,.308,.162)*pow(glow,86.);
+ sky+=vec3(1.,.87,.69)*smoothstep(.99991,.99999,glow);
+ COLOR=mix(vec3(.185,.199,.185),sky,smoothstep(-.25,.0,ray.y));
 }

@@ -33,7 +33,15 @@ func frames(n,dt=1./60.):
 func bone(key):
 	return g.rig.global_transform*g.rig.get_bone_global_pose(g.bones[key]).origin
 
+func knee_degrees(side):
+	var knee=bone("Knee"+side)
+	return rad_to_deg((knee-bone("Thigh"+side)).angle_to(bone("Foot"+side)-knee))
+
 func measure(running):
+	var angles={"L":[],"R":[]}
+	var max_bend=0.
+	var old_head=bone("Head").y-g.pos.y
+	var vertical=0.
 	var previous={}
 	var slip=0.
 	var tracking=0.
@@ -44,6 +52,9 @@ func measure(running):
 	var ground_error=0.
 	for i in 120:
 		frames(1)
+		var head=bone("Head").y-g.pos.y
+		vertical=maxf(vertical,absf(head-old_head))
+		old_head=head
 		ground_error=maxf(ground_error,absf(g.pos.y-g.world.ground(g.pos)-1.05))
 		for key in g.gait.feet:
 			var foot=g.gait.feet[key]
@@ -52,7 +63,10 @@ func measure(running):
 			tracking=maxf(tracking,ankle.distance_to(foot.target))
 			lift[key]=maxf(lift[key],ankle.y-g.world.ground(ankle)-.125)
 			reach[key]=maxf(reach[key],hand.x-g.pos.x)
+			var bend=knee_degrees(key)
+			max_bend=maxf(max_bend,bend)
 			if foot.planted:
+				angles[key].append(bend)
 				if previous.has(key):
 					var drift=ankle-previous[key]
 					slip=maxf(slip,Vector2(drift.x,drift.z).length())
@@ -61,6 +75,17 @@ func measure(running):
 		if previous.is_empty():suspended+=1
 	var impacts=g.gait.footfalls-count
 	print("run=",running," contacts=",impacts," flight frames=",suspended," slip=",slip," reach=",reach," lift=",lift," tracking=",tracking)
+	for key in angles:
+		var samples=angles[key]
+		samples.sort()
+		if samples.is_empty():
+			verify(false,"no stance samples")
+			continue
+		var typical=samples[samples.size()/2]
+		print("stance ",key," range ",samples[0]," to ",samples[-1]," median ",typical)
+		verify(samples[0]>3. and typical<(44. if running else 26.),"soft extension on supporting leg "+key)
+	verify(max_bend<(120. if running else 64.),"heel recovery without excessive folding")
+	verify(vertical<(.023 if running else .017),"no vertical snap at the end of swing")
 	verify(g.on_land and ground_error<.001,"body follows dry ground")
 	verify(tracking<.004 and slip<.003,"both boots reach targets and hold stance without sliding")
 	verify(minf(lift.L,lift.R)>(.32 if running else .08),"both knees recover the trailing leg")
@@ -75,6 +100,7 @@ func run():
 	var view=g.camera.basis
 	touch(0,pad+Vector2(3,3))
 	frames(25)
+	verify(maxf(knee_degrees("L"),knee_degrees("R"))<16.,"standing tall at rest")
 	verify(g.on_land and start==g.pos,"start grounded and reject center jitter")
 	touch(0,pad,false)
 	touch(0,pad+Vector2(38,0))
@@ -125,6 +151,7 @@ func run():
 	verify(not g.on_land and g.velocity.x< -13. and g.pos.y-g.world.ground(g.pos)>4.,"intentional running takeoff")
 	drag(Vector2.RIGHT)
 	frames(40)
+	verify(maxf(knee_degrees("L"),knee_degrees("R"))<38.,"relaxed legs in upright flight")
 	verify(g.velocity.z< -13.9 and absf(g.velocity.x)<.05,"airborne stick also follows the screen")
 	touch(1,h.centers().down)
 	frames(110)

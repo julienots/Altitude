@@ -15,7 +15,13 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Déplacements de la version 1.7
+## Déplacements de la version 1.8
+
+Le bassin suit le dénivelé entre les bottes au repos. À la marche, la jambe de soutien se déplie à mesure que le poids passe au-dessus du pied. La hauteur du bassin varie avec la longueur du pas. Le talon remonte moins haut pendant la course. Le calcul du retour du pied tient compte de la vitesse à laquelle la botte quitte le sol puis y revient. La cape continue à onduler après le freinage.
+
+Le test de foulée suit les positions des hanches, des genoux et des chevilles sur le modèle. Il mesure la flexion pendant les appuis de chaque côté, la hauteur du talon, l’amplitude verticale de la tête et la stabilité des bottes. Le test vérifie aussi la posture debout et le vol stationnaire. Les mesures dépendent de la pente, de l’allure et de la phase de la foulée.
+
+## Pilotage au joystick
 
 Le joystick commande une direction par rapport à la caméra, au sol comme en vol. Quand on le maintient sur le côté, Noctis se tourne puis continue tout droit. La zone neutre couvre 6,5 % du rayon. La vitesse augmente progressivement jusqu’à environ 6 km/h à mi-course, puis atteint 21 km/h en bout de course. Un changement de sens freine d’abord le déplacement en cours.
 
@@ -56,7 +62,7 @@ Les tests suivent les poignets par rapport aux épaules dans le repère du thora
 | Passage au niveau de l’épaule | 183 ms | 183 ms |
 | Poignet à 45 cm au-dessus de l’épaule dans le repère du buste | 300 ms | 300 ms |
 
-Ces mesures excluent la latence tactile et celle de l’écran. Sur Android, le moteur vise 60 images par seconde et peut réduire la résolution 3D, l’anticrénelage puis les ombres si la cadence reste basse. Les boutons conservent leur taille. Le terrain est découpé en secteurs pour que le moteur écarte les zones hors champ.
+Ces mesures excluent la latence tactile et celle de l’écran. Sur Android, le moteur vise 60 images par seconde et peut réduire la résolution 3D, l’anticrénelage, la densité de la végétation puis les ombres si la cadence reste basse. Les boutons conservent leur taille. Le terrain est découpé en secteurs pour que le moteur écarte les zones hors champ.
 
 ## Animation du corps
 
@@ -71,6 +77,12 @@ Les tests vérifient notamment que les articulations continuent de bouger à vit
 Le regard précède les épaules et le bassin au début du virage. L’inclinaison dépend de l’accélération latérale. La pose change avec la vitesse ascensionnelle, l’allongement du corps et la décélération. Les bras, les poignets et les jambes réagissent avec des délais distincts. Trois chaînes articulées reproduisent les ondulations de la cape.
 
 La poussée vers le haut s’amorce par une flexion des jambes lorsque le personnage se trouve au sol. À l’atterrissage, le jeu règle la flexion des genoux d’après la hauteur du terrain sous chaque botte. Les mouvements utilisent des ressorts amortis et une approximation cinématique des appuis. Le système est procédural, sans capture de mouvements ni simulation intégrale du tissu.
+
+## Relief et éclairage
+
+La scène utilise les textures [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock), [Grass Path 2](https://polyhaven.com/a/grass_path_2), [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) et le panorama HDR [Sunflowers Pure Sky](https://polyhaven.com/a/sunflowers_puresky) de Poly Haven, sous [licence CC0](https://polyhaven.com/license). Les fichiers utilisés en jeu sont regroupés dans landscape. Le jeu fonctionne hors ligne.
+
+Les conifères du plateau et leurs branches sont générés par pines.gd. Ils sont décoratifs et ne bloquent pas le personnage. Le jeu réduit le nombre d’arbres et de touffes d’herbe si la cadence reste basse sur Android.
 
 ## Développement
 

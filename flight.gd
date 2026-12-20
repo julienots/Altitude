@@ -76,7 +76,9 @@ func _ready():
 	chase(0.)
 
 func _process(dt):
-	if android:frame_budget.sample(dt)
+	if android:
+		frame_budget.sample(dt)
+		world.set_detail(frame_budget.level)
 	# Keep the same number of substeps around 30/60 Hz despite small timing
 	# fluctuations. Publish just the last pose, HUD and material uniforms.
 	var elapsed=minf(dt,.125)
@@ -309,10 +311,10 @@ func pose(dt,sprint=0.):
 	var base = direction*Basis(Vector3.BACK,roll+slip)*Basis(Vector3.RIGHT,lean)
 	var contact=maxf(landing_weight,preload_weight)
 	var grounded=gait.weight*contact
-	var body_basis = base*Basis(Vector3.UP,-twist_back+gait.hip_twist*contact)
+	var body_basis = base*Basis(Vector3.UP,-twist_back+gait.hip_twist*contact)*Basis(Vector3.BACK,gait.roll_hips*contact)
 	var bob = hover*(.073*breath+.021*sin(t*3.1))-.057*up_load*airborne+.039*air_drift*prone
 	bob+=hover*(-.13*aura.gather+.12*aura.release)
-	var settle = .245*readiness+.026*landing_weight
+	var settle = .148*readiness+.026*landing_weight
 	var offset = Vector3(.075*hover*balance+.032*air_drift,bob-settle,-.085*readiness+.034*hover*cos(1.59*t))
 	offset.x+=gait.sway*contact
 	offset.y+=gait.bob*contact
@@ -325,9 +327,9 @@ func pose(dt,sprint=0.):
 	arch+=hover*(.28*aura.gather-.17*aura.release)
 	arch+=spring("brace",(.16*powers.windup-.13*powers.recoil)*hover,4.1,dt)
 	arch += .47*readiness+.18*anticipation-.18*push-.055*flare
-	var ground_lean=(.065+.21*gait.run+.135*gait.load)*grounded
+	var ground_lean=(.055+.173*gait.run+.117*gait.load)*grounded-.075*gait.stop*contact
 	arch+=ground_lean
-	var lateral = -.11*hover*balance-.093*roll-.066*air_drift+.79*gait.sway*contact-.13*grounded*chest_turn
+	var lateral = -1.32*gait.roll_hips*contact-.11*hover*balance-.093*roll-.066*air_drift+.79*gait.sway*contact-.13*grounded*chest_turn
 	var waist = spring("waist",arch*.47,1.99,dt,.82)
 	bend("Spine",waist,twist*.42,lateral*.61)
 	bend("Chest",arch-waist,twist*.58,lateral*.39)
@@ -358,8 +360,8 @@ func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
 	hang += hover*(-.37*glide+.14*outside-.15*inside)
 	var forward = 2.935+.043*cycle-.07*outside+.044*air_drift+.018*side
 	var stride=gait.weight*landing_weight
-	var pump=-cos(TAU*gait.phase+.29)*side
-	var arm_swing=lerpf(.20+.49*pump,.73+.96*pump,gait.run)
+	var pump=-cos(TAU*gait.phase+.42-.19*gait.run)*side
+	var arm_swing=lerpf(.135+.435*pump,.596+.972*pump,gait.run)+.038*side+.032*cycle
 	hang=lerpf(hang,arm_swing,stride)
 	var aim = lerpf(hang,forward,reach)
 	aim += .31*flare+.18*anticipation+.12*push
@@ -398,34 +400,34 @@ func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
 	wide += .08*absf(glide)*hover+.48*flare+.38*dive+.18*readiness+.21*anticipation
 	wide = lerpf(wide,.108+.072*outside+.035*cycle,reach)+.105*passing+.088*transit+.86*push
 	wide=lerpf(wide,-.26,gather)+.56*unleash+.065*aura.level*hover
-	wide=lerpf(wide,.18+.08*gait.run-.072*pump,stride)
+	wide=lerpf(wide,.125+.023*gait.run-.155*pump-.053*gait.run,stride)
 	if powers.mode!="":wide=open
 	var spread = spring("span"+suffix,wide,3.29-.11*side,dt,.81)
 	var flex = .80+.22*hover+.23*cycle*relax+.19*side*balance*hover
 	flex += .34*flare+.28*readiness+.29*inside-.25*glide*hover
 	flex = lerpf(flex,.39+.083*cycle+.035*side,reach)+.56*passing+.20*transit
 	flex=lerpf(flex,1.78,gather)-.25*unleash
-	flex=lerpf(flex,lerpf(.54+.21*pump,1.38+.27*pump,gait.run),stride)
+	flex=lerpf(flex,lerpf(.50+.148*pump,1.46+.33*pump,gait.run),stride)
 	if powers.mode!="":flex=elbow
 	var fold = spring("elbow"+suffix,flex,4.16-.16*side,dt,.94)
 	var swivel = spring("elbow_out"+suffix,.42+.14*cycle+.21*outside-.27*reach,2.55,dt)
-	var shoulder = spring("scapula"+suffix,.16*reach+.086*passing+.085*push+.039*cycle,3.92,dt)
-	bend("Clavicle"+suffix,-.067*push,-side*(.14*reach-.09*flare+.046*cycle),side*shoulder)
+	var shoulder = spring("scapula"+suffix,.082*stride*pump+.16*reach+.086*passing+.085*push+.039*cycle,3.92,dt)
+	bend("Clavicle"+suffix,-.067*push,-side*(.14*reach-.09*flare+.046*cycle+.173*stride*pump),side*shoulder)
 	if publish:arms[suffix].solve(angle,spread,swivel,fold)
 	var lag = clampf(rates["sweep"+suffix],-5.,5.)
 	var hand = spring("hand"+suffix,.14*cycle*relax+.19*flare+.27*push-.09*reach+.038*lag,2.6,dt,.84)
-	bend("Wrist"+suffix,hand-.23*casting,side*(.09+.13*drift+.31*casting),-side*(.084*hover+.058*cycle))
+	bend("Wrist"+suffix,hand-.23*casting+.088*stride,side*(.09+.13*drift+.31*casting+.23*stride),-side*(.084*hover+.058*cycle))
 
 func pose_leg(dt,suffix,side,hover,cycle,up_load):
 	# The hip responds first. The shin and foot follow at successively lower
 	# frequencies. The forward knee is staggered, not mirrored by the other.
 	var loaded = maxf(0.,-roll*side)
-	var bend = .57+.34*side+.15*cycle+.17*balance*side
-	var loose = .32+.16*side+.10*cycle+.075*air_drift*side
+	var bend = .295+.162*side+.094*cycle+.082*balance*side
+	var loose = .192+.087*side+.075*cycle+.052*air_drift*side
 	var fold = hover*bend+prone*loose*(1.-.38*surge)
 	fold+=hover*(.12*casting+.17*powers.recoil)
 	fold=lerpf(fold+.35*hover*aura.gather,.17+side*.08,hover*aura.release)
-	fold += .39*loaded+.54*flare+.27*anticipation+.26*absf(leg_delay)+.19*maxf(0.,up_load)
+	fold += .25*loaded+.39*flare+.22*anticipation+.18*absf(leg_delay)+.12*maxf(0.,up_load)
 	var thigh_aim = -.76*fold+.16*prone+.56*leg_delay-.21*flare+.09*side*hover*cycle+.17*hover*glide
 	var thigh = spring("thigh"+suffix,thigh_aim,2.62+side*.24,dt,.84)
 	var knee = spring("knee"+suffix,clampf(fold,.07,1.54),2.01+side*.18,dt,.74)
@@ -441,7 +443,10 @@ func animate_cape(dt,hover,drive):
 	# catches more air during a turn. Damp the hem near the ground.
 	var slipstream=smoothstep(.6,20.,Vector2(velocity.x,velocity.z).length())*hover
 	slipstream+=gait.weight*landing_weight*(.36+.56*gait.run)
-	var impulse=clampf(.14*hover+.22*prone+.11*drive+.31*flare+.35*push+.25*readiness-.057*bend_rate+.55*slipstream,.08,1.12)
+	# Keep a running fold after the shoulders stop, with more freedom
+	# towards the outer edges of the hem.
+	var draft=spring("wake",slipstream,1.89,dt,.78)
+	var impulse=clampf(.14*hover+.22*prone+.11*drive+.31*flare+.35*push+.25*readiness-.057*bend_rate+.50*draft,.08,1.12)
 	var billow=spring("cloth",impulse+.14*casting+.23*powers.recoil+.36*aura.release+.08*aura.level,2.,dt,.74)
 	for side in [-1,0,1]:
 		var track=["Right","Mid","Left"][side+1]
@@ -455,11 +460,12 @@ func animate_cape(dt,hover,drive):
 			var ripple=sin(phase)+.35*sin(phase*1.66+.8*side)
 			var amplitude=(.050+.083*prone+.024*surge+.063*slipstream)*(.29+u)
 			var load=clampf(roll*side,-.8,.8)
-			var target=billow*(1.-.63*u)+amplitude*ripple+.105*load*u
+			var fold=draft*landing_weight*u*(.29*sin(1.47*wind_phase-1.6*i+.59*side)+.125*side*sin(wind_phase*.78-i*.54))
+			var target=billow*(1.-.63*u)+amplitude*ripple+.105*load*u+fold
 			target+=.087*side*sin(t*2.7-u*3.)*hover+.18*push*sin(u*PI)
 			target+=.078*u*air_drift-.092*u*bend_rate+.16*readiness*u
-			var pitch=spring(key,clampf(target+.55*slipstream*u,-.08,1.18),3.7-u*1.72,dt,.74)
-			var yaw=(.13*turn+.025*roll_speed+.068*balance)*u+.053*sin(phase*.75)*u
+			var pitch=spring(key,clampf(target+.56*draft*u,-.08,1.18),3.7-u*1.72,dt,.74)
+			var yaw=(.13*turn+.055*fold+.025*roll_speed+.068*balance)*u+.053*sin(phase*.75)*u
 			var bank=(-.22*roll-.068*roll_speed-.094*air_drift)*u+.036*cos(phase)*u
 			bend(key,pitch-parent_pitch,yaw-parent_yaw,bank-parent_roll)
 			parent_pitch=pitch

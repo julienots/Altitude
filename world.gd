@@ -12,6 +12,8 @@ const GRID=int(N/DIVISIONS)
 var sun=DirectionalLight3D.new()
 var rock=ShaderMaterial.new()
 var tiles=[]
+var foliage=[]
+var detail=0
 var last_tile=Vector2i(-100,-100)
 
 func _ready():
@@ -19,36 +21,36 @@ func _ready():
 	sky.radiance_size=Sky.RADIANCE_SIZE_128
 	var clouds=ShaderMaterial.new()
 	clouds.shader=preload("res://horizon.gdshader")
-	clouds.set_shader_parameter("pattern",TEX)
+	clouds.set_shader_parameter("panorama",preload("res://landscape/sunflowers_puresky_1k.hdr"))
 	sky.sky_material=clouds
 	var env=Environment.new()
 	env.sky=sky
 	env.background_mode=Environment.BG_SKY
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color(.84,.9,1.)
-	env.ambient_light_energy=.73
+	env.ambient_light_energy=.78
 	env.fog_enabled=true
-	env.fog_density=.0014
-	env.fog_light_color=Color(.64,.73,.81)
+	env.fog_density=.0025
+	env.fog_light_color=Color(.70,.76,.826)
 	env.fog_sky_affect=0.
 	var we=WorldEnvironment.new()
 	we.environment=env
 	add_child(we)
 
 	add_child(sun)
-	sun.look_at(Vector3(-.48,-.38,1.))
-	sun.light_energy=1.86
+	sun.look_at(Vector3(-.48,-.33,1.))
+	sun.light_energy=1.88
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=13.
 	sun.shadow_bias=.027
 	sun.shadow_normal_bias=.58
-	sun.light_color=Color("ffdeae")
+	sun.light_color=Color("ffe3bc")
 	var rim=DirectionalLight3D.new()
 	add_child(rim)
 	rim.look_at(Vector3(.5,-.5,-1.))
 	rim.light_color=Color("aacfff")
-	rim.light_energy=.63
+	rim.light_energy=.49
 	var ocean=MeshInstance3D.new()
 	var plane=PlaneMesh.new()
 	plane.size=Vector2.ONE*4800
@@ -65,6 +67,10 @@ func _ready():
 	build_islands()
 	rock.shader=preload("res://rock.gdshader")
 	rock.set_shader_parameter("pattern",TEX)
+	rock.set_shader_parameter("turf",preload("res://landscape/aerial_grass_rock_diff_1k.jpg"))
+	rock.set_shader_parameter("turf_n",preload("res://landscape/aerial_grass_rock_nor_gl_1k.jpg"))
+	rock.set_shader_parameter("scree",preload("res://landscape/rocky_terrain_02_diff_1k.jpg"))
+	rock.set_shader_parameter("gravel",preload("res://landscape/grass_path_2_diff_1k.jpg"))
 	rock.set_shader_parameter("relief",relief)
 	for z in DIVISIONS:
 		for x in DIVISIONS:
@@ -80,6 +86,13 @@ func _ready():
 					tiles.append(obj)
 	follow(Vector3.ZERO)
 	plant_meadow()
+	preload("res://pines.gd").new().populate(self)
+
+func set_detail(level):
+	if detail==level:return
+	detail=level
+	for mesh in foliage:
+		mesh.visible_instance_count=ceili(mesh.instance_count*[1.,.68,.37][level])
 
 func plant_meadow():
 	# Small near-field detail on the starting ridge. A single instanced
@@ -87,15 +100,15 @@ func plant_meadow():
 	var grass=MultiMeshInstance3D.new()
 	var cluster=SurfaceTool.new()
 	cluster.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 5:
+	for i in 9:
 		var ray=Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
 		var base=ray*.069
-		var width=ray.cross(Vector3.UP)*.018
-		cluster.set_color(Color("30402a"))
+		var width=ray.cross(Vector3.UP)*.010
+		cluster.set_color(Color("51492c"))
 		cluster.add_vertex(base-width)
 		cluster.add_vertex(base+width)
-		cluster.set_color(Color("b2a448"))
-		cluster.add_vertex(base+ray*.095+Vector3.UP*(.074+.014*i))
+		cluster.set_color(Color("b8ad64"))
+		cluster.add_vertex(base+ray*.073+Vector3.UP*(.085+.012*i))
 	var mat=StandardMaterial3D.new()
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -105,7 +118,7 @@ func plant_meadow():
 	patches.transform_format=MultiMesh.TRANSFORM_3D
 	patches.use_colors=true
 	patches.mesh=cluster.commit()
-	patches.instance_count=5100
+	patches.instance_count=6800
 	var rng=RandomNumberGenerator.new()
 	rng.seed=1234
 	for i in patches.instance_count:
@@ -113,10 +126,12 @@ func plant_meadow():
 		var z=rng.randf_range(-32.,32.)
 		var p=Vector3(MEADOW.x+x,0.,MEADOW.y+z)
 		p.y=ground(p)-.01
-		var scale=rng.randf_range(.42,1.14)*(.86+.38*sin(x*1.6+cos(z))*sin(z*.72))
+		var scale=rng.randf_range(.53,1.31)*(.98+.64*sin(x*1.6+cos(z))*sin(z*.72))
+		scale*=lerpf(.18,1.,smoothstep(.59,1.4,absf(p.z-148.-.98*sin(p.x*.22)-.57*sin(p.x*.43))))
 		patches.set_instance_transform(i,Transform3D(Basis(Vector3.UP,rng.randf()*TAU)*scale,p))
 		patches.set_instance_color(i,Color("d4d69f").lerp(Color("879868"),rng.randf()))
 	grass.multimesh=patches
+	foliage.append(patches)
 	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	grass.visibility_range_end=82.
 	add_child(grass)
