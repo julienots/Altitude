@@ -52,6 +52,13 @@ func measure(g,mode,times):
 	print("%s  onset, level, +45cm [ms]: %d, %d, %d; peak %.2f m/s" % [mode,roundi(onset*1000),roundi(horizontal*1000),roundi(full*1000),peak])
 	verify(onset>0. and onset<.14 and horizontal>onset and horizontal<.28 and full>horizontal and full<.5,mode+" response")
 	verify(backtrack<.015 and peak<9.,mode+" continuous arc")
+	# Check the rendered root and the skinned hand in world space. A local
+	# wrist measurement alone cannot detect an upright or reversed hero.
+	var torso_axis=g.hero.global_basis.y
+	var fist=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones.WristR).origin
+	var hip=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones.Hips).origin
+	var direction=g.velocity.normalized()
+	verify(torso_axis.dot(direction)>.92 and (fist-hip).dot(direction)>.92,mode+" visible body and hand align with travel")
 	return full
 
 func run():

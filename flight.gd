@@ -249,7 +249,8 @@ func pose(dt):
 	var compensation = clampf(ground_y-minf(under_left,under_right),0.,.105)
 	var settle = .245*readiness+(.019+compensation)*landing_weight
 	var offset = Vector3(.075*hover*balance+.032*air_drift,bob-settle,-.085*readiness+.034*hover*cos(1.59*t))
-	hero.position = pos-hero.basis*Vector3(0,1.04,0)+direction*offset
+	if publish:
+		hero.transform=Transform3D(body_basis,pos-body_basis*Vector3(0,1.04,0)+direction*offset)
 	var twist = twist_back+.14*extension-.14*chest_turn+.07*air_drift+.075*hover*balance
 	var arch = -.23*prone+.052*breath+.046*drive+.76*curve
 	arch += .47*readiness+.18*anticipation-.18*push-.055*flare
