@@ -120,7 +120,7 @@ func burst(p,col,r):
 
 func hit(d,damage,knock):
 	if d.life<=0.:return
-	d.life=maxf(0.,d.life-damage)
+	d.life=maxf(0.,d.life-damage*(1.+.5*game.aura.level))
 	d.hit=1.
 	d.v+=knock
 	if d.life==0.:
@@ -222,7 +222,6 @@ func start(key):
 	cooldown[key]=DELAYS[key]
 	channel.stream=SOUNDS[key]
 	sound(channel,-7.)
-	game.intro=false
 
 func in_flight(plate):
 	for bolt in bolts:
@@ -538,4 +537,5 @@ func render():
 	if splash_age<1.3:
 		game.world.water.set_shader_parameter("impact",Vector4(splash.x,splash.z,splash_age*10.,1.-splash_age/1.3))
 	elif splash_age<1.45:game.world.water.set_shader_parameter("impact",Vector4.ZERO)
+	game.aura.render(fx)
 	fx.finish()

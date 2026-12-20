@@ -14,6 +14,10 @@ var muted=false
 var request=""
 var cooldowns={}
 var casting=""
+var awaken=false
+var awakened=false
+var power_level=0.
+const GOLD=Color("ffd070")
 const Powers=preload("res://powers.gd")
 const NAMES={"metal":"MÉTAL","solar":"SOLEIL","arcane":"ARCANE"}
 const KEYS={KEY_1:"metal",KEY_2:"solar",KEY_3:"arcane"}
@@ -26,9 +30,13 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 
 func centers():
-	return {"up":size-Vector2(103,257),"down":size-Vector2(103,145),"boost":size-Vector2(234,135),"power":size-Vector2(222,265),"metal":size-Vector2(331,348),"solar":size-Vector2(354,211),"arcane":size-Vector2(199,395),"sound":Vector2(size.x-73,59)}
+	return {"up":size-Vector2(103,257),"down":size-Vector2(103,145),"boost":size-Vector2(234,135),"power":size-Vector2(222,265),"metal":size-Vector2(331,348),"solar":size-Vector2(354,211),"arcane":size-Vector2(199,395),"awaken":size-Vector2(79,395),"reset":Vector2(size.x-159,59),"sound":Vector2(size.x-73,59)}
+
+func recenter():
+	orbit=Vector2(wrapf(-heading,-PI,PI),0.)
 
 func clear_input():
+	awaken=false
 	fingers.clear()
 	request=""
 	pulse=false
@@ -41,9 +49,11 @@ func _input(e):
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			for k in centers():
-				if e.position.distance_to(centers()[k])<(39 if k=="sound" else 57):
+				if e.position.distance_to(centers()[k])<(39 if k in ["sound","reset"] else 57):
 					fingers[e.index]=k
 					if k=="power":pulse=true
+					if k=="awaken":awaken=true
+					if k=="reset":recenter()
 					if k in NAMES:request=k
 					if k=="sound":muted=not muted
 					return
@@ -57,10 +67,12 @@ func _input(e):
 	elif e is InputEventScreenDrag:
 		if fingers.get(e.index)=="stick":stick=((e.position-origin)/81.).limit_length()
 		if fingers.get(e.index)=="orbit":
-			orbit.x-=e.relative.x*.006
+			orbit.x=wrapf(orbit.x-e.relative.x*.006,-PI,PI)
 			orbit.y=clampf(orbit.y+e.relative.y*.005,-.55,1.)
 	elif e is InputEventKey and not e.echo:
 		if e.keycode==KEY_F and e.pressed:pulse=true
+		if e.keycode==KEY_E and e.pressed:awaken=true
+		if e.keycode==KEY_R and e.pressed:recenter()
 		if e.keycode in KEYS:
 			if e.pressed:
 				request=KEYS[e.keycode]
@@ -107,6 +119,19 @@ func draw_power(k,p):
 			draw_circle(center,3,col)
 	label(p+Vector2(0,26),NAMES[k],15,Color(WHITE,alpha))
 
+func draw_awakening(p):
+	draw_circle(p,51,Color("22162aec").lerp(Color("ac480c"),power_level))
+	draw_arc(p,50,0.,TAU,60,GOLD,2.5,true)
+	if awakened:
+		draw_arc(p,55,-PI*.5,TAU*maxf(.001,power_level)-PI*.5,64,Color("fffbc4"),3.,true)
+	var center=p-Vector2(0,10)
+	var crown=PackedVector2Array()
+	for v in [Vector2(-19,-8),Vector2(-9,0),Vector2(-6,-13),Vector2(0,-21),Vector2(6,-6),Vector2(10,0),Vector2(19,-8),Vector2(13,9),Vector2(0,16),Vector2(-13,9)]:
+		crown.append(center+v)
+	draw_colored_polygon(crown,GOLD)
+	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-6),center+Vector2(6,5),center+Vector2(0,12),center+Vector2(-6,5)]),Color("fffcd4") if awakened else Color("8c3e11"))
+	label(p+Vector2(0,26),"ÉVEIL",15,WHITE)
+
 func _draw():
 	if rush>.03:
 		for i in 46:
@@ -139,7 +164,10 @@ func _draw():
 		if k in NAMES:
 			draw_power(k,p)
 			continue
-		var r=30 if k=="sound" else (57 if k=="boost" else 48)
+		if k=="awaken":
+			draw_awakening(p)
+			continue
+		var r=30 if k in ["sound","reset"] else (57 if k=="boost" else 48)
 		draw_circle(p,r,Color(.12,.58,.75,.66) if active(k) else INK)
 		draw_arc(p,r,0,TAU,64,ICE if k in ["boost","power"] else LINE,2,true)
 		match k:
@@ -154,6 +182,12 @@ func _draw():
 				for j in 3:draw_arc(p-Vector2(0,10),4+j*6,0,TAU,40,ICE,2,true)
 				label(p+Vector2(0,25),"ONDE",15)
 				if cooldown>0:draw_arc(p,43,-PI*.5,TAU*(1.-cooldown/2.5)-PI*.5,64,WHITE,4,true)
+			"reset":
+				draw_arc(p,12.,0.,TAU,30,WHITE,2.,true)
+				draw_circle(p,3.,ICE)
+				for i in 4:
+					var v=Vector2.RIGHT.rotated(i*PI*.5)
+					draw_line(p+v*9,p+v*18,WHITE,2.,true)
 			"sound":
 				for i in 5:
 					var v=Vector2(0,3+((i*7)%11))

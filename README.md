@@ -8,12 +8,19 @@ Prototype Android de vol libre en paysage. Le personnage fourni a été doté de
 - Maintenir les doubles flèches à droite pour monter ou descendre. Pour se poser, relâcher le joystick et maintenir la descente au-dessus d’une île. La surface de l’eau impose un vol rasant.
 - Maintenir BOOST pour accélérer en position allongée, les deux bras devant. Relâcher BOOST pour se redresser, même si le joystick reste poussé. Les commandes de direction et d’altitude restent disponibles.
 - Toucher ONDE pour déclencher une onde de choc. Elle crée un anneau lorsqu’elle atteint la mer. La recharge dure 2,5 secondes.
-- Glisser au centre pour observer Noctis sous un autre angle. La caméra revient derrière lui au relâchement.
+- Glisser au centre pour orienter la caméra. Elle garde cet angle au relâchement, même si Noctis change de direction. Pour la replacer derrière lui, toucher le viseur en haut à droite, près du son.
+- Toucher ÉVEIL pour déclencher la transformation dorée. Un deuxième appui rétablit la forme normale.
 - Toucher l’icône audio pour couper le son.
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Pouvoirs de la version 1.5
+## Éveil et caméra de la version 1.6
+
+Le bouton ÉVEIL ou la touche E déclenche une montée en puissance. Noctis rapproche les avant-bras, abaisse le buste puis projette les bras vers l’extérieur. Au bout de 0,68 seconde, une impulsion frappe les drones dans un rayon de 24 mètres. Une crête d’énergie suit les mouvements du casque, des éclairs parcourent l’aura et les reflets de l’armure et de la cape changent. La forme reste active jusqu’au prochain appui. Elle augmente de 50 % les dégâts sur les drones une fois la transformation terminée.
+
+La caméra démarre derrière le héros. Elle suit sa position en conservant une orientation fixe dans le monde. Le joueur contrôle l’angle par glissement et peut le réinitialiser une seule fois avec le viseur ou la touche R. Les virages, les pouvoirs, le recul et le BOOST ne modifient plus cet angle. Le champ de vision et la distance au personnage varient toujours avec le vol et le terrain.
+
+## Pouvoirs
 
 Trois drones d’entraînement gravitent dans l’archipel. Ils se déplacent, encaissent les coups, éclatent en morceaux puis reviennent après quelques secondes. Ils ne tirent pas sur Noctis. Tourner le héros vers un drone pour le viser. Les arcs colorés indiquent la cible sélectionnée pendant le tir. Glisser la caméra permet de regarder l’action sous un autre angle, sans changer la trajectoire.
 
@@ -32,7 +39,7 @@ Le script powers.gd gère le ciblage, les projectiles, les impacts et les sons. 
 
 Le joystick seul conserve la posture verticale. Sa courbe de réponse ménage une zone de précision autour du centre. À un quart de sa course vers l’avant, Noctis avance à environ 5 km/h. À pleine course, il atteint 50 km/h. Il penche légèrement le buste et laisse les jambes suivre le déplacement. Une montée ou une descente sans BOOST conserve les mains basses.
 
-BOOST est la seule commande qui fait basculer le corps et tendre les deux bras. La vitesse de pointe en ligne droite est de 324 km/h. La caméra se recentre et monte pour suivre les poignets au-dessus de la cape. Dès le relâchement, le torse commence à se redresser pendant que le personnage continue de freiner. La cape reste soulevée par la vitesse résiduelle.
+BOOST est la seule commande qui fait basculer le corps et tendre les deux bras. La vitesse de pointe en ligne droite est de 324 km/h. Dès le relâchement, le torse commence à se redresser pendant que le personnage continue de freiner. La cape reste soulevée par la vitesse résiduelle.
 
 Les tests suivent les poignets par rapport aux épaules dans le repère du thorax. Le tableau donne les mesures simulées à 60 Hz après stabilisation en vol stationnaire.
 
@@ -48,7 +55,7 @@ Ces mesures excluent la latence tactile et celle de l’écran. Sur Android, le 
 
 Les épaules amorcent le mouvement ensemble. Les coudes se replient au passage des mains devant le torse. Le solveur de chaque bras utilise les longueurs du modèle et conserve une légère flexion du coude. Les deux côtés du corps gardent des différences de rythme et d’amplitude. Les poignets se relâchent avec un décalage quand Noctis retire ses bras.
 
-Au démarrage et au freinage, le thorax précède le bassin. Les cuisses entraînent ensuite les genoux et les chevilles. Même à vitesse constante, les deux jambes gardent des flexions différentes et le poids se déplace légèrement entre les hanches. À faible vitesse, la caméra suit le personnage depuis la droite pour mieux montrer les mouvements derrière la cape.
+Au démarrage et au freinage, le thorax précède le bassin. Les cuisses entraînent ensuite les genoux et les chevilles. Même à vitesse constante, les deux jambes gardent des flexions différentes et le poids se déplace légèrement entre les hanches.
 
 Les tests vérifient notamment que les articulations continuent de bouger à vitesse stabilisée, que les coudes restent souples et que les bras reviennent sans rotation excessive au freinage.
 
@@ -67,11 +74,13 @@ godot --headless --editor --quit
 godot --headless --script tests/flight_test.gd
 godot --headless --script tests/response_test.gd
 godot --headless --script tests/powers_test.gd
+godot --headless --script tests/awakening_test.gd
 ```
 
-Le scénario de démonstration utilise les mêmes commandes que le jeu avec une caméra en orbite. Pour le rejouer à cadence fixe depuis un environnement graphique, exécuter la commande suivante.
+La démonstration de la transformation fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 
 ```sh
+godot --fixed-fps 30 --script tools/awakening_demo.gd
 godot --fixed-fps 60 --script tools/sequence.gd
 godot --fixed-fps 30 --script tools/powers_demo.gd
 ```
