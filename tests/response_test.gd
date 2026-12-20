@@ -1,5 +1,5 @@
 extends SceneTree
-# Time from stick input to actual wrist positions in chest space. This
+# Time from BOOST input to actual wrist positions in chest space. This
 # deliberately measures the posed skeleton rather than a blend parameter.
 var failures=0
 
@@ -12,23 +12,22 @@ func verify(ok,label):
 		printerr("FAIL ",label)
 		failures+=1
 
-func wrist(g):
-	var shoulder=g.rig.get_bone_global_pose(g.bones.ArmR).origin
-	var hand=g.rig.get_bone_global_pose(g.bones.WristR).origin
+func wrist(g,side):
+	var shoulder=g.rig.get_bone_global_pose(g.bones["Arm"+side]).origin
+	var hand=g.rig.get_bone_global_pose(g.bones["Wrist"+side]).origin
 	var chest=g.rig.get_bone_global_pose(g.bones.Chest).basis
 	return chest.transposed()*(hand-shoulder)
 
-func measure(g,mode,times):
+func measure(g,side,rate,times):
+	var mode="BOOST "+side+" "+rate
 	g.hud.clear_input()
 	g.pos=Vector3(0.,126.,15.)
 	g.velocity=Vector3.ZERO
 	g.inertia=Vector3.ZERO
 	g.heading=0.
 	for i in 200:g.step(1./60.)
-	if mode=="up":g.hud.fingers[0]="up"
-	elif mode=="boost":g.hud.fingers[0]="boost"
-	else:g.hud.stick=Vector2.UP
-	var start=wrist(g)
+	g.hud.fingers[0]="boost"
+	var start=wrist(g,side)
 	var previous=start
 	var elapsed=0.
 	var onset=0.
@@ -42,7 +41,7 @@ func measure(g,mode,times):
 		frame+=1
 		elapsed+=dt
 		g._process(dt)
-		var p=wrist(g)
+		var p=wrist(g,side)
 		if onset==0. and p.distance_to(start)>=.05:onset=elapsed
 		if horizontal==0. and p.y>=0.:horizontal=elapsed
 		if full==0. and p.y>=.45:full=elapsed
@@ -55,7 +54,7 @@ func measure(g,mode,times):
 	# Check the rendered root and the skinned hand in world space. A local
 	# wrist measurement alone cannot detect an upright or reversed hero.
 	var torso_axis=g.hero.global_basis.y
-	var fist=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones.WristR).origin
+	var fist=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones["Wrist"+side]).origin
 	var hip=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones.Hips).origin
 	var direction=g.velocity.normalized()
 	verify(torso_axis.dot(direction)>.92 and (fist-hip).dot(direction)>.92,mode+" visible body and hand align with travel")
@@ -65,26 +64,72 @@ func run():
 	var g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)
-	var a=measure(g,"60 Hz",[1./60.])
-	var b=measure(g,"30 Hz",[1./30.])
-	var c=measure(g,"variable",[.012,.024,.016,.018,.035,.013])
-	verify(maxf(absf(a-b),absf(a-c))<=.04,"frame pacing does not change the reach by more than 40 ms")
-	measure(g,"up",[1./60.])
-	measure(g,"boost",[1./60.])
-	g.hud.clear_input()
-	for i in 180:g.step(1./60.)
-	var prev=wrist(g)
-	var peak=0.
-	for i in 240:
-		g.hud.stick=Vector2.UP if (i%24)<10 else Vector2.ZERO
-		g.step(1./60.)
-		var current=wrist(g)
-		peak=maxf(peak,current.distance_to(prev)*60.)
-		prev=current
-	verify(peak<9. and is_finite(peak),"repeated direction changes without wrist jumps")
+	for side in ["R","L"]:
+		var a=measure(g,side,"60 Hz",[1./60.])
+		var b=measure(g,side,"30 Hz",[1./30.])
+		var c=measure(g,side,"variable",[.012,.024,.016,.018,.035,.013])
+		verify(maxf(absf(a-b),absf(a-c))<=.04,"frame pacing does not change the reach by more than 40 ms")
+		g.hud.clear_input()
+		for i in 180:g.step(1./60.)
+		var prev=wrist(g,side)
+		var peak=0.
+		for i in 240:
+			if i%24<10:g.hud.fingers[0]="boost"
+			else:g.hud.fingers.erase(0)
+			g.step(1./60.)
+			var current=wrist(g,side)
+			peak=maxf(peak,current.distance_to(prev)*60.)
+			prev=current
+		verify(peak<9. and is_finite(peak),side+" interrupted boosts without wrist jumps")
+	check_glide(g)
 	check_budget(g)
 	check_sectors(g)
 	quit(failures)
+
+func upright(g,min_up):
+	return g.hero.global_basis.y.y>min_up and wrist(g,"L").y<-.18 and wrist(g,"R").y<-.18
+
+func check_glide(g):
+	g.hud.clear_input()
+	g.pos=Vector3(0.,200.,15.)
+	g.velocity=Vector3.ZERO
+	g.inertia=Vector3.ZERO
+	g.heading=0.
+	for i in 140:g.step(1./60.)
+	g.hud.stick=Vector2(0.,-.25)
+	for i in 150:g.step(1./60.)
+	verify(g.velocity.length()>.3 and g.velocity.length()<1.6 and upright(g,.988),"small movements keep the hover pose")
+	var ok=true
+	for axis in [Vector2.UP,Vector2.DOWN,Vector2.ZERO,Vector2.UP]:
+		g.hud.stick=axis
+		for i in 120:
+			g.step(1./60.)
+			if not upright(g,.93):ok=false
+	verify(ok,"full stick and reversal keep both hands low and body upright")
+	for vertical in ["up","down"]:
+		g.hud.stick=Vector2.ZERO
+		g.hud.fingers[1]=vertical
+		for i in 120:g.step(1./60.)
+		verify(upright(g,.96),vertical+" in hover posture")
+	g.hud.clear_input()
+	g.hud.stick=Vector2.UP
+	for i in 150:g.step(1./60.)
+	g.hud.fingers[2]="boost"
+	for i in 120:
+		g.step(1./60.)
+		if i==23:
+			verify(wrist(g,"L").y>.45 and wrist(g,"R").y>.45,"both arms reach together from cruise in 400 ms")
+	var hand_l=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones.WristL).origin
+	var hand_r=g.rig.global_transform*g.rig.get_bone_global_pose(g.bones.WristR).origin
+	var advance=g.velocity.normalized()
+	verify((hand_l-g.pos).dot(advance)>.95 and (hand_r-g.pos).dot(advance)>.95 and hand_l.distance_to(hand_r)>.25,"both hands extended ahead and separated")
+	g.hud.fingers.erase(2)
+	for i in 30:g.step(1./60.)
+	verify(g.velocity.length()>30. and g.hero.global_basis.y.y>.92,"release rights torso even while coasting at speed")
+	for i in 30:g.step(1./60.)
+	verify(upright(g,.93),"both arms return on BOOST release with joystick held")
+	for i in 120:g.step(1./60.)
+	verify(upright(g,.96) and absf(g.velocity.length()-14.)<.1,"stable upright cruise after deceleration")
 
 func check_budget(g):
 	var policy=g.frame_budget

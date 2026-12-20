@@ -27,8 +27,8 @@ func _ready():
 	env.ambient_light_color=Color(.84,.9,1.)
 	env.ambient_light_energy=.73
 	env.fog_enabled=true
-	env.fog_density=.00185
-	env.fog_light_color=Color(.84,.74,.68)
+	env.fog_density=.0014
+	env.fog_light_color=Color(.64,.73,.81)
 	env.fog_sky_affect=0.
 	var we=WorldEnvironment.new()
 	we.environment=env
@@ -36,7 +36,7 @@ func _ready():
 
 	add_child(sun)
 	sun.look_at(Vector3(-.48,-.38,1.))
-	sun.light_energy=2.1
+	sun.light_energy=1.86
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=13.
@@ -47,7 +47,7 @@ func _ready():
 	add_child(rim)
 	rim.look_at(Vector3(.5,-.5,-1.))
 	rim.light_color=Color("aacfff")
-	rim.light_energy=.55
+	rim.light_energy=.63
 	var ocean=MeshInstance3D.new()
 	var plane=PlaneMesh.new()
 	plane.size=Vector2.ONE*4800

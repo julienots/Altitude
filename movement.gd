@@ -19,8 +19,13 @@ var demand=0.
 var descending=0.
 var roll_speed=0.
 
-var reach_request = 0.
-var command_pitch = 0.
+var glide = 0.
+
+# Give the thumb fine control close to centre. Preserve the full stick range
+# in reverse and cap the speed separately.
+func glide_speed(axis:float)->float:
+	var amount = clampf((absf(axis)-.065)/.935,0.,1.)
+	return (14. if axis>=0. else -6.) * amount * (.35+.65*amount)
 
 func spring(key:String, target:float, hz:float, dt:float, damping:float=.93)->float:
 	# Solve the damped oscillator for this time interval, retaining velocity

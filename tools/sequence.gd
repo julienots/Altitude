@@ -17,19 +17,22 @@ func _process(_dt):
 		game.pos = Vector3(0.,49.,15.)
 	hud.fingers.clear()
 	hud.fingers[5] = "orbit"
-	hud.orbit.x = 1.87-.32*smoothstep(1.35,2.4,t)-1.55*smoothstep(2.40,4.05,t)+2.5*smoothstep(4.62,6.65,t)
-	hud.orbit.y = -.14-.16*smoothstep(1.4,2.3,t)+.3*smoothstep(2.45,4.05,t)-.15*smoothstep(4.7,6.5,t)
-	if t>=.5 and t<5.:
+	# Side view of a slow drift, full stick and two-handed thrust. Swing
+	# around for a second acceleration with the regular chase framing.
+	hud.orbit.x = 1.82+.82*smoothstep(.35,3.54,t)+3.643185*smoothstep(3.47,6.83,t)
+	hud.orbit.y = -.12-.102*smoothstep(1.7,3.4,t)+.222*smoothstep(4.,6.83,t)
+	if t>=.36 and t<8.15:
 		hud.fingers[0] = "stick"
-		hud.stick = Vector2(.53*smoothstep(2.48,3.33,t)-1.05*smoothstep(3.75,4.74,t),-1.).limit_length()
+		var amount = .25+.75*smoothstep(1.,1.54,t)-.68*smoothstep(4.35,4.86,t)
+		var steer = .31*smoothstep(3.2,3.8,t)-.31*smoothstep(3.95,4.74,t)
+		hud.stick = Vector2(steer,-amount).limit_length()
 	else:
 		hud.stick = Vector2.ZERO
-	if t>=3.2 and t<4.96: hud.fingers[2]="boost"
-	if t>=3.45 and t<3.86: hud.fingers[1]="up"
-	if t>=6.35 and t<7.12: hud.fingers[1]="up"
+	if (t>=2.15 and t<4.75) or (t>=6.8 and t<8.15):hud.fingers[2]="boost"
+	if t>=3.44 and t<3.96:hud.fingers[1]="up"
 	game.step(1./60.)
 	if frame%30==0:
 		print(frame," ",game.pos," vertices ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," draw calls ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-	if frame==452: game.wind.stop()
+	if frame==566: game.wind.stop()
 	frame+=1
-	return frame>=456
+	return frame>=570

@@ -84,14 +84,14 @@ func step(dt,final_step=true):
 	var j=hud.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
 	var boosted=hud.active("boost") or Input.is_key_pressed(KEY_SHIFT)
 	var climb=float(hud.active("up") or Input.is_key_pressed(KEY_SPACE))-float(hud.active("down") or Input.is_key_pressed(KEY_CTRL))
-	var throttle=1. if boosted else clampf(-j.y,-.32,1.)
-	if absf(throttle)<.065:throttle=0.
+	var cruise=glide_speed(-j.y)
+	var moving=boosted or cruise!=0.
 	var blend=1.-exp(-7.3*dt)
 	demand=clampf(j.x,-1.,1.)
 	gaze=spring("gaze",demand,6.2,dt)
 	chest_turn=spring("turn",demand,3.12,dt)
 
-	if on_land and launch_clock<=0. and (throttle!=0. or climb>0.):
+	if on_land and launch_clock<=0. and (moving or climb>0.):
 		launch_clock=.232
 	if launch_clock>0.:
 		launch_clock=maxf(0.,launch_clock-dt)
@@ -101,21 +101,18 @@ func step(dt,final_step=true):
 			takeoff=.54
 			velocity.y=6.7
 		else:
-			throttle=0.
 			climb=0.
 	else:preload_weight=move_toward(preload_weight,0.,dt*6.8)
-	# Set the pose from the player's intention on the first input frame.
-	# Travel speed still builds through the existing force/inertia model.
-	command_pitch = smoothstep(.055,.91,throttle)
-	reach_request = maxf(smoothstep(.15,.72,throttle),maxf(0.,climb))
-	if launch_clock>0.:
-		reach_request=.33*smoothstep(.4,.96,preload_weight)
+	# Only BOOST commits the body to full extension. Coasting, climbing and
+	# even a full stick stay in the upright family of poses.
+	var sprint=float(boosted and not on_land)
 	lift=lerpf(lift,climb,blend)
 	turn=spring("yaw_rate",demand,2.26,dt)
 	heading-=turn*lerpf(2.2,1.13,surge)*dt
-	surge=lerpf(surge,float(boosted),blend)
+	surge=lerpf(surge,sprint,blend)
 	var forward=Vector3.FORWARD.rotated(Vector3.UP,heading)
-	var target=forward*throttle*lerpf(29.,90.,surge)+Vector3.UP*lift*lerpf(18.,43.,surge)
+	var speed_target=lerpf(14.,90.,surge) if boosted else cruise
+	var target=forward*speed_target+Vector3.UP*lift*lerpf(18.,43.,surge)
 	if on_land:target=Vector3.ZERO
 	takeoff=maxf(0.,takeoff-dt)
 	if takeoff>0.:target.y=maxf(8.,target.y)
@@ -142,7 +139,7 @@ func step(dt,final_step=true):
 		var look=world.ground(pos+velocity*(i*.045))
 		ahead=maxf(ahead,(look-floor_y)*(1.-i*.145))
 	var limit=floor_y+1.05
-	var landing=absf(throttle)<.05 and velocity.length_squared()-velocity.y*velocity.y<4 and floor_y>.2
+	var landing=launch_clock>0. or (not moving and velocity.length_squared()-velocity.y*velocity.y<4 and floor_y>.2)
 	if not landing and launch_clock<=0.:on_land=false
 	if not landing:limit+=(.52+surge+ahead)*smoothstep(0.,.26,.54-takeoff)
 	compression=move_toward(compression,0.,dt*2.4)
@@ -160,14 +157,12 @@ func step(dt,final_step=true):
 		inertia.y=minf(0.,inertia.y)
 	var horizontal=Vector2(velocity.x,velocity.z).length()
 	var axial=velocity.dot(forward)
-	var goal=smoothstep(1.,23.,horizontal)*smoothstep(-2.,6.,axial)
-	goal=maxf(goal,.90*command_pitch)
-	goal=maxf(goal,.25*smoothstep(0.,33.,inertia.dot(forward))*maxf(throttle,0.))
-	prone=clampf(spring("flight",goal,2.48 if goal>prone else 2.26,dt,.98),0.,1.)
+	glide=spring("glide",clampf((.64*cruise+.36*axial)/14.,-.55,1.),2.9,dt)
+	prone=clampf(spring("flight",sprint,2.55 if sprint>prone else 2.04,dt,.98),0.,1.)
 	tilt=lerpf(tilt,atan2(velocity.y,maxf(horizontal,7.)),blend)
 	var side_load=inertia.dot(Vector3.RIGHT.rotated(Vector3.UP,heading))
 	var bank=clampf(.13*chest_turn+atan2(side_load,27.)*.76,-1.13,1.13)
-	roll=spring("bank",bank*(1.-landing_weight),1.85,dt,.78)
+	roll=spring("bank",bank*(1.-landing_weight)*lerpf(.43,1.,prone),1.85,dt,.78)
 	roll_speed=clampf(rates["bank"],-3.,3.)
 	var retarding=clampf(-inertia.dot(forward)/52.,0.,1.)*smoothstep(.5,11.,axial)
 	brake=spring("stop",retarding,2.6,dt,.87)
@@ -184,7 +179,7 @@ func step(dt,final_step=true):
 		if DisplayServer.get_name()!="headless":boom.play()
 	hud.pulse=false
 	push=sin(PI*clampf(since/.68,0.,1.))
-	pose(dt)
+	pose(dt,sprint)
 	chase(dt)
 	if not publish:return
 	world.follow(pos)
@@ -211,7 +206,7 @@ func bend(b,x,y=0.,z=0.):
 	if not publish:return
 	rig.set_bone_pose_rotation(bones[b],Quaternion.from_euler(Vector3(x,y,z)))
 
-func pose(dt):
+func pose(dt,sprint=0.):
 	var airborne = 1.-landing_weight
 	var hover = airborne*(1.-prone)
 	var vertical = smoothstep(3.,16.,velocity.y)*hover
@@ -223,23 +218,21 @@ func pose(dt):
 	# Begin the change of posture in the rib cage, letting the pelvis catch up.
 	# In a flare the elbows open before the legs drop underneath the body.
 	flare = spring("flare",brake*(1.-.4*surge),2.02,dt,.81)
-	var path = prone*(1.46+.085*surge-tilt)-.43*flare+.13*drive-.16*push+.11*vertical-.14*dive
+	var path = prone*(1.54-tilt)+hover*.21*glide-.34*flare+.13*drive-.16*push+.09*vertical-.10*dive
 	var intent = clampf(path,-.53,2.25)*airborne
 	var rib_pitch = spring("ribs",intent,3.35,dt,.94)
 	lean = spring("pitch",intent,2.15,dt,.89)
 	bend_rate = clampf(rates.pitch,-3.,3.)
 	leg_delay = clampf(spring("trail",lean,1.75,dt,.84)-lean,-.65,.65)
 	var curve = clampf(rib_pitch-lean,-.36,.33)
-	var flying = smoothstep(4.,22.,maxf(0.,velocity.dot(Vector3.FORWARD.rotated(Vector3.UP,heading))))
-	var climbing = smoothstep(3.,15.,velocity.y)
-	# Merge climb and forward flight without retracting the arm between them.
-	var coast = maxf(flying,climbing) * (1.-.89*flare)
-	var reach_goal = maxf(reach_request,coast) * (1.-.63*push)
-	var frequency = 2.90 if reach_goal>extension else 1.53
+	# Drive hands from the same input frame as the torso. Residual speed
+	# on release must never lift the arms a second time.
+	var reach_goal = sprint*(1.-.23*push)
+	var frequency = 2.96 if reach_goal>extension else 1.31
 	extension = spring("extend",reach_goal,frequency,dt,1.)
 	var slip = hover*(.078*balance-.055*turn)+prone*.049*air_drift
 	var direction = Basis(Vector3.UP,heading+PI+passage)
-	var twist_back = (.086*balance*hover+.096*prone+.035*air_drift)*airborne
+	var twist_back = (.086*balance*hover+.025*prone+.035*air_drift)*airborne
 	var base = direction*Basis(Vector3.BACK,roll+slip)*Basis(Vector3.RIGHT,lean)
 	var body_basis = base*Basis(Vector3.UP,-twist_back)
 	var bob = hover*(.073*breath+.021*sin(t*3.1))-.057*up_load*airborne+.039*air_drift*prone
@@ -251,14 +244,14 @@ func pose(dt):
 	var offset = Vector3(.075*hover*balance+.032*air_drift,bob-settle,-.085*readiness+.034*hover*cos(1.59*t))
 	if publish:
 		hero.transform=Transform3D(body_basis,pos-body_basis*Vector3(0,1.04,0)+direction*offset)
-	var twist = twist_back+.14*extension-.14*chest_turn+.07*air_drift+.075*hover*balance
+	var twist = twist_back-.14*chest_turn+.055*air_drift+.075*hover*balance
 	var arch = -.23*prone+.052*breath+.046*drive+.76*curve
 	arch += .47*readiness+.18*anticipation-.18*push-.055*flare
 	var lateral = -.11*hover*balance-.093*roll-.066*air_drift
 	var waist = spring("waist",arch*.47,1.99,dt,.82)
 	bend("Spine",waist,twist*.42,lateral*.61)
 	bend("Chest",arch-waist,twist*.58,lateral*.39)
-	var sight = clampf(-rib_pitch*.69-tilt*.58-.22*lift-.44*readiness-.17*anticipation,-1.03,.53)
+	var sight = clampf(-rib_pitch*.69-tilt*prone*.58-.48*lift-.44*readiness-.17*anticipation,-1.03,.53)
 	var glance = -.49*gaze+.10*sin(.84*t)*hover-(twist-twist_back)*.71
 	bend("Neck",sight*.42,glance*.4,.14*roll-.34*lateral)
 	bend("Head",sight*.58+.016*breath,glance*.6,.22*roll-.4*lateral)
@@ -271,35 +264,34 @@ func pose(dt):
 	animate_cape(dt,hover,drive)
 
 func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
-	# Keep one hand forward and use the free arm as a counterweight, including
-	# in a sustained boost. The wrist leads on extension and trails on release.
-	var lead = side<0.
-	var reach = clampf(extension if lead else 0.,0.,1.)
+	# Both arms sweep forward on the same beat. A slight difference in
+	# shoulder timing and elbow bend keeps them from moving in lockstep.
+	var reach = clampf(extension,0.,1.)
 	var passing = sin(PI*reach)
 	var outside = maxf(0.,side*roll)
 	var inside = maxf(0.,-side*roll)
 	var relax = (1.-.58*surge)*(1.-landing_weight*.68)
 	var drift = (.16*cycle+.085*balance*side+.045*air_drift)*relax
 	var hang = .24+.13*hover*side+drift-.16*readiness-.19*up_load
-	var trail = -.025-.28*surge+.18*air_drift+.14*outside-.15*inside
-	var forward = 2.92+.078*surge+.086*cycle-.115*outside+.07*air_drift
-	var aim = lerpf(lerpf(hang,trail,prone),forward,reach)
+	hang += hover*(-.37*glide+.14*outside-.15*inside)
+	var forward = 2.935+.043*cycle-.07*outside+.044*air_drift+.018*side
+	var aim = lerpf(hang,forward,reach)
 	aim += .31*flare+.18*anticipation+.12*push
 	# Use the actual hand arc to time elbow flexion; a delayed, independent
 	# elbow target used to leave a second visible unfolding motion.
 	var attacking = aim>channels.get("sweep"+suffix,aim)
-	var wave_hz = (3.15 if attacking else 2.1) if lead else 2.04
+	var wave_hz = (3.16 if attacking else 1.64)-.065*side
 	var angle = spring("sweep"+suffix,aim,wave_hz,dt,.99)
-	var arm_phase = smoothstep(.17,2.90,angle) if lead else 0.
+	var arm_phase = smoothstep(.17,2.90,angle)
 	var transit = sin(PI*arm_phase)
 	var wide = .18+.17*hover+.33*outside+.10*inside+.094*cycle*relax
-	wide += .19*prone*(1.-surge)+.69*flare+.38*dive+.18*readiness+.21*anticipation
-	wide = lerpf(wide,.025+.072*outside+.035*cycle,reach)+.122*passing+.095*transit+.86*push
-	var spread = spring("span"+suffix,wide,3.29 if lead else 1.93,dt,.78)
+	wide += .08*absf(glide)*hover+.48*flare+.38*dive+.18*readiness+.21*anticipation
+	wide = lerpf(wide,.108+.072*outside+.035*cycle,reach)+.105*passing+.088*transit+.86*push
+	var spread = spring("span"+suffix,wide,3.29-.11*side,dt,.81)
 	var flex = .80+.22*hover+.23*cycle*relax+.19*side*balance*hover
-	flex += .34*flare+.28*readiness+.29*inside-.25*surge
-	flex = lerpf(flex,.61-.22*surge+.135*cycle,reach)+.57*passing+.22*transit
-	var fold = spring("elbow"+suffix,flex,4.16 if lead else 2.18,dt,.94)
+	flex += .34*flare+.28*readiness+.29*inside-.25*glide*hover
+	flex = lerpf(flex,.39+.083*cycle+.035*side,reach)+.56*passing+.20*transit
+	var fold = spring("elbow"+suffix,flex,4.16-.16*side,dt,.94)
 	var swivel = spring("elbow_out"+suffix,.42+.14*cycle+.21*outside-.27*reach,2.55,dt)
 	var shoulder = spring("scapula"+suffix,.16*reach+.086*passing+.085*push+.039*cycle,3.92,dt)
 	bend("Clavicle"+suffix,-.067*push,-side*(.14*reach-.09*flare+.046*cycle),side*shoulder)
@@ -316,7 +308,7 @@ func pose_leg(dt,suffix,side,hover,cycle,up_load,ground_delta,settle):
 	var loose = .32+.16*side+.10*cycle+.075*air_drift*side
 	var fold = hover*bend+prone*loose*(1.-.38*surge)
 	fold += .39*loaded+.54*flare+.27*anticipation+.26*absf(leg_delay)+.19*maxf(0.,up_load)
-	var thigh_aim = -.76*fold+.16*prone+.56*leg_delay-.21*flare+.09*side*hover*cycle
+	var thigh_aim = -.76*fold+.16*prone+.56*leg_delay-.21*flare+.09*side*hover*cycle+.17*hover*glide
 	var thigh = spring("thigh"+suffix,thigh_aim,2.62+side*.24,dt,.84)
 	var knee = spring("knee"+suffix,clampf(fold,.07,1.54),2.01+side*.18,dt,.74)
 	var toe = .58*prone+.21*hover+.21*leg_delay-.24*anticipation+.15*cycle+.057*air_drift
@@ -335,7 +327,8 @@ func pose_leg(dt,suffix,side,hover,cycle,up_load,ground_delta,settle):
 func animate_cape(dt,hover,drive):
 	# A damped travelling bend travels along the fabric. The outside edge
 	# catches more air during a turn. Damp the hem near the ground.
-	var impulse=clampf(.14*hover+.22*prone+.11*drive+.31*flare+.35*push+.25*readiness-.057*bend_rate,.08,.72)
+	var slipstream=smoothstep(.6,20.,Vector2(velocity.x,velocity.z).length())*hover
+	var impulse=clampf(.14*hover+.22*prone+.11*drive+.31*flare+.35*push+.25*readiness-.057*bend_rate+.55*slipstream,.08,1.12)
 	var billow=spring("cloth",impulse,2.,dt,.74)
 	for side in [-1,0,1]:
 		var track=["Right","Mid","Left"][side+1]
@@ -347,12 +340,12 @@ func animate_cape(dt,hover,drive):
 			var key=track+str(i)
 			var phase=wind_phase-i*1.19+side*(.33+.61*u)
 			var ripple=sin(phase)+.35*sin(phase*1.66+.8*side)
-			var amplitude=(.050+.083*prone+.024*surge)*(.29+u)
+			var amplitude=(.050+.083*prone+.024*surge+.063*slipstream)*(.29+u)
 			var load=clampf(roll*side,-.8,.8)
 			var target=billow*(1.-.63*u)+amplitude*ripple+.105*load*u
 			target+=.087*side*sin(t*2.7-u*3.)*hover+.18*push*sin(u*PI)
 			target+=.078*u*air_drift-.092*u*bend_rate+.16*readiness*u
-			var pitch=spring(key,clampf(target,-.08,.72),3.7-u*1.72,dt,.74)
+			var pitch=spring(key,clampf(target+.55*slipstream*u,-.08,1.18),3.7-u*1.72,dt,.74)
 			var yaw=(.13*turn+.025*roll_speed+.068*balance)*u+.053*sin(phase*.75)*u
 			var bank=(-.22*roll-.068*roll_speed-.094*air_drift)*u+.036*cos(phase)*u
 			bend(key,pitch-parent_pitch,yaw-parent_yaw,bank-parent_roll)
@@ -370,20 +363,21 @@ func chase(dt):
 	if not intro and not hud.active("orbit"):
 		hud.orbit.x=lerp_angle(hud.orbit.x,0.,1.-exp(-dt*3.))
 		hud.orbit.y=lerpf(hud.orbit.y,0.,1.-exp(-dt*3.))
-	# Shift the lens sideways in chase mode so the back of the cape does
-	# not hide the bend in the shoulders, hips and knees.
+	# Look across the shoulder at low speed. In BOOST rise and line up
+	# behind the head to frame both hands above the cape.
 	var chase_weight = 1.-smoothstep(.0,.92,absf(wrapf(hud.orbit.x,-PI,PI)))
-	var shoulder_view = spring("view",(.19+.14*prone-.054*surge)*chase_weight,1.51,dt)
+	var shoulder_view = spring("view",lerpf(.24+.055*glide,.08,prone)*chase_weight,1.72,dt)
+	var centre = spring("frame",.52+(.12-.34*chase_weight)*prone,1.92,dt)
 	var yaw=cam_yaw+hud.orbit.x+shoulder_view
-	cam_pull=spring("dolly",prone*.26+surge*.54+brake*.27+push*.24,1.9,dt)
-	var lens=spring("lens",50.+prone*7.+surge*10.+push*5.,2.05,dt)
+	cam_pull=spring("dolly",-.98*prone+.12*surge+.22*brake+push*.24,2.42,dt)
+	var lens=spring("lens",50.+prone*4.+surge*7.+push*5.,2.05,dt)
 	if not publish:return
-	var elevation=.115+.16*prone+hud.orbit.y-.54*tilt*prone-.17*lift-.084*prone*chase_weight
+	var elevation=.115+.16*prone+hud.orbit.y-.54*tilt*prone-.17*lift+.11*prone*chase_weight
 	elevation=clampf(elevation,-.82,1.22)
 	var offset=Vector3(0,sin(elevation),cos(elevation)).rotated(Vector3.UP,yaw)
-	camera.position=pos+offset*(4.02-prone*.75+cam_pull)
+	camera.position=pos+offset*(4.02+cam_pull)
 	camera.position.y=maxf(camera.position.y,world.ground(camera.position)+.45)
-	camera.look_at(pos+Vector3.UP*(.12+.07*prone)+Vector3.RIGHT.rotated(Vector3.UP,yaw)*(.52+prone*.21))
+	camera.look_at(pos+Vector3.UP*(.12+.07*prone)+Vector3.RIGHT.rotated(Vector3.UP,yaw)*centre)
 	camera.rotate_object_local(Vector3.BACK,-roll*.12+.017*sin(66.*t)*exp(-since*7.))
 	camera.fov=lens
 

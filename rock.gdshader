@@ -12,12 +12,12 @@ void fragment(){
  float shadow=texture(relief,pos.xz/1792.+.502232).g;
  float k=texture(pattern,uv*.004).b;
  float slope=up.y+grain.a*.22;
- vec3 cliff=mix(vec3(.055,.078,.115),vec3(.51,.45,.36),grain.b*.6+k*.4);
- vec3 green=mix(vec3(.09,.17,.16),vec3(.52,.54,.27),k*.68+grain.b*.32);
+ vec3 cliff=mix(vec3(.054,.074,.104),vec3(.38,.34,.31),grain.b*.6+k*.4);
+ vec3 green=mix(vec3(.025,.083,.086),vec3(.25,.36,.15),k*.68+grain.b*.32);
  vec3 c=mix(cliff,green,smoothstep(.66,.93,slope));
- c=mix(c,vec3(.83,.82,.8),smoothstep(81.,115.,pos.y+grain.b*16.)*smoothstep(.68,.92,slope));
- c=mix(vec3(.69,.57,.41),c,smoothstep(.6,3.,pos.y));
- ALBEDO=c*(.30+grain.a*.97+detail.a*.30)*(1.-shadow*.58);
+ c=mix(c,vec3(.64,.66,.68),smoothstep(81.,115.,pos.y+grain.b*16.)*smoothstep(.68,.92,slope));
+ c=mix(vec3(.53,.44,.32),c,smoothstep(.6,3.,pos.y));
+ ALBEDO=c*(.23+grain.a*.85+detail.a*.34)*(1.-shadow*.65);
  NORMAL=normalize(NORMAL+vec3(grain.rg+detail.rg-1.,0.)*.29);
  float height=max(hero.y-pos.y-1.,0.);
  float contact=exp(-dot(pos.xz-hero.xz,pos.xz-hero.xz)*3.2-height*1.35);

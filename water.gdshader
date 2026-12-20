@@ -18,11 +18,11 @@ void fragment(){
  float fres=pow(1.-clamp(dot(n,eye),0.,1.),4.);
  float sun=max(0.,dot(ref,normalize(vec3(.48,.21,-1.))));
  vec3 deep=mix(vec3(.023,.16,.23),vec3(.075,.46,.49),texture(pattern,uv*.14).a);
- vec3 sea=mix(deep,vec3(.95,.75,.59),fres*.91);
+ vec3 sea=mix(deep,vec3(.69,.78,.85),fres*.85);
  sea+=vec3(1.,.80,.48)*(pow(sun,350.)*.7+pow(sun,1800.)+pow(sun,16.)*.075);
  vec2 depth=texture(relief,(world.xz+(d.rg-.5)*2.)/1792.+.502232).rg;
  float shore=smoothstep(.285,.333,depth.r);
- sea=mix(sea,vec3(.13,.62,.65),shore*.53);
+ sea=mix(sea,vec3(.082,.59,.63),shore*.61);
  sea+=smoothstep(.322,.336,depth.r+.009*(d.b-.5))*smoothstep(.29,.64,d.a)*.47;
  sea*=1.-.33*depth.g;
  float wake=distance(world.xz,hero.xz);
