@@ -4,6 +4,12 @@ uniform sampler2D relief : repeat_enable,filter_linear;
 varying vec3 pos;
 varying vec3 up;
 uniform vec3 hero;
+uniform vec3 boot_l;
+uniform vec3 boot_r;
+float sole(vec3 boot) {
+ vec3 v=pos-boot;
+ return exp(-dot(v.xz,v.xz)*47.-max(0.,-v.y-.14)*10.);
+}
 void vertex(){pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;up=NORMAL;}
 void fragment(){
  vec2 uv=pos.xz+pos.y*vec2(.57,.72);
@@ -21,6 +27,7 @@ void fragment(){
  NORMAL=normalize(NORMAL+vec3(grain.rg+detail.rg-1.,0.)*.29);
  float height=max(hero.y-pos.y-1.,0.);
  float contact=exp(-dot(pos.xz-hero.xz,pos.xz-hero.xz)*3.2-height*1.35);
- ALBEDO*=1.-.59*contact;
+ ALBEDO*=1.-.39*contact;
+ if (distance(pos,hero)<3.) ALBEDO*=1.-.63*max(sole(boot_l),sole(boot_r));
  ROUGHNESS=.86;
 }

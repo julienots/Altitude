@@ -86,6 +86,7 @@ func run():
 		d.life=0.
 		d.delay=10.
 		d.node.hide()
+	g.on_land=false
 	g.pos=Vector3(0.,8.,15.)
 	press("solar")
 	frames(96)

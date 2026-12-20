@@ -28,6 +28,8 @@ func run():
 	var hud=g.hud
 	var c=hud.centers()
 	verify(g.rig.get_bone_count()==40,"40 joints")
+	g.on_land=false
+	g.pos=Vector3(0.,46.,15.)
 	advance(305)
 	verify(g.velocity.length()<.05,"hover")
 	touch(0,Vector2(156,534))
@@ -39,8 +41,15 @@ func run():
 	touch(2,c.up)
 	advance(5)
 	verify(g.gaze>g.chest_turn and g.chest_turn>g.turn,"look precedes shoulder and yaw")
-	advance(145)
-	verify(absf(g.roll)>.2 and absf(g.leg_delay)<.6,"bank follows lateral load")
+	advance(75)
+	var first_heading=g.heading
+	advance(30)
+	verify(absf(angle_difference(first_heading,g.heading))<.001,"a held stick stops turning at the desired heading")
+	drag.position=Vector2(235,545)
+	hud._input(drag)
+	advance(14)
+	verify(absf(g.roll)>.16 and absf(g.leg_delay)<.6,"bank follows a change of heading")
+	advance(26)
 	verify(absf(g.channels.Left5-g.channels.Right5)>.01,"independent cape edges")
 	verify(g.velocity.length()>85 and g.pos.y>90 and g.heading<-.6,"climb + turn + boost")
 	touch(3,c.power)

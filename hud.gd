@@ -1,5 +1,7 @@
 extends Control
 var stick=Vector2.ZERO
+var on_foot=false
+var running=false
 var origin=Vector2.ZERO
 var fingers={}
 var orbit=Vector2.ZERO
@@ -45,6 +47,12 @@ func clear_input():
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:clear_input()
 
+func stick_center():
+	return Vector2(158,size.y-156)
+
+func sample_stick(point):
+	stick=((point-origin)/81.).limit_length()
+
 func _input(e):
 	if e is InputEventScreenTouch:
 		if e.pressed:
@@ -59,13 +67,16 @@ func _input(e):
 					return
 			if e.position.x<size.x*.45 and not fingers.values().has("stick"):
 				fingers[e.index]="stick"
-				origin=e.position
+				# Use the pad itself on touch-down, or float under a thumb
+				# starting elsewhere in the left input zone.
+				origin=stick_center() if e.position.distance_to(stick_center())<=105. else e.position
+				sample_stick(e.position)
 			else:fingers[e.index]="orbit"
 		else:
 			if fingers.get(e.index)=="stick":stick=Vector2.ZERO
 			fingers.erase(e.index)
 	elif e is InputEventScreenDrag:
-		if fingers.get(e.index)=="stick":stick=((e.position-origin)/81.).limit_length()
+		if fingers.get(e.index)=="stick":sample_stick(e.position)
 		if fingers.get(e.index)=="orbit":
 			orbit.x=wrapf(orbit.x-e.relative.x*.006,-PI,PI)
 			orbit.y=clampf(orbit.y+e.relative.y*.005,-.55,1.)
@@ -151,12 +162,20 @@ func _draw():
 		draw_line(Vector2(x,36),Vector2(x,46 if major else 42),LINE,1.6)
 		if major:label(Vector2(x,29),["N","NE","E","SE","S","SO","O","NO"][posmod(roundi(deg/9.),8)],14)
 	draw_colored_polygon(PackedVector2Array([c+Vector2(-5,15),c+Vector2(0,7),c+Vector2(5,15)]),ICE)
-	var joy=origin if active("stick") else Vector2(158,size.y-156)
+	var joy=origin if active("stick") else stick_center()
 	draw_circle(joy,88,INK)
 	draw_arc(joy,88,0,TAU,80,LINE,2,true)
 	for j in 4:
 		var dir=Vector2.UP.rotated(j*PI*.5)
 		draw_line(joy+dir*68,joy+dir*79,ICE,3)
+	if on_foot:
+		var col=GOLD if running else ICE
+		draw_arc(joy,45,0.,TAU,48,Color(col,.42),1.6,true)
+		var status="COURSE" if running else ("MARCHE" if speed>.10 else "AU SOL")
+		label(joy+Vector2(0,116),status,16,col)
+	if stick.length()>.075:
+		var a=stick.angle()
+		draw_arc(joy,88,a-.28,a+.28,14,GOLD if running else ICE,5.,true)
 	draw_circle(joy+stick*68,33,LINE)
 	draw_arc(joy+stick*68,33,0,TAU,48,WHITE,1.6,true)
 	for k in centers():

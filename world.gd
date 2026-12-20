@@ -2,6 +2,7 @@ extends Node3D
 const N=224
 const STEP=8
 const SIDE=N*STEP
+const MEADOW=Vector2(-376.,142.)
 const TEX=preload("res://ocean.png")
 var water=ShaderMaterial.new()
 var heights=PackedFloat32Array()
@@ -78,6 +79,47 @@ func _ready():
 					add_child(obj)
 					tiles.append(obj)
 	follow(Vector3.ZERO)
+	plant_meadow()
+
+func plant_meadow():
+	# Small near-field detail on the starting ridge. A single instanced
+	# mesh keeps the draw count low and is culled on departure.
+	var grass=MultiMeshInstance3D.new()
+	var cluster=SurfaceTool.new()
+	cluster.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 5:
+		var ray=Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+		var base=ray*.069
+		var width=ray.cross(Vector3.UP)*.018
+		cluster.set_color(Color("30402a"))
+		cluster.add_vertex(base-width)
+		cluster.add_vertex(base+width)
+		cluster.set_color(Color("b2a448"))
+		cluster.add_vertex(base+ray*.095+Vector3.UP*(.074+.014*i))
+	var mat=StandardMaterial3D.new()
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo=true
+	cluster.set_material(mat)
+	var patches=MultiMesh.new()
+	patches.transform_format=MultiMesh.TRANSFORM_3D
+	patches.use_colors=true
+	patches.mesh=cluster.commit()
+	patches.instance_count=5100
+	var rng=RandomNumberGenerator.new()
+	rng.seed=1234
+	for i in patches.instance_count:
+		var x=rng.randf_range(-32.,32.)
+		var z=rng.randf_range(-32.,32.)
+		var p=Vector3(MEADOW.x+x,0.,MEADOW.y+z)
+		p.y=ground(p)-.01
+		var scale=rng.randf_range(.42,1.14)*(.86+.38*sin(x*1.6+cos(z))*sin(z*.72))
+		patches.set_instance_transform(i,Transform3D(Basis(Vector3.UP,rng.randf()*TAU)*scale,p))
+		patches.set_instance_color(i,Color("d4d69f").lerp(Color("879868"),rng.randf()))
+	grass.multimesh=patches
+	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grass.visibility_range_end=82.
+	add_child(grass)
 
 func follow(p):
 	$Sea.position=Vector3(p.x,0,p.z)
@@ -122,7 +164,10 @@ func build_islands():
 			var g=noise.get_noise_2d(u*.32,v*.32)
 			var coast=smoothstep(0.,180.,SIDE*.5-maxf(absf(u),absf(v)))
 			var y=(f*.49+g+.025)*coast-(1.-coast)*.6
-			heights.append(y*78.+maxf(y,0.)*y*78.)
+			var land=y*78.+maxf(y,0.)*y*78.
+			var offset=Vector2(u,v)-MEADOW
+			var ridge=36.4+.49*sin(offset.x*.15)+.37*sin(offset.y*.22)+.39*sin((offset.y+offset.x)*.13)
+			heights.append(lerpf(ridge,land,smoothstep(42.,94.,offset.length())))
 	var map=Image.create(N,N,false,Image.FORMAT_RGBA8)
 	for z in N:
 		for x in N:

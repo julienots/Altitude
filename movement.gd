@@ -21,11 +21,18 @@ var roll_speed=0.
 
 var glide = 0.
 
-# Give the thumb fine control close to centre. Preserve the full stick range
-# in reverse and cap the speed separately.
-func glide_speed(axis:float)->float:
-	var amount = clampf((absf(axis)-.065)/.935,0.,1.)
-	return (14. if axis>=0. else -6.) * amount * (.35+.65*amount)
+# One radial dead zone and a circular limit in every direction.
+func stick_amount(axis:Vector2)->float:
+	return clampf((axis.length()-.065)/.935,0.,1.)
+
+func glide_speed(amount:float)->float:
+	return 14.*amount*(.35+.65*amount)
+
+func ground_speed(amount:float)->float:
+	# Leave roughly half the travel for precision walking.
+	if amount<.50:return 3.48*amount
+	var stride=(amount-.5)*2.
+	return 1.74+stride*(2.+2.06*stride)
 
 func spring(key:String, target:float, hz:float, dt:float, damping:float=.93)->float:
 	# Solve the damped oscillator for this time interval, retaining velocity

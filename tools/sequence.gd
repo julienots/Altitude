@@ -15,6 +15,8 @@ func _process(_dt):
 		game.set_process(false)
 		hud.origin = Vector2(158,562)
 		game.pos = Vector3(0.,49.,15.)
+		game.on_land = false
+		game.landing_weight = 0.
 	hud.fingers.clear()
 	hud.fingers[5] = "orbit"
 	# Side view of a slow drift, full stick and two-handed thrust. Swing

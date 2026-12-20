@@ -1,12 +1,13 @@
 # Altitude · Noctis II
 
-Prototype Android de vol libre en paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd et arm_pose.gd, sans clips préenregistrés.
+Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd, gait.gd et arm_pose.gd, sans clips préenregistrés.
 
 ## Pilotage
 
-- Faire glisser le pouce dans la partie gauche de l’écran pour avancer, reculer ou tourner. Une légère poussée permet de se déplacer en gardant la posture du vol stationnaire. Relâcher pour freiner.
-- Maintenir les doubles flèches à droite pour monter ou descendre. Pour se poser, relâcher le joystick et maintenir la descente au-dessus d’une île. La surface de l’eau impose un vol rasant.
-- Maintenir BOOST pour accélérer en position allongée, les deux bras devant. Relâcher BOOST pour se redresser, même si le joystick reste poussé. Les commandes de direction et d’altitude restent disponibles.
+- Noctis apparaît debout sur une île. Pousser le joystick dans la direction voulue à l’écran, y compris en diagonale. Le haut éloigne Noctis de la caméra, le bas le ramène vers elle. Un appui sur le bord du disque fonctionne dès le premier contact.
+- Pousser jusqu’à mi-course pour marcher. Aller plus loin pour accélérer puis courir. Les mentions MARCHE et COURSE sous le joystick indiquent l’allure. Relâcher pour freiner.
+- Utiliser les doubles flèches à droite pour décoller et monter ou descendre. Maintenir la descente au-dessus d’une île pour se poser, même en gardant le joystick poussé. En quittant le rivage, Noctis passe en vol rasant.
+- Au sol, BOOST permet aussi de décoller. En vol, maintenir BOOST pour accélérer en position allongée, les deux bras devant. Relâcher BOOST pour se redresser, même si le joystick reste poussé. Les commandes de direction et d’altitude restent disponibles.
 - Toucher ONDE pour déclencher une onde de choc. Elle crée un anneau lorsqu’elle atteint la mer. La recharge dure 2,5 secondes.
 - Glisser au centre pour orienter la caméra. Elle garde cet angle au relâchement, même si Noctis change de direction. Pour la replacer derrière lui, toucher le viseur en haut à droite, près du son.
 - Toucher ÉVEIL pour déclencher la transformation dorée. Un deuxième appui rétablit la forme normale.
@@ -14,7 +15,13 @@ Prototype Android de vol libre en paysage. Le personnage fourni a été doté de
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Éveil et caméra de la version 1.6
+## Déplacements de la version 1.7
+
+Le joystick commande une direction par rapport à la caméra, au sol comme en vol. Quand on le maintient sur le côté, Noctis se tourne puis continue tout droit. La zone neutre couvre 6,5 % du rayon. La vitesse augmente progressivement jusqu’à environ 6 km/h à mi-course, puis atteint 21 km/h en bout de course. Un changement de sens freine d’abord le déplacement en cours.
+
+Le cycle des pas dépend de la vitesse. Chaque botte garde un point d’appui sur le terrain pendant la phase de soutien. La semelle s’incline avec la pente, puis le talon se soulève au moment de la poussée. Les hanches se déplacent latéralement et le haut du corps tourne en sens inverse. La course introduit un temps de suspension, une flexion plus prononcée des coudes et un retour du talon plus haut. La cape et le son des pas suivent l’allure.
+
+## Éveil et caméra
 
 Le bouton ÉVEIL ou la touche E déclenche une montée en puissance. Noctis rapproche les avant-bras, abaisse le buste puis projette les bras vers l’extérieur. Au bout de 0,68 seconde, une impulsion frappe les drones dans un rayon de 24 mètres. Une crête d’énergie suit les mouvements du casque, des éclairs parcourent l’aura et les reflets de l’armure et de la cape changent. La forme reste active jusqu’au prochain appui. Elle augmente de 50 % les dégâts sur les drones une fois la transformation terminée.
 
@@ -22,7 +29,7 @@ La caméra démarre derrière le héros. Elle suit sa position en conservant une
 
 ## Pouvoirs
 
-Trois drones d’entraînement gravitent dans l’archipel. Ils se déplacent, encaissent les coups, éclatent en morceaux puis reviennent après quelques secondes. Ils ne tirent pas sur Noctis. Tourner le héros vers un drone pour le viser. Les arcs colorés indiquent la cible sélectionnée pendant le tir. Glisser la caméra permet de regarder l’action sous un autre angle, sans changer la trajectoire.
+Trois drones d’entraînement gravitent dans l’archipel. Ils se déplacent, encaissent les coups, éclatent en morceaux puis reviennent après quelques secondes. Ils ne tirent pas sur Noctis. Tourner le héros vers un drone pour le viser. Les arcs colorés indiquent la cible sélectionnée pendant le tir. Glisser la caméra sans toucher au joystick permet de regarder l’action sous un autre angle. Si le joystick est maintenu, la direction suit le nouvel angle de vue.
 
 | Bouton | Clavier | Geste et effet | Recharge depuis l’appui |
 |---|---|---|---|
@@ -37,7 +44,7 @@ Le script powers.gd gère le ciblage, les projectiles, les impacts et les sons. 
 
 ## Vol
 
-Le joystick seul conserve la posture verticale. Sa courbe de réponse ménage une zone de précision autour du centre. À un quart de sa course vers l’avant, Noctis avance à environ 5 km/h. À pleine course, il atteint 50 km/h. Il penche légèrement le buste et laisse les jambes suivre le déplacement. Une montée ou une descente sans BOOST conserve les mains basses.
+Une fois en l’air, le joystick seul conserve la posture verticale. Sa courbe de réponse ménage une zone de précision autour du centre. À un quart de sa course vers l’avant, Noctis avance à environ 5 km/h. À pleine course, il atteint 50 km/h. Il penche légèrement le buste et laisse les jambes suivre le déplacement. Une montée ou une descente sans BOOST conserve les mains basses.
 
 BOOST est la seule commande qui fait basculer le corps et tendre les deux bras. La vitesse de pointe en ligne droite est de 324 km/h. Dès le relâchement, le torse commence à se redresser pendant que le personnage continue de freiner. La cape reste soulevée par la vitesse résiduelle.
 
@@ -75,11 +82,13 @@ godot --headless --script tests/flight_test.gd
 godot --headless --script tests/response_test.gd
 godot --headless --script tests/powers_test.gd
 godot --headless --script tests/awakening_test.gd
+godot --headless --script tests/gait_test.gd
 ```
 
-La démonstration de la transformation fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
+La démonstration de la marche et de la course utilise des événements tactiles simulés, sans toucher à la caméra. La démonstration de la transformation fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 
 ```sh
+godot --fixed-fps 30 --script tools/gait_demo.gd
 godot --fixed-fps 30 --script tools/awakening_demo.gd
 godot --fixed-fps 60 --script tools/sequence.gd
 godot --fixed-fps 30 --script tools/powers_demo.gd

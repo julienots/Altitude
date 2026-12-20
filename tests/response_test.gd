@@ -64,6 +64,7 @@ func run():
 	var g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)
+	g.on_land=false
 	for side in ["R","L"]:
 		var a=measure(g,side,"60 Hz",[1./60.])
 		var b=measure(g,side,"30 Hz",[1./30.])

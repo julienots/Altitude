@@ -32,6 +32,7 @@ jobs:
           godot --headless --script tests/response_test.gd
           godot --headless --script tests/powers_test.gd
           godot --headless --script tests/awakening_test.gd
+          godot --headless --script tests/gait_test.gd
       - name: Exporter un APK de test
         run: |
           cfg="$HOME/.config/godot/editor_settings-4.7.tres"
