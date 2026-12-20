@@ -33,6 +33,11 @@ func _ready():
 	add_child(sun)
 	sun.look_at(Vector3(-.48,-.38,1.))
 	sun.light_energy=2.1
+	sun.shadow_enabled=true
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance=13.
+	sun.shadow_bias=.027
+	sun.shadow_normal_bias=.58
 	sun.light_color=Color("ffdeae")
 	var rim=DirectionalLight3D.new()
 	add_child(rim)
@@ -43,6 +48,7 @@ func _ready():
 	var plane=PlaneMesh.new()
 	plane.size=Vector2.ONE*4800
 	ocean.mesh=plane
+	ocean.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.shader=preload("res://water.gdshader")
 	water.set_shader_parameter("pattern",TEX)
 	water.set_shader_parameter("shock",Vector3.ZERO)
@@ -53,6 +59,7 @@ func _ready():
 	for i in 9:
 		var obj=MeshInstance3D.new()
 		obj.mesh=land
+		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		obj.visibility_range_end=1980
 		add_child(obj)
 		tiles.append(obj)
@@ -61,6 +68,7 @@ func _ready():
 func follow(p):
 	$Sea.position=Vector3(p.x,0,p.z)
 	water.set_shader_parameter("hero",p)
+	tiles[0].mesh.surface_get_material(0).set_shader_parameter("hero",p)
 	var cell=Vector2i(roundi(p.x/SIDE),roundi(p.z/SIDE))
 	if last_tile==cell:return
 	last_tile=cell

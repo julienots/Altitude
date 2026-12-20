@@ -3,6 +3,7 @@ uniform sampler2D pattern : repeat_enable,filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable,filter_linear;
 varying vec3 pos;
 varying vec3 up;
+uniform vec3 hero;
 void vertex(){pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;up=NORMAL;}
 void fragment(){
  vec2 uv=pos.xz+pos.y*vec2(.57,.72);
@@ -18,5 +19,8 @@ void fragment(){
  c=mix(vec3(.69,.57,.41),c,smoothstep(.6,3.,pos.y));
  ALBEDO=c*(.30+grain.a*.97+detail.a*.30)*(1.-shadow*.58);
  NORMAL=normalize(NORMAL+vec3(grain.rg+detail.rg-1.,0.)*.29);
+ float height=max(hero.y-pos.y-1.,0.);
+ float contact=exp(-dot(pos.xz-hero.xz,pos.xz-hero.xz)*3.2-height*1.35);
+ ALBEDO*=1.-.59*contact;
  ROUGHNESS=.86;
 }

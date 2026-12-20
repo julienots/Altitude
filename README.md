@@ -1,6 +1,6 @@
 # Altitude · Noctis II
 
-Prototype Android de vol libre en paysage. Le personnage fourni a été doté de 20 articulations, dont sept pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd, sans clips préenregistrés.
+Prototype Android de vol libre en paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd et movement.gd, sans clips préenregistrés.
 
 ## Pilotage
 
@@ -13,6 +13,12 @@ Prototype Android de vol libre en paysage. Le personnage fourni a été doté de
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
+## Animation de la version 1.1
+
+Le regard précède les épaules et le bassin au début du virage. L’inclinaison dépend de l’accélération latérale. La pose change avec la vitesse ascensionnelle, l’allongement du corps et la décélération. Les bras, les poignets et les jambes réagissent avec des délais distincts. Trois chaînes articulées reproduisent les ondulations de la cape.
+
+La poussée vers le haut s’amorce par une flexion des jambes lorsque le personnage se trouve au sol. À l’atterrissage, le jeu règle la flexion des genoux d’après la hauteur du terrain sous chaque botte. Les mouvements utilisent des ressorts amortis et une approximation cinématique des appuis. Le système est procédural, sans capture de mouvements ni simulation intégrale du tissu.
+
 ## Développement
 
 Ouvrir project.godot dans Godot 4.7.2 avec le moteur de rendu Compatibility. Pour exécuter les tests depuis ce dossier après importation des ressources, lancer les commandes suivantes.
@@ -20,6 +26,18 @@ Ouvrir project.godot dans Godot 4.7.2 avec le moteur de rendu Compatibility. Pou
 ```sh
 godot --headless --editor --quit
 godot --headless --script tests/flight_test.gd
+```
+
+Le scénario de démonstration utilise les mêmes commandes que le jeu avec une caméra en orbite. Pour le rejouer à cadence fixe depuis un environnement graphique, exécuter la commande suivante.
+
+```sh
+godot --fixed-fps 30 --script tools/sequence.gd
+```
+
+Le squelette est déjà inclus dans le projet. Pour régénérer le modèle à partir du fichier original avec Python et NumPy, utiliser un chemin de sortie encore inexistant.
+
+```sh
+python tools/rig.py ../Noctis-II-Android.glb ../Noctis-articule.glb
 ```
 
 Pour Android, installer les modèles d’export officiels correspondant à Godot 4.7.2, puis configurer le SDK Android et le JDK dans l’éditeur. Le préréglage Android cible les architectures ARM64, ARMv7 et x86-64. La version d’essai fournie utilise une signature de test. Utiliser une clé distincte pour distribuer une version de production.
