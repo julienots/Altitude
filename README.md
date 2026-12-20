@@ -13,7 +13,21 @@ Prototype Android de vol libre en paysage. Le personnage fourni a été doté de
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Animation de la version 1.2
+## Réactivité de la version 1.3
+
+La commande de vol déclenche la trajectoire du bras et la bascule du buste avant que le personnage atteigne sa vitesse de croisière. L’épaule lance le geste, le coude se replie au passage de la main devant le torse, puis le poignet se stabilise. Le freinage conserve une détente plus lente. La vitesse de rotation des articulations est conservée lorsque le joueur change de direction.
+
+Le test de départ mesure la position du poignet droit par rapport à l’épaule dans le repère du thorax. Pour une commande franche de vol avant après 200 pas de vol stationnaire à 60 Hz, les temps simulés sont les suivants.
+
+| Depuis la commande | Version 1.2 | Version 1.3 |
+|---|---:|---:|
+| Déplacement de 5 cm | 400 ms | 67 ms |
+| Passage au niveau de l’épaule | 683 ms | 200 ms |
+| Poignet à 45 cm au-dessus de l’épaule dans le repère du buste | 950 ms | 333 ms |
+
+Ces mesures excluent la latence tactile et celle de l’écran. Sur Android, le moteur vise 60 images par seconde et peut réduire la résolution 3D, l’anticrénelage puis les ombres si la cadence reste basse. Les boutons conservent leur taille. Le terrain est découpé en secteurs pour que le moteur écarte les zones hors champ.
+
+## Animation du corps
 
 Pendant le vol, le bras droit ouvre la trajectoire et le gauche équilibre le corps. La main décrit un arc devant le buste en changeant de posture. Le solveur du bras utilise les longueurs du modèle et conserve une légère flexion du coude. Le poignet se relâche avec un décalage quand Noctis retire son bras.
 
@@ -34,12 +48,13 @@ Ouvrir project.godot dans Godot 4.7.2 avec le moteur de rendu Compatibility. Pou
 ```sh
 godot --headless --editor --quit
 godot --headless --script tests/flight_test.gd
+godot --headless --script tests/response_test.gd
 ```
 
 Le scénario de démonstration utilise les mêmes commandes que le jeu avec une caméra en orbite. Pour le rejouer à cadence fixe depuis un environnement graphique, exécuter la commande suivante.
 
 ```sh
-godot --fixed-fps 30 --script tools/sequence.gd
+godot --fixed-fps 60 --script tools/sequence.gd
 ```
 
 Le squelette est déjà inclus dans le projet. Pour régénérer le modèle à partir du fichier original avec Python et NumPy, utiliser un chemin de sortie encore inexistant.

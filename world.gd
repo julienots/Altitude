@@ -6,6 +6,10 @@ const TEX=preload("res://ocean.png")
 var water=ShaderMaterial.new()
 var heights=PackedFloat32Array()
 var relief=ImageTexture.new()
+const DIVISIONS=4
+const GRID=int(N/DIVISIONS)
+var sun=DirectionalLight3D.new()
+var rock=ShaderMaterial.new()
 var tiles=[]
 var last_tile=Vector2i(-100,-100)
 
@@ -29,7 +33,7 @@ func _ready():
 	var we=WorldEnvironment.new()
 	we.environment=env
 	add_child(we)
-	var sun=DirectionalLight3D.new()
+
 	add_child(sun)
 	sun.look_at(Vector3(-.48,-.38,1.))
 	sun.light_energy=2.1
@@ -55,25 +59,39 @@ func _ready():
 	ocean.material_override=water
 	add_child(ocean)
 	ocean.name="Sea"
-	var land=build_islands()
-	for i in 9:
-		var obj=MeshInstance3D.new()
-		obj.mesh=land
-		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		obj.visibility_range_end=1980
-		add_child(obj)
-		tiles.append(obj)
+	# Share the terrain meshes, but bound each sector separately. The camera
+	# can reject surfaces behind the player and outside the viewing frustum.
+	build_islands()
+	rock.shader=preload("res://rock.gdshader")
+	rock.set_shader_parameter("pattern",TEX)
+	rock.set_shader_parameter("relief",relief)
+	for z in DIVISIONS:
+		for x in DIVISIONS:
+			var land=sector(x*GRID,z*GRID)
+			if not land: continue
+			for iz in range(-1,2):
+				for ix in range(-1,2):
+					var obj=MeshInstance3D.new()
+					obj.mesh=land
+					obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					obj.position=Vector3(ix*SIDE,0,iz*SIDE)
+					add_child(obj)
+					tiles.append(obj)
 	follow(Vector3.ZERO)
 
 func follow(p):
 	$Sea.position=Vector3(p.x,0,p.z)
 	water.set_shader_parameter("hero",p)
-	tiles[0].mesh.surface_get_material(0).set_shader_parameter("hero",p)
+	rock.set_shader_parameter("hero",p)
 	var cell=Vector2i(roundi(p.x/SIDE),roundi(p.z/SIDE))
 	if last_tile==cell:return
 	last_tile=cell
-	for i in 9:
-		tiles[i].position=Vector3(cell.x+i%3-1,0,cell.y+floori(i/3.)-1)*SIDE
+	for tile in tiles:
+		# Wrap by a full three periods, so no visible sectors are replaced.
+		var old=tile.position
+		var ix=posmod(roundi(old.x/SIDE)-cell.x+1,3)-1
+		var iz=posmod(roundi(old.z/SIDE)-cell.y+1,3)-1
+		tile.position=Vector3((cell.x+ix)*SIDE,0,(cell.y+iz)*SIDE)
 
 func h(x,z):
 	return heights[posmod(x,N)+posmod(z,N)*N]
@@ -96,9 +114,6 @@ func build_islands():
 	noise.frequency=.0058
 	noise.fractal_octaves=5
 	noise.seed=927
-	var verts=PackedVector3Array()
-	var normals=PackedVector3Array()
-	var inds=PackedInt32Array()
 	for z in N:
 		for x in N:
 			var u=(x-N*.5)*STEP
@@ -119,13 +134,19 @@ func build_islands():
 	map.resize(N*3,N*3,Image.INTERPOLATE_BILINEAR)
 	relief.set_image(map)
 	water.set_shader_parameter("relief",relief)
-	for z in N+1:
-		for x in N+1:
+
+func sector(start_x,start_z):
+	var verts=PackedVector3Array()
+	var normals=PackedVector3Array()
+	var inds=PackedInt32Array()
+	for z in range(start_z,start_z+GRID+1):
+		for x in range(start_x,start_x+GRID+1):
 			verts.append(Vector3((x-N*.5)*STEP,h(x,z),(z-N*.5)*STEP))
 			normals.append(Vector3(h(x-1,z)-h(x+1,z),2*STEP,h(x,z-1)-h(x,z+1)).normalized())
-			if z<N and x<N and maxf(maxf(h(x,z),h(x+1,z)),maxf(h(x,z+1),h(x+1,z+1)))>0.:
-				var a=x+z*(N+1)
-				inds.append_array(PackedInt32Array([a,a+1,a+N+1,a+1,a+N+2,a+N+1]))
+			if z<start_z+GRID and x<start_x+GRID and maxf(maxf(h(x,z),h(x+1,z)),maxf(h(x,z+1),h(x+1,z+1)))>0.:
+				var a=(x-start_x)+(z-start_z)*(GRID+1)
+				inds.append_array(PackedInt32Array([a,a+1,a+GRID+1,a+1,a+GRID+2,a+GRID+1]))
+	if inds.is_empty():return null
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=verts
@@ -133,9 +154,5 @@ func build_islands():
 	arrays[Mesh.ARRAY_INDEX]=inds
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	var mat=ShaderMaterial.new()
-	mat.shader=preload("res://rock.gdshader")
-	mat.set_shader_parameter("pattern",TEX)
-	mat.set_shader_parameter("relief",relief)
-	mesh.surface_set_material(0,mat)
+	mesh.surface_set_material(0,rock)
 	return mesh

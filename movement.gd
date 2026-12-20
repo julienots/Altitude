@@ -19,17 +19,27 @@ var demand=0.
 var descending=0.
 var roll_speed=0.
 
+var reach_request = 0.
+var command_pitch = 0.
+
 func spring(key:String, target:float, hz:float, dt:float, damping:float=.93)->float:
-	var x:float=channels.get(key,target)
+	# Solve the damped oscillator for this time interval, retaining velocity
+	# across reversals. No change of stiffness when frame time fluctuates.
+	var x:float=channels.get(key,target)-target
 	var v:float=rates.get(key,0.)
 	var w=TAU*hz
-	# Implicit damped oscillator, stable even when a frame takes 60 ms.
-	var a=1.+2.*damping*w*dt
-	v=(v+w*w*dt*(target-x))/(a+w*w*dt*dt)
-	x+=dt*v
-	rates[key]=v
-	channels[key]=x
-	return x
+	var drag=w*damping
+	var decay=exp(-drag*dt)
+	var c=1.
+	var s=dt
+	if damping<.99999:
+		var freq=w*sqrt(1.-damping*damping)
+		c=cos(freq*dt)
+		s=sin(freq*dt)/freq
+	var next=target+decay*(x*c+(v+drag*x)*s)
+	rates[key]=decay*(v*c-(drag*v+w*w*x)*s)
+	channels[key]=next
+	return next
 
 func cloth_phase(speed:float,dt:float):
 	wind_phase=fmod(wind_phase+dt*(3.25+sqrt(speed)*1.03),TAU*100.)
