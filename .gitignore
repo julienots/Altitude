@@ -1,0 +1,7 @@
+.godot/
+*.apk
+*.idsig
+*.keystore
+*.jks
+.DS_Store
+build/

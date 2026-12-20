@@ -1,0 +1,36 @@
+# Altitude · Noctis II
+
+Prototype Android de vol libre en paysage. Le personnage fourni a été doté de 20 articulations, dont sept pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd, sans clips préenregistrés.
+
+## Pilotage
+
+- Glisser à gauche de l’écran pour avancer, ralentir ou tourner. Relâcher pour freiner.
+- Maintenir les doubles flèches à droite pour monter ou descendre. Pour se poser, relâcher le joystick et maintenir la descente au-dessus d’une île. La surface de l’eau impose un vol rasant.
+- Maintenir BOOST pour accélérer. Les commandes de direction et d’altitude restent disponibles.
+- Toucher ONDE pour déclencher une onde de choc. Elle crée un anneau lorsqu’elle atteint la mer. La recharge dure 2,5 secondes.
+- Glisser au centre pour observer Noctis sous un autre angle. La caméra revient derrière lui au relâchement.
+- Toucher l’icône audio pour couper le son.
+
+Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
+
+## Développement
+
+Ouvrir project.godot dans Godot 4.7.2 avec le moteur de rendu Compatibility. Pour exécuter les tests depuis ce dossier après importation des ressources, lancer les commandes suivantes.
+
+```sh
+godot --headless --editor --quit
+godot --headless --script tests/flight_test.gd
+```
+
+Pour Android, installer les modèles d’export officiels correspondant à Godot 4.7.2, puis configurer le SDK Android et le JDK dans l’éditeur. Le préréglage Android cible les architectures ARM64, ARMv7 et x86-64. La version d’essai fournie utilise une signature de test. Utiliser une clé distincte pour distribuer une version de production.
+
+```sh
+mkdir -p build
+godot --headless --export-debug Android "$PWD/build/Altitude.apk"
+```
+
+Le workflow GitHub Actions « Prototype Android » peut être lancé manuellement après dépôt des sources. Il crée un APK de débogage avec une clé temporaire. Une autre signature peut nécessiter la désinstallation de l’ancienne version de test.
+
+## Périmètre
+
+L’archipel se répète tous les 1 792 mètres. Le sol est échantillonné sous le héros et devant lui. Le système de suivi ne résout pas toutes les collisions de la cape ou des pieds sur pente forte. L’onde a un effet visuel et sonore, sans dégâts ni destruction. La capture vidéo est un rendu du moteur sur ordinateur à cadence imposée. Les tests fonctionnels ne mesurent pas les performances sur un téléphone.

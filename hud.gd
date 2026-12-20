@@ -1,0 +1,119 @@
+extends Control
+var stick=Vector2.ZERO
+var origin=Vector2.ZERO
+var fingers={}
+var orbit=Vector2.ZERO
+var speed=0.
+var altitude=0.
+var cooldown=0.
+var heading=0.
+var time=0.
+var rush=0.
+var pulse=false
+var muted=false
+const ICE=Color("bcf5ff")
+const INK=Color(.016,.047,.09,.58)
+const LINE=Color(.88,.96,1.,.55)
+const WHITE=Color.WHITE
+func _ready():
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter=MOUSE_FILTER_IGNORE
+
+func centers():
+	return {"up":size-Vector2(103,257),"down":size-Vector2(103,145),"boost":size-Vector2(234,135),"power":size-Vector2(244,272),"sound":Vector2(size.x-73,59)}
+
+func clear_input():
+	fingers.clear()
+	stick=Vector2.ZERO
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:clear_input()
+
+func _input(e):
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			for k in centers():
+				if e.position.distance_to(centers()[k])<(39 if k=="sound" else 57):
+					fingers[e.index]=k
+					if k=="power":pulse=true
+					if k=="sound":muted=not muted
+					return
+			if e.position.x<size.x*.45 and not fingers.values().has("stick"):
+				fingers[e.index]="stick"
+				origin=e.position
+			else:fingers[e.index]="orbit"
+		else:
+			if fingers.get(e.index)=="stick":stick=Vector2.ZERO
+			fingers.erase(e.index)
+	elif e is InputEventScreenDrag:
+		if fingers.get(e.index)=="stick":stick=((e.position-origin)/81.).limit_length()
+		if fingers.get(e.index)=="orbit":
+			orbit.x-=e.relative.x*.006
+			orbit.y=clampf(orbit.y+e.relative.y*.005,-.55,1.)
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F:pulse=true
+
+func active(k):return fingers.values().has(k)
+func label(p,s,n,col=WHITE):
+	var font=ThemeDB.fallback_font
+	var w=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x
+	draw_string(font,p+Vector2(-w*.5,1),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color(0,0,0,.65))
+	draw_string(font,p-Vector2(w*.5,0),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,col)
+
+func chevron(p,d):
+	draw_polyline(PackedVector2Array([p+Vector2(-14,6*d),p-Vector2(0,5*d),p+Vector2(14,6*d)]),WHITE,3.,true)
+func _draw():
+	if rush>.03:
+		for i in 46:
+			var a=i*2.39996
+			var phase=fposmod(i*.318+time*(1.9+.07*(i%9)),1.)
+			var ray=Vector2(cos(a),sin(a))*size
+			var p=size*.5+ray*(.29+phase*.44)
+			draw_line(p,p+ray*(.014+phase*.093),Color(.82,.93,1.,.26*rush*sin(phase*PI)),1.4,true)
+	var c=Vector2(size.x*.5,42)
+	draw_arc(Vector2(68,53),22,-1.2,3.8,56,ICE,3,true)
+	draw_colored_polygon(PackedVector2Array([Vector2(49,62),Vector2(85,31),Vector2(73,69),Vector2(68,52)]),WHITE)
+	label(Vector2(165,60),"N O C T I S   II",19)
+	for i in range(-9,10):
+		var deg=roundi(rad_to_deg(heading)/5.)+i
+		var x=c.x+(deg*5.-rad_to_deg(heading))*4.2
+		var major=posmod(deg,9)==0
+		draw_line(Vector2(x,36),Vector2(x,46 if major else 42),LINE,1.6)
+		if major:label(Vector2(x,29),["N","NE","E","SE","S","SO","O","NO"][posmod(roundi(deg/9.),8)],14)
+	draw_colored_polygon(PackedVector2Array([c+Vector2(-5,15),c+Vector2(0,7),c+Vector2(5,15)]),ICE)
+	var joy=origin if active("stick") else Vector2(158,size.y-156)
+	draw_circle(joy,88,INK)
+	draw_arc(joy,88,0,TAU,80,LINE,2,true)
+	for j in 4:
+		var dir=Vector2.UP.rotated(j*PI*.5)
+		draw_line(joy+dir*68,joy+dir*79,ICE,3)
+	draw_circle(joy+stick*68,33,LINE)
+	draw_arc(joy+stick*68,33,0,TAU,48,WHITE,1.6,true)
+	for k in centers():
+		var p=centers()[k]
+		var r=30 if k=="sound" else (57 if k=="boost" else 48)
+		draw_circle(p,r,Color(.12,.58,.75,.66) if active(k) else INK)
+		draw_arc(p,r,0,TAU,64,ICE if k in ["boost","power"] else LINE,2,true)
+		match k:
+			"up","down":
+				chevron(p+Vector2(0,-6),1 if k=="up" else -1)
+				chevron(p+Vector2(0,6),1 if k=="up" else -1)
+			"boost":
+				chevron(p-Vector2(0,16),1)
+				chevron(p-Vector2(0,5),1)
+				label(p+Vector2(0,25),"BOOST",16,ICE)
+			"power":
+				for j in 3:draw_arc(p-Vector2(0,10),4+j*6,0,TAU,40,ICE,2,true)
+				label(p+Vector2(0,25),"ONDE",15)
+				if cooldown>0:draw_arc(p,43,-PI*.5,TAU*(1.-cooldown/2.5)-PI*.5,64,WHITE,4,true)
+			"sound":
+				for i in 5:
+					var v=Vector2(0,3+((i*7)%11))
+					draw_line(p+Vector2(i*5-10,0)-v,p+Vector2(i*5-10,0)+v,WHITE,2)
+				if muted:draw_line(p+Vector2(-14,14),p+Vector2(14,-14),ICE,3)
+	var b=Vector2(size.x*.5,size.y-58)
+	draw_rect(Rect2(b-Vector2(139,30),Vector2(278,62)),INK)
+	draw_line(b-Vector2(0,14),b+Vector2(0,14),LINE,1)
+	label(b+Vector2(-87,9),str(roundi(speed*3.6)),26)
+	label(b+Vector2(-34,8),"KM/H",13,ICE)
+	label(b+Vector2(31,8),"ALT",13,ICE)
+	label(b+Vector2(87,9),str(roundi(altitude))+" m",21)

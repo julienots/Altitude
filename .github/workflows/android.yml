@@ -1,0 +1,43 @@
+name: Prototype Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Préparer Godot et son modèle Android
+        run: |
+          set -eu
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable
+          curl -fsSL --retry 3 "${base}_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+          curl -fsSL --retry 3 "${base}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          dir="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$dir"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" templates/android_debug.apk -d "$dir"
+      - name: Importer et tester
+        run: |
+          godot --headless --editor --quit
+          godot --headless --script tests/flight_test.gd
+      - name: Exporter un APK de test
+        run: |
+          cfg="$HOME/.config/godot/editor_settings-4.7.tres"
+          sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
+          sed -i "/^\[resource\]/a export/android/android_sdk_path = \"$ANDROID_HOME\"\nexport/android/java_sdk_path = \"$JAVA_HOME\"" "$cfg"
+          mkdir -p build
+          godot --headless --export-debug Android "$PWD/build/Altitude.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Altitude-Android
+          path: build/Altitude.apk
+          if-no-files-found: error
