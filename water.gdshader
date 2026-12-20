@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D pattern : repeat_enable,filter_linear_mipmap;
 uniform vec3 shock;
+uniform vec4 impact;
 uniform vec3 hero;
 uniform sampler2D relief : repeat_enable,filter_linear;
 varying vec3 world;
@@ -13,6 +14,8 @@ void fragment(){
  vec2 slope=d.rg+texture(pattern,uv*3.2-vec2(.01,.021)*TIME).gr-1.;
  float r=distance(world.xz,shock.xy);
  float ring=(1.-smoothstep(.0,1.3,abs(r-shock.z)))*step(.01,shock.z);
+ float ripple=abs(distance(world.xz,impact.xy)-impact.z);
+ ring+=impact.w*(1.-smoothstep(.0,1.8,ripple))*(.5+d.b);
  vec3 n=normalize(vec3(slope.x*.22,1.,slope.y*.22+ring*.18));
  vec3 ref=reflect(-eye,n);
  float fres=pow(1.-clamp(dot(n,eye),0.,1.),4.);

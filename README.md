@@ -13,7 +13,22 @@ Prototype Android de vol libre en paysage. Le personnage fourni a été doté de
 
 Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Vol de la version 1.4
+## Pouvoirs de la version 1.5
+
+Trois drones d’entraînement gravitent dans l’archipel. Ils se déplacent, encaissent les coups, éclatent en morceaux puis reviennent après quelques secondes. Ils ne tirent pas sur Noctis. Tourner le héros vers un drone pour le viser. Les arcs colorés indiquent la cible sélectionnée pendant le tir. Glisser la caméra permet de regarder l’action sous un autre angle, sans changer la trajectoire.
+
+| Bouton | Clavier | Geste et effet | Recharge depuis l’appui |
+|---|---|---|---|
+| MÉTAL | 1 | Un appui attire un drone et forme une couronne de huit lames. Maintenir pour prolonger le champ et attirer les débris. Relâcher pour lancer les lames. | 2,2 s |
+| SOLEIL | 2 | Les mains concentrent un rayon qui suit la cible. Maintenir pour poursuivre le tir jusqu’à 2,85 s. Sans cible, le rayon suit la direction du vol et s’arrête sur le sol ou la mer. | 2,4 s |
+| ARCANE | 3 | Deux sceaux lancent six projectiles guidés. Le champ hexagonal détruit les drones au contact pendant la salve. | 3,1 s |
+| ONDE | F | L’onde repousse et endommage les drones dans son rayon. | 2,5 s |
+
+Les boutons restent disponibles pendant le vol. Un appui bref suffit pour lancer chaque attaque. Sélectionner un autre pouvoir interrompt la préparation en cours, les projectiles déjà lancés continuent leur course. L’onde peut se combiner aux autres attaques. Un passage au contact en position de BOOST détruit également la cible.
+
+Le script powers.gd gère le ciblage, les projectiles, les impacts et les sons. power_fx.gd regroupe les étincelles, les traînées et les sceaux dans un maillage partagé. Les mains sont repérées sur le squelette animé. Les débris subissent une accélération vers le sol et une résistance de l’air.
+
+## Vol
 
 Le joystick seul conserve la posture verticale. Sa courbe de réponse ménage une zone de précision autour du centre. À un quart de sa course vers l’avant, Noctis avance à environ 5 km/h. À pleine course, il atteint 50 km/h. Il penche légèrement le buste et laisse les jambes suivre le déplacement. Une montée ou une descente sans BOOST conserve les mains basses.
 
@@ -51,12 +66,14 @@ Ouvrir project.godot dans Godot 4.7.2 avec le moteur de rendu Compatibility. Pou
 godot --headless --editor --quit
 godot --headless --script tests/flight_test.gd
 godot --headless --script tests/response_test.gd
+godot --headless --script tests/powers_test.gd
 ```
 
 Le scénario de démonstration utilise les mêmes commandes que le jeu avec une caméra en orbite. Pour le rejouer à cadence fixe depuis un environnement graphique, exécuter la commande suivante.
 
 ```sh
 godot --fixed-fps 60 --script tools/sequence.gd
+godot --fixed-fps 30 --script tools/powers_demo.gd
 ```
 
 Le squelette est déjà inclus dans le projet. Pour régénérer le modèle à partir du fichier original avec Python et NumPy, utiliser un chemin de sortie encore inexistant.
@@ -76,4 +93,4 @@ Le workflow GitHub Actions « Prototype Android » peut être lancé manuellemen
 
 ## Périmètre
 
-L’archipel se répète tous les 1 792 mètres. Le sol est échantillonné sous le héros et devant lui. Le système de suivi ne résout pas toutes les collisions de la cape ou des pieds sur pente forte. L’onde a un effet visuel et sonore, sans dégâts ni destruction. La capture vidéo est un rendu du moteur sur ordinateur à cadence imposée. Les tests fonctionnels ne mesurent pas les performances sur un téléphone.
+L’archipel se répète tous les 1 792 mètres. Le sol est échantillonné sous le héros et devant lui. Le système de suivi ne résout pas toutes les collisions de la cape ou des pieds sur pente forte. Les drones sont destructibles. Les pouvoirs produisent des impacts sur le relief et des remous sur l’eau sans modifier durablement le terrain. La capture vidéo est un rendu du moteur sur ordinateur à cadence imposée. Les tests fonctionnels ne mesurent pas les performances sur un téléphone.

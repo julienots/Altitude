@@ -11,6 +11,12 @@ var time=0.
 var rush=0.
 var pulse=false
 var muted=false
+var request=""
+var cooldowns={}
+var casting=""
+const Powers=preload("res://powers.gd")
+const NAMES={"metal":"MÉTAL","solar":"SOLEIL","arcane":"ARCANE"}
+const KEYS={KEY_1:"metal",KEY_2:"solar",KEY_3:"arcane"}
 const ICE=Color("bcf5ff")
 const INK=Color(.016,.047,.09,.58)
 const LINE=Color(.88,.96,1.,.55)
@@ -20,10 +26,12 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 
 func centers():
-	return {"up":size-Vector2(103,257),"down":size-Vector2(103,145),"boost":size-Vector2(234,135),"power":size-Vector2(244,272),"sound":Vector2(size.x-73,59)}
+	return {"up":size-Vector2(103,257),"down":size-Vector2(103,145),"boost":size-Vector2(234,135),"power":size-Vector2(222,265),"metal":size-Vector2(331,348),"solar":size-Vector2(354,211),"arcane":size-Vector2(199,395),"sound":Vector2(size.x-73,59)}
 
 func clear_input():
 	fingers.clear()
+	request=""
+	pulse=false
 	stick=Vector2.ZERO
 
 func _notification(what):
@@ -36,6 +44,7 @@ func _input(e):
 				if e.position.distance_to(centers()[k])<(39 if k=="sound" else 57):
 					fingers[e.index]=k
 					if k=="power":pulse=true
+					if k in NAMES:request=k
 					if k=="sound":muted=not muted
 					return
 			if e.position.x<size.x*.45 and not fingers.values().has("stick"):
@@ -50,7 +59,13 @@ func _input(e):
 		if fingers.get(e.index)=="orbit":
 			orbit.x-=e.relative.x*.006
 			orbit.y=clampf(orbit.y+e.relative.y*.005,-.55,1.)
-	elif e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F:pulse=true
+	elif e is InputEventKey and not e.echo:
+		if e.keycode==KEY_F and e.pressed:pulse=true
+		if e.keycode in KEYS:
+			if e.pressed:
+				request=KEYS[e.keycode]
+				fingers[-e.keycode]=request
+			else:fingers.erase(-e.keycode)
 
 func active(k):return fingers.values().has(k)
 func label(p,s,n,col=WHITE):
@@ -61,6 +76,37 @@ func label(p,s,n,col=WHITE):
 
 func chevron(p,d):
 	draw_polyline(PackedVector2Array([p+Vector2(-14,6*d),p-Vector2(0,5*d),p+Vector2(14,6*d)]),WHITE,3.,true)
+func draw_power(k,p):
+	var col=Powers.COLORS[k].lerp(WHITE,.28)
+	var amount=cooldowns.get(k,0.)/Powers.DELAYS[k]
+	var selected=casting==k
+	var alpha=1. if selected or amount<=0. else .52
+	draw_circle(p,51,Color("0a1229ce"))
+	draw_arc(p,50,0.,TAU,56,Color(col,.26),2.,true)
+	draw_arc(p,50,-PI*.5,TAU*(1.-amount)-PI*.5,64,col,3.,true)
+	if selected:
+		draw_circle(p,48,Color(col,.25))
+		draw_arc(p,54.,0.,TAU,56,Color(col,.47),2.,true)
+	var center=p-Vector2(0,10)
+	col.a=alpha
+	match k:
+		"metal":
+			draw_arc(center,12,0,PI,24,col,6.,true)
+			for side in [-1,1]:
+				var base=center+Vector2(12*side,0)
+				draw_line(base,base-Vector2(0,10),col,6.)
+				draw_line(base-Vector2(0,12),base-Vector2(0,16),col,6.)
+		"solar":
+			draw_circle(center,7,col)
+			for j in 8:
+				var ray=Vector2.RIGHT.rotated(j*PI*.25)
+				draw_line(center+ray*10,center+ray*17,col,2.5,true)
+		"arcane":
+			draw_arc(center,16,-PI*.5,TAU-PI*.5,7,col,2.5,true)
+			draw_arc(center,9,0,TAU,5,col,2.5,true)
+			draw_circle(center,3,col)
+	label(p+Vector2(0,26),NAMES[k],15,Color(WHITE,alpha))
+
 func _draw():
 	if rush>.03:
 		for i in 46:
@@ -90,6 +136,9 @@ func _draw():
 	draw_arc(joy+stick*68,33,0,TAU,48,WHITE,1.6,true)
 	for k in centers():
 		var p=centers()[k]
+		if k in NAMES:
+			draw_power(k,p)
+			continue
 		var r=30 if k=="sound" else (57 if k=="boost" else 48)
 		draw_circle(p,r,Color(.12,.58,.75,.66) if active(k) else INK)
 		draw_arc(p,r,0,TAU,64,ICE if k in ["boost","power"] else LINE,2,true)
