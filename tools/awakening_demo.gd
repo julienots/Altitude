@@ -5,6 +5,7 @@ var n=0
 
 func _initialize():
 	g=load("res://main.tscn").instantiate()
+	g.start_armored=true
 	root.add_child(g)
 	g.set_process(false)
 

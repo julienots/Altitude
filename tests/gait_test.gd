@@ -5,6 +5,7 @@ var pad
 
 func _initialize():
 	g=load("res://main.tscn").instantiate()
+	g.start_armored=true
 	root.add_child(g)
 	run.call_deferred()
 

@@ -1,4 +1,9 @@
 extends Node
+const Track=preload("res://run_track.gd")
+var chest_pitch=0.
+var chest_yaw=0.
+var chest_roll=0.
+var motion=0.
 # Both feet share a distance clock. A cycle contains one contact per foot.
 var phase=.19
 var weight=0.
@@ -56,7 +61,7 @@ func advance(dt,speed):
 	# In a run both feet leave the ground between contacts.
 	# Keep the swing leg travelling while the front leg takes the load.
 	# Damping the stride avoids changing the contact interval in a single frame.
-	var hz=lerpf(.565+.297*speed_on_foot,1.07+.102*speed_on_foot,run)
+	var hz=lerpf(.565+.297*speed_on_foot,1.028+.092*speed_on_foot,run)
 	var stop_goal=clampf((last_speed-speed_on_foot)/maxf(23.*dt,.001),0.,1.) if game.on_land else 0.
 	stop=game.spring("plant",stop_goal,3.8,dt,1.)
 	last_speed=speed_on_foot
@@ -68,8 +73,15 @@ func advance(dt,speed):
 	if not was_grounded and game.on_land and game.t>.1:sound()
 	was_grounded=game.on_land
 	stride=maxf(0.,travel)
-	duty=clampf(lerpf(.75,.688,run)/maxf(stride,.01),.527-.34*run,.615)
+	duty=clampf(lerpf(.75,.732,run)/maxf(stride,.01),.527-.34*run,.615)
+	# Right contact is half a cycle after left. Sample filtered motion
+	# continuously even when a render frame spans two simulation steps.
 	var wave=TAU*phase
+	motion=phase*24.+11.
+	var trunk=Track.at(Track.BODY,motion)
+	chest_pitch=(trunk.y-.51)*.54
+	chest_yaw=trunk.z*.71
+	chest_roll=trunk.w*.5
 	swing=-cos(wave+.24)*weight
 	rest=(1.-weight)*(.65+.35*sin(.98*game.t+.23*sin(game.t*.51)))
 	hip_twist=.086*swing+.048*rest
@@ -80,6 +92,8 @@ func advance(dt,speed):
 	# the smaller the dip at heel strike.
 	var step_drop=.026*smoothstep(.57,1.61,stride)
 	bob=weight*lerpf(.017-step_drop*(1.+compression),-.011-.023*compression,run)
+	var running_height=-.016+(trunk.x-.827)*.46
+	bob=lerpf(bob,running_height*weight,run*.74)
 	bob+=.017*(1.-weight)-.054*stop
 	# Land a little farther uphill so the ankle under the weight-bearing
 	# hip stays within reach on both the near and far sides of a stride.
@@ -106,7 +120,7 @@ func plan_foot(foot,side,frame):
 	var z=0.
 	# At speed the heel lands closer to the centre of mass and the leg
 	# extends further behind. Match ground velocity at both ends of swing.
-	var back=lerpf(.043,.085,run)
+	var back=lerpf(.043,.081,run)
 	var heel=lerpf(-.162,-.064,run)
 	var toe=lerpf(.47,.67,run)
 	var supporting=f<duty and game.on_land and weight>.88
@@ -121,11 +135,24 @@ func plan_foot(foot,side,frame):
 		# Cubic Hermite curve. Recover the heel early and allow the tibia
 		# to extend after the knee has passed the standing leg.
 		z=span*(smoothstep(0.,1.,u)-.5)-back-stride*(1.-duty)*u*(1.-u)*(1.-2.*u)
-		z+=run*.153*arc*arc*(1.+swing_start)
-		z+=.067*run*sin(TAU*u)*arc
-		lift=arc*lerpf(.055+.026*swing_start,.215+.147*swing_start,run)
-		lift+=.15*run*smoothstep(.59,.83,u)*minf(1.,(1.-u)/.148)
-		roll=lerpf(toe,heel,smoothstep(.205,.84,u))+.40*run*sin(PI*minf(u/.61,1.))
+		lift=arc*(.055+.026*swing_start)
+		roll=lerpf(toe,heel,smoothstep(.205,.84,u))
+		if run>.001:
+			# Retain the planted interval and both endpoint velocities.
+			# Retarget the captured heel recovery and the late forward reach
+			# to the length of this hero's legs.
+			var ankle=Track.at(Track.ANKLE,5.+18.*u)
+			var mix_in=run*smoothstep(0.,.20,u)*(1.-smoothstep(.76,1.,u))
+			z=lerpf(z,ankle.x*.965+.032,mix_in)
+			var pitch=clampf(ankle.z*.65+.12,-.19,1.28)
+			roll=lerpf(roll,pitch,mix_in)
+			var clearance=.125*cos(pitch)+(.174 if pitch>0. else -.064)*sin(pitch)
+			var raised=maxf(.041,.122+.795*ankle.y-clearance)
+			lift=lerpf(lift,raised,mix_in)
+			lift+=run*.098*sin(PI*u)*smoothstep(.47,.78,u)
+			lift+=run*.093*sin(PI*minf(u/.24,1.))
+			lift+=run*.118*minf(1.,(1.-u)/.155)*smoothstep(.70,.83,u)
+
 	roll*=weight
 	var width=lerpf(.154,.104-.028*run,weight)
 	var point=game.pos+frame*Vector3(width*side,0.,lerpf(-.035+.049*side,z+foothold,weight))

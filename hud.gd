@@ -1,4 +1,10 @@
 extends Control
+var suit_tap=false
+var hero_mode=false
+var dressing=false
+var torso=Vector2(-1000,-1000)
+var torso_reach=54.
+var presses={}
 var stick=Vector2.ZERO
 var on_foot=false
 var running=false
@@ -38,6 +44,8 @@ func recenter():
 	orbit=Vector2(wrapf(-heading,-PI,PI),0.)
 
 func clear_input():
+	presses.clear()
+	suit_tap=false
 	awaken=false
 	fingers.clear()
 	request=""
@@ -57,6 +65,7 @@ func _input(e):
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			for k in centers():
+				if k not in ["reset","sound"] and (not hero_mode or dressing):continue
 				if e.position.distance_to(centers()[k])<(39 if k in ["sound","reset"] else 57):
 					fingers[e.index]=k
 					if k=="power":pulse=true
@@ -65,6 +74,13 @@ func _input(e):
 					if k in NAMES:request=k
 					if k=="sound":muted=not muted
 					return
+			# The torso also works through the cape, from the rear camera.
+			# A drag starting on it is still an ordinary orbit gesture.
+			var local=(e.position-torso)/Vector2(torso_reach,torso_reach*1.14)
+			if not dressing and local.length()<=1. and (not hero_mode or on_foot):
+				fingers[e.index]="chest"
+				presses[e.index]=e.position
+				return
 			if e.position.x<size.x*.45 and not fingers.values().has("stick"):
 				fingers[e.index]="stick"
 				# Use the pad itself on touch-down, or float under a thumb
@@ -74,13 +90,20 @@ func _input(e):
 			else:fingers[e.index]="orbit"
 		else:
 			if fingers.get(e.index)=="stick":stick=Vector2.ZERO
+			if fingers.get(e.index)=="chest" and not e.canceled and e.position.distance_to(presses[e.index])<16.:
+				suit_tap=true
+			presses.erase(e.index)
 			fingers.erase(e.index)
 	elif e is InputEventScreenDrag:
+		if fingers.get(e.index)=="chest" and e.position.distance_to(presses[e.index])>=16.:
+			fingers[e.index]="orbit"
+			presses.erase(e.index)
 		if fingers.get(e.index)=="stick":sample_stick(e.position)
 		if fingers.get(e.index)=="orbit":
 			orbit.x=wrapf(orbit.x-e.relative.x*.006,-PI,PI)
 			orbit.y=clampf(orbit.y+e.relative.y*.005,-.55,1.)
 	elif e is InputEventKey and not e.echo:
+		if e.keycode==KEY_T and e.pressed:suit_tap=true
 		if e.keycode==KEY_F and e.pressed:pulse=true
 		if e.keycode==KEY_E and e.pressed:awaken=true
 		if e.keycode==KEY_R and e.pressed:recenter()
@@ -178,7 +201,9 @@ func _draw():
 		draw_arc(joy,88,a-.28,a+.28,14,GOLD if running else ICE,5.,true)
 	draw_circle(joy+stick*68,33,LINE)
 	draw_arc(joy+stick*68,33,0,TAU,48,WHITE,1.6,true)
+	if not hero_mode and not dressing and speed<.15 and not active("orbit"):draw_suit_prompt()
 	for k in centers():
+		if k not in ["reset","sound"] and (not hero_mode or dressing):continue
 		var p=centers()[k]
 		if k in NAMES:
 			draw_power(k,p)
@@ -219,3 +244,16 @@ func _draw():
 	label(b+Vector2(-34,8),"KM/H",13,ICE)
 	label(b+Vector2(31,8),"ALT",13,ICE)
 	label(b+Vector2(87,9),str(roundi(altitude))+" m",21)
+
+func draw_suit_prompt():
+	var p=torso
+	var pulse_size=15.+3.*sin(4.2*time)
+	draw_circle(p,12.,Color("04263588"))
+	draw_arc(p,pulse_size,0,TAU,40,Color(ICE,.55),1.6,true)
+	draw_arc(p,10.,0,TAU,36,ICE,2.,true)
+	draw_circle(p,3.,Color.WHITE)
+	var end=p+Vector2(107,-35)
+	draw_polyline(PackedVector2Array([p+Vector2(21,0),p+Vector2(51,0),end-Vector2(16,0),end]),ICE,1.4,true)
+	draw_rect(Rect2(end-Vector2(0,22),Vector2(214,44)),Color("081624de"))
+	draw_rect(Rect2(end-Vector2(0,22),Vector2(3,44)),ICE)
+	label(end+Vector2(107,6),"TOUCHE LE TORSE",19,ICE)

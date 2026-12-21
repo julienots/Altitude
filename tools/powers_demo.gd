@@ -5,6 +5,7 @@ var frame=0
 
 func _initialize():
 	game=load("res://main.tscn").instantiate()
+	game.start_armored=true
 	root.add_child(game)
 	game.set_process(false)
 

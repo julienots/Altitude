@@ -1,10 +1,12 @@
 # Altitude · Noctis II
 
-Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd, gait.gd et arm_pose.gd, sans clips préenregistrés.
+Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les deux tenues partagent le même squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd, gait.gd et arm_pose.gd avec des courbes de mouvement pour la course.
 
 ## Pilotage
 
-- Noctis apparaît debout sur une île. Pousser le joystick dans la direction voulue à l’écran, y compris en diagonale. Le haut éloigne Noctis de la caméra, le bas le ramène vers elle. Un appui sur le bord du disque fonctionne dès le premier contact.
+- Tu démarres en civil, face à la caméra. Touche le torse du personnage pour déployer l’armure et la cape de Noctis. Tu peux aussi garder le joystick poussé et toucher le torse avec un deuxième doigt, même de dos. Glisser le doigt sur le torse sert à orienter la caméra.
+- L’armure donne accès au vol et aux pouvoirs. Un autre appui sur le torse au sol, en dehors d’une attaque, permet de redevenir civil. Le civil s’arrête au bord de l’eau.
+- Pousser le joystick dans la direction voulue à l’écran, y compris en diagonale. Le haut éloigne Noctis de la caméra, le bas le ramène vers elle. Un appui sur le bord du disque fonctionne dès le premier contact.
 - Pousser jusqu’à mi-course pour marcher. Aller plus loin pour accélérer puis courir. Les mentions MARCHE et COURSE sous le joystick indiquent l’allure. Relâcher pour freiner.
 - Utiliser les doubles flèches à droite pour décoller et monter ou descendre. Maintenir la descente au-dessus d’une île pour se poser, même en gardant le joystick poussé. En quittant le rivage, Noctis passe en vol rasant.
 - Au sol, BOOST permet aussi de décoller. En vol, maintenir BOOST pour accélérer en position allongée, les deux bras devant. Relâcher BOOST pour se redresser, même si le joystick reste poussé. Les commandes de direction et d’altitude restent disponibles.
@@ -13,9 +15,15 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 - Toucher ÉVEIL pour déclencher la transformation dorée. Un deuxième appui rétablit la forme normale.
 - Toucher l’icône audio pour couper le son.
 
-Sur ordinateur, utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
+Sur ordinateur, appuyer sur T pour changer de tenue. Utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Déplacements de la version 1.8
+## Tenue et course de la version 1.9
+
+Le jeu projette la position du thorax animé sur l’écran. La zone sensible suit le personnage et tient compte de la distance à la caméra. Au toucher, la main droite se rapproche du torse et une vague de lumière parcourt la tenue en 0,93 seconde. Le changement de tenue conserve les appuis, la vitesse et l’orientation de la caméra.
+
+Les épaules, les coudes, le thorax et la trajectoire des pieds suivent des courbes adaptées de la séquence de course de DeepMimic. Le jeu interpole les échantillons entre les poses, ajuste la longueur des foulées selon la vitesse et maintient chaque pied au sol pendant la phase d’appui. À pleine vitesse, la cadence atteint environ 187 pas par minute.
+
+## Marche et posture
 
 Le bassin suit le dénivelé entre les bottes au repos. À la marche, la jambe de soutien se déplie à mesure que le poids passe au-dessus du pied. La hauteur du bassin varie avec la longueur du pas. Le talon remonte moins haut pendant la course. Le calcul du retour du pied tient compte de la vitesse à laquelle la botte quitte le sol puis y revient. La cape continue à onduler après le freinage.
 
@@ -31,7 +39,7 @@ Le cycle des pas dépend de la vitesse. Chaque botte garde un point d’appui su
 
 Le bouton ÉVEIL ou la touche E déclenche une montée en puissance. Noctis rapproche les avant-bras, abaisse le buste puis projette les bras vers l’extérieur. Au bout de 0,68 seconde, une impulsion frappe les drones dans un rayon de 24 mètres. Une crête d’énergie suit les mouvements du casque, des éclairs parcourent l’aura et les reflets de l’armure et de la cape changent. La forme reste active jusqu’au prochain appui. Elle augmente de 50 % les dégâts sur les drones une fois la transformation terminée.
 
-La caméra démarre derrière le héros. Elle suit sa position en conservant une orientation fixe dans le monde. Le joueur contrôle l’angle par glissement et peut le réinitialiser une seule fois avec le viseur ou la touche R. Les virages, les pouvoirs, le recul et le BOOST ne modifient plus cet angle. Le champ de vision et la distance au personnage varient toujours avec le vol et le terrain.
+Au lancement, le personnage se tient face à la caméra. Elle suit sa position en conservant une orientation fixe dans le monde. Le joueur contrôle l’angle par glissement et peut le réinitialiser avec le viseur ou la touche R. Les virages, les pouvoirs, le recul et le BOOST ne modifient plus cet angle. Le champ de vision et la distance au personnage varient toujours avec le vol et le terrain.
 
 ## Pouvoirs
 
@@ -76,7 +84,7 @@ Les tests vérifient notamment que les articulations continuent de bouger à vit
 
 Le regard précède les épaules et le bassin au début du virage. L’inclinaison dépend de l’accélération latérale. La pose change avec la vitesse ascensionnelle, l’allongement du corps et la décélération. Les bras, les poignets et les jambes réagissent avec des délais distincts. Trois chaînes articulées reproduisent les ondulations de la cape.
 
-La poussée vers le haut s’amorce par une flexion des jambes lorsque le personnage se trouve au sol. À l’atterrissage, le jeu règle la flexion des genoux d’après la hauteur du terrain sous chaque botte. Les mouvements utilisent des ressorts amortis et une approximation cinématique des appuis. Le système est procédural, sans capture de mouvements ni simulation intégrale du tissu.
+La poussée vers le haut s’amorce par une flexion des jambes lorsque le personnage se trouve au sol. À l’atterrissage, le jeu règle la flexion des genoux d’après la hauteur du terrain sous chaque botte. Les mouvements utilisent des ressorts amortis et une approximation cinématique des appuis. Les ondulations de la cape sont procédurales.
 
 ## Relief et éclairage
 
@@ -95,11 +103,13 @@ godot --headless --script tests/response_test.gd
 godot --headless --script tests/powers_test.gd
 godot --headless --script tests/awakening_test.gd
 godot --headless --script tests/gait_test.gd
+godot --headless --script tests/suit_test.gd
 ```
 
-La démonstration de la marche et de la course utilise des événements tactiles simulés, sans toucher à la caméra. La démonstration de la transformation fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
+La démonstration du changement de tenue simule un appui sur le torse à l’arrêt puis en courant. La démonstration de la marche et de la course utilise aussi des événements tactiles simulés, sans toucher à la caméra. La démonstration de l’Éveil fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 
 ```sh
+godot --fixed-fps 30 --script tools/suit_demo.gd
 godot --fixed-fps 30 --script tools/gait_demo.gd
 godot --fixed-fps 30 --script tools/awakening_demo.gd
 godot --fixed-fps 60 --script tools/sequence.gd
@@ -111,6 +121,8 @@ Le squelette est déjà inclus dans le projet. Pour régénérer le modèle à p
 ```sh
 python tools/rig.py ../Noctis-II-Android.glb ../Noctis-articule.glb
 ```
+
+Le civil et les courbes de course sont aussi inclus. Les sources et les licences figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Pour reconstruire ces ressources, lancer `python tools/civilian.py chemin/vers/base.obj` depuis la racine du projet. Pour les mouvements, lancer le script `tools/stride.py` depuis le dossier contenant `humanoid3d.txt` et `humanoid3d_run.txt`, avec NumPy et SciPy.
 
 Pour Android, installer les modèles d’export officiels correspondant à Godot 4.7.2, puis configurer le SDK Android et le JDK dans l’éditeur. Le préréglage Android cible les architectures ARM64, ARMv7 et x86-64. Pour reproduire la variante légère, décocher ARMv7 et x86-64 avant l’export. La version d’essai fournie utilise une signature de test. Utiliser une clé distincte pour distribuer une version de production.
 

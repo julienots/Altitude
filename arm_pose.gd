@@ -34,3 +34,19 @@ func solve(angle: float, spread: float, swivel: float, flex: float):
 	var lower = frame * Basis(Vector3.RIGHT,shoulder-flex) * lower_rest
 	rig.set_bone_pose_rotation(arm,upper.get_rotation_quaternion())
 	rig.set_bone_pose_rotation(elbow,(upper.transposed()*lower).get_rotation_quaternion())
+
+func stride_pose(track:Vector4,amount:float,side:float):
+	# Rotation vector of the captured humerus and local elbow hinge.
+	# Convert the recording's forward axis, reflect it on the left,
+	# and undo the source torso tilt before applying the rest axes.
+	# The clavicles already contribute to the backswing on this rig.
+	var rear=smoothstep(.72,1.64,track.x)
+	var vector=Vector3(track.x*.94-.208*rear,-side*track.y*.84,-side*track.z*.67)
+	var source=Basis(vector.normalized(),vector.length())
+	var shoulder=Basis(Vector3.RIGHT,-.285)*source
+	var upper=shoulder*upper_rest
+	var lower=shoulder*Basis(Vector3.RIGHT,-clampf(track.w,.89,1.77))*lower_rest
+	var a=rig.get_bone_pose_rotation(arm)
+	var e=rig.get_bone_pose_rotation(elbow)
+	rig.set_bone_pose_rotation(arm,a.slerp(upper.get_rotation_quaternion(),amount).normalized())
+	rig.set_bone_pose_rotation(elbow,e.slerp((upper.transposed()*lower).get_rotation_quaternion(),amount).normalized())

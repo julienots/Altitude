@@ -33,6 +33,8 @@ var android=OS.get_name()=="Android"
 var frame_budget=preload("res://frame_budget.gd").new()
 var powers=preload("res://powers.gd").new()
 var casting=0.
+@export var start_armored=false
+var suit=preload("res://suit.gd").new()
 var aura=preload("res://awakening.gd").new()
 
 func _ready():
@@ -71,9 +73,15 @@ func _ready():
 	add_child(gait)
 	add_child(powers)
 	add_child(aura)
+	add_child(suit)
+	if start_armored:suit.equip(true)
+	else:heading=PI-.27
+	hud.heading=-heading
+	gait.advance(0.,0.)
 	hud.altitude=pos.y-1.05
 	pose(0.)
 	chase(0.)
+	suit.locate()
 
 func _process(dt):
 	if android:
@@ -89,9 +97,16 @@ func step(dt,final_step=true):
 	publish=final_step
 	t+=dt
 	since+=dt
+	suit.update(dt)
+	var can_fly=suit.ready_for_powers()
+	if not can_fly:
+		hud.request=""
+		hud.pulse=false
+		hud.awaken=false
 	var j=hud.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-	var boosted=hud.active("boost") or Input.is_key_pressed(KEY_SHIFT)
+	var boosted=can_fly and (hud.active("boost") or Input.is_key_pressed(KEY_SHIFT))
 	var climb=float(hud.active("up") or Input.is_key_pressed(KEY_SPACE))-float(hud.active("down") or Input.is_key_pressed(KEY_CTRL))
+	if not can_fly:climb=0.
 	j=j.limit_length()
 	var amount=stick_amount(j)
 	var cruise=glide_speed(amount)
@@ -166,6 +181,7 @@ func step(dt,final_step=true):
 	pose(dt,sprint)
 	chase(dt)
 	if not publish:return
+	suit.locate()
 	world.follow(pos)
 	# Keep the shadows under the moving boots even just after liftoff.
 	world.rock.set_shader_parameter("boot_l",rig.global_transform*rig.get_bone_global_pose(bones.FootL).origin)
@@ -206,7 +222,11 @@ func move_ground(dt,aim,amount):
 	var height=world.ground(next)
 	# Dry land follows the actual collision triangles, even on a downhill
 	# stride. Crossing the shore returns to a low hover over the water.
-	if height<=.17:
+	if height<=.17 and not suit.ready_for_powers():
+		# A civilian stays on the shore until the suit is activated.
+		velocity=Vector3.ZERO
+		inertia=Vector3.ZERO
+	elif height<=.17:
 		on_land=false
 		velocity.y=0.
 		takeoff=0.
@@ -323,13 +343,15 @@ func pose(dt,sprint=0.):
 		hero.transform=Transform3D(body_basis,pos-body_basis*Vector3(0,1.04,0)+direction*offset)
 	var twist = twist_back-.14*chest_turn+.055*air_drift+.075*hover*balance
 	twist-=2.05*gait.hip_twist*contact
+	twist=lerpf(twist,gait.chest_yaw-gait.hip_twist-.14*chest_turn,grounded*gait.run)
 	var arch = -.23*prone+.052*breath+.046*drive+.76*curve
 	arch+=hover*(.28*aura.gather-.17*aura.release)
 	arch+=spring("brace",(.16*powers.windup-.13*powers.recoil)*hover,4.1,dt)
 	arch += .47*readiness+.18*anticipation-.18*push-.055*flare
-	var ground_lean=(.055+.173*gait.run+.117*gait.load)*grounded-.075*gait.stop*contact
+	var ground_lean=(.055+(.177+gait.chest_pitch)*gait.run+.117*gait.load)*grounded-.075*gait.stop*contact
 	arch+=ground_lean
 	var lateral = -1.32*gait.roll_hips*contact-.11*hover*balance-.093*roll-.066*air_drift+.79*gait.sway*contact-.13*grounded*chest_turn
+	lateral+=gait.chest_roll*grounded*gait.run
 	var waist = spring("waist",arch*.47,1.99,dt,.82)
 	bend("Spine",waist,twist*.42,lateral*.61)
 	bend("Chest",arch-waist,twist*.58,lateral*.39)
@@ -391,9 +413,11 @@ func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
 	if powers.mode!="":aim=clampf(strike-.33*powers.windup,0.,3.05)
 	# Use the actual hand arc to time elbow flexion; a delayed, independent
 	# elbow target used to leave a second visible unfolding motion.
+	var touch=suit.reach if side<0. else 0.
+	aim=lerpf(aim,1.025,touch)
 	var attacking = aim>channels.get("sweep"+suffix,aim)
 	var wave_hz = lerpf(3.16 if attacking else 1.64,5.1+gait.run*1.6,stride)-.065*side
-	var angle = spring("sweep"+suffix,aim,wave_hz,dt,.99)
+	var angle = spring("sweep"+suffix,aim,lerpf(wave_hz,6.,touch),dt,.99)
 	var arm_phase = smoothstep(.17,2.90,angle)
 	var transit = sin(PI*arm_phase)
 	var wide = .18+.17*hover+.33*outside+.10*inside+.094*cycle*relax
@@ -402,18 +426,24 @@ func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
 	wide=lerpf(wide,-.26,gather)+.56*unleash+.065*aura.level*hover
 	wide=lerpf(wide,.125+.023*gait.run-.155*pump-.053*gait.run,stride)
 	if powers.mode!="":wide=open
-	var spread = spring("span"+suffix,wide,3.29-.11*side,dt,.81)
+	var spread = spring("span"+suffix,lerpf(wide,-.51,touch),3.29-.11*side+2.9*touch,dt,.88)
 	var flex = .80+.22*hover+.23*cycle*relax+.19*side*balance*hover
 	flex += .34*flare+.28*readiness+.29*inside-.25*glide*hover
 	flex = lerpf(flex,.39+.083*cycle+.035*side,reach)+.56*passing+.20*transit
 	flex=lerpf(flex,1.78,gather)-.25*unleash
 	flex=lerpf(flex,lerpf(.50+.148*pump,1.46+.33*pump,gait.run),stride)
 	if powers.mode!="":flex=elbow
-	var fold = spring("elbow"+suffix,flex,4.16-.16*side,dt,.94)
+	var fold = spring("elbow"+suffix,lerpf(flex,1.94,touch),4.16-.16*side+2.*touch,dt,.94)
 	var swivel = spring("elbow_out"+suffix,.42+.14*cycle+.21*outside-.27*reach,2.55,dt)
 	var shoulder = spring("scapula"+suffix,.082*stride*pump+.16*reach+.086*passing+.085*push+.039*cycle,3.92,dt)
 	bend("Clavicle"+suffix,-.067*push,-side*(.14*reach-.09*flare+.046*cycle+.173*stride*pump),side*shoulder)
 	if publish:arms[suffix].solve(angle,spread,swivel,fold)
+	# Use the recorded shoulder and elbow together so the hands cross
+	# at the correct time. Blending leaves attacks free to take priority.
+	var running=stride*gait.run*(1.-touch)*(1.-casting)*(1.-aura.gather)*(1.-aura.release)*(1.-push)
+	if publish and running>.001:
+		var action=gait.Track.at(gait.Track.ARM,gait.motion+(12. if side>0. else 0.))
+		arms[suffix].stride_pose(action,running,side)
 	var lag = clampf(rates["sweep"+suffix],-5.,5.)
 	var hand = spring("hand"+suffix,.14*cycle*relax+.19*flare+.27*push-.09*reach+.038*lag,2.6,dt,.84)
 	bend("Wrist"+suffix,hand-.23*casting+.088*stride,side*(.09+.13*drift+.31*casting+.23*stride),-side*(.084*hover+.058*cycle))

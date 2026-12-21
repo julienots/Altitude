@@ -538,4 +538,5 @@ func render():
 		game.world.water.set_shader_parameter("impact",Vector4(splash.x,splash.z,splash_age*10.,1.-splash_age/1.3))
 	elif splash_age<1.45:game.world.water.set_shader_parameter("impact",Vector4.ZERO)
 	game.aura.render(fx)
+	game.suit.draw_fx(fx)
 	fx.finish()
