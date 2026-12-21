@@ -1,5 +1,11 @@
 extends Control
 var street=""
+var rival_title=""
+var rival_life=0.
+var rival_color=Color.WHITE
+var guard=1.
+var warning=-1.
+var damage=0.
 var suit_tap=false
 var hero_mode=false
 var dressing=false
@@ -167,7 +173,26 @@ func draw_awakening(p):
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-6),center+Vector2(6,5),center+Vector2(0,12),center+Vector2(-6,5)]),Color("fffcd4") if awakened else Color("8c3e11"))
 	label(p+Vector2(0,26),"ÉVEIL",15,WHITE)
 
+func draw_encounter():
+	if damage>0.:
+		draw_rect(Rect2(Vector2.ZERO,size),Color(1.,.15,.06,damage*.28),false,12.)
+	if not hero_mode or dressing:return
+	if guard<1. or not rival_title.is_empty():
+		draw_rect(Rect2(41,122,194,29),Color("081624dc"))
+		label(Vector2(82,142),"ARMURE",13,ICE)
+		draw_rect(Rect2(125,133,98,6),Color("455260"))
+		draw_rect(Rect2(125,133,98*guard,6),ICE if guard>.01 else GOLD)
+	if rival_title.is_empty():return
+	var a=Vector2(size.x*.5-117.,83.)
+	draw_rect(Rect2(a,Vector2(234,46)),Color("081624d9"))
+	var text=rival_title+("   •   TIR" if warning>=0. else "")
+	label(a+Vector2(117,22),text,16,rival_color.lerp(WHITE,.54))
+	draw_rect(Rect2(a+Vector2(12,31),Vector2(210,5)),Color("435264"))
+	draw_rect(Rect2(a+Vector2(12,31),Vector2(210*rival_life,5)),rival_color)
+	if warning>=0.:draw_rect(Rect2(a+Vector2(0,44),Vector2(234*warning/.83,2)),GOLD)
+
 func _draw():
+	draw_encounter()
 	if rush>.03:
 		for i in 46:
 			var a=i*2.39996

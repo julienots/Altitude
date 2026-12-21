@@ -114,7 +114,7 @@ func update(dt):
 		release=smoothstep(.57,.72,age)*(1.-smoothstep(.79,1.36,age))
 		surge=smoothstep(.48,.71,age)*(1.-smoothstep(.71,1.04,age))
 		if age>=RELEASE and age-dt<RELEASE:
-			for d in game.powers.drones:
+			for d in game.powers.opponents:
 				var delta=d.node.position-game.pos
 				if d.life>0. and delta.length()<24.:
 					game.powers.hit(d,.32,delta.normalized()*36.)

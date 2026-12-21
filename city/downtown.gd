@@ -1,5 +1,6 @@
 extends Node3D
 const Data=preload("res://city/map.gd")
+const Quay=preload("res://city/quay_map.gd")
 const ORIGIN=Vector3(392.,9.,320.)
 const SPAWN=ORIGIN+Vector3(-9.46,0.,18.)
 const STEP=64.
@@ -31,6 +32,8 @@ func _ready():
 	mat.set_shader_parameter("district",ORIGIN)
 	structures=preload("res://city/district.glb").instantiate()
 	add_child(structures)
+	var villas=preload("res://city/quay.glb").instantiate()
+	structures.add_child(villas)
 	for obj in structures.find_children("*","MeshInstance3D",true,false):
 		obj.material_override=mat
 		if obj.name.begins_with("Detail"):
@@ -88,10 +91,18 @@ func street_object(p:Vector3)->float:
 	return h
 
 func near(p):
-	return absf(p.x-ORIGIN.x)<201. and absf(p.z-ORIGIN.z)<201.
+	var x=absf(p.x-ORIGIN.x)
+	var z=p.z-ORIGIN.z
+	return (x<201. and absf(z)<201.) or (x<=36. and z<=-201. and z>=-230.)
 
 func roof(p,r=0.):
 	var v=p-ORIGIN
+	if v.z< -201. and absf(v.x)<36.:
+		var highest=0.
+		for b in Quay.ROOFS:
+			if absf(v.x-b[0])<=b[2]*.5+r and absf(v.z-b[1])<=b[3]*.5+r:
+				highest=maxf(highest,ORIGIN.y+b[4])
+		return highest
 	var id=Vector2i(floori(v.x/STEP),floori(v.z/STEP))
 	if boxes.has(id):
 		for item in boxes[id]:
@@ -125,6 +136,7 @@ func floor_at(p):
 
 func address(p):
 	var v=p-ORIGIN
+	if absf(v.x)<=36. and v.z<=-200. and v.z>=-230.:return "VILLAS DU NORD"
 	if maxf(absf(v.x),absf(v.z))>201.:return ""
 	if v.y>42.:return "PORT AZUR"
 	for park in Data.PARKS:
@@ -220,6 +232,10 @@ func setup():
 		var bank=multimesh(key,240 if key in ["Person","Far"] else 156,people_mat if key in ["Person","Far"] else car_mat)
 		batches[key]={"mesh":bank,"count":0}
 	var entries={}
+	for a in Quay.PROPS:
+		register_prop([a[0],a[1]],a[2],a[3],a[4])
+		if a[4]>4.:queue(entries,"Tree0",a,a[0]*2.1,1.08,Color.WHITE,.616)
+	for x in [-22.2,22.2]:register_prop([x,-206.47],5.47,2.54,.065)
 	for i in Data.TREES.size():
 		var a=Data.TREES[i]
 		register_prop(a,.144,.144,3.54*a[2])

@@ -1,6 +1,6 @@
 # Altitude · Noctis II
 
-Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les deux tenues partagent le même squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd, launch.gd, gait.gd et arm_pose.gd avec des courbes de mouvement pour la course.
+Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les deux tenues partagent le même squelette. Les poses et leurs transitions sont calculées dans actor.gd, flight.gd, movement.gd, launch.gd, gait.gd et arm_pose.gd avec des courbes de mouvement pour la course.
 
 ## Pilotage
 
@@ -16,6 +16,23 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 - Toucher l’icône audio pour couper le son.
 
 Sur ordinateur, appuyer sur T pour changer de tenue. Utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
+
+## Combats à Port Azur en 1.14
+
+Au départ, touche le torse pour revêtir l’armure et avance de quelques pas vers le carrefour. **Braise** arrive sur l’avenue du Parc. Pour rencontrer **Givre**, remonte cette avenue vers le nord, jusqu’au ponton entre les deux villas du quai nord. La boussole indique le cap du personnage. Le pilote reste libre de l’orientation de la caméra dans les deux combats.
+
+- Oriente Noctis vers l’adversaire avec le joystick. Le nom et la barre colorée indiquent l’adversaire visible et son énergie. Quand « TIR » s’affiche, le rival rassemble son énergie entre ses mains. Sors de sa trajectoire ou déclenche ARCANE pour dévier le tir.
+- SOLEIL lance un rayon dirigé vers l’adversaire devant toi. MÉTAL l’attire et projette des lames au relâchement. ONDE peut interrompre sa charge. ÉVEIL renforce les dégâts. Tu peux aussi percuter l’adversaire en vol rapide.
+- Trois impacts rapprochés épuisent la protection de l’armure. Le combat s’interrompt brièvement pour lui laisser le temps de récupérer. Un rival battu revient au bout de 20 secondes si tu es toujours à proximité. Les adversaires cessent de t’attaquer quand tu redeviens civil ou que tu quittes leur secteur.
+- Le quartier des villas comprend deux terrasses accessibles depuis les airs, des brise-soleil, des bassins décoratifs et une promenade. Les façades et la chaussée de la ville reçoivent des ombres un peu plus froides. Les enseignes, le ciel et les personnages gardent leur luminosité. Les intérieurs ne sont pas accessibles.
+
+### Mouvements et références
+
+Les trois personnages partagent le contrôleur de mouvement de `actor.gd`. Chacun a son propre squelette articulé, ses appuis, sa foulée et sa cape. Le déplacement des pieds suit la vitesse dans le repère du bassin, y compris lorsque le regard et le déplacement divergent. La pose d’attaque décale un pied vers l’arrière et répartit le recul du tir sur les hanches et les épaules. Lorsqu’un coup arrive de côté, le torse absorbe la force, la tête suit légèrement plus tard et les bras retrouvent leur position.
+
+Pour le rythme et les appuis, les références étudiées sont [la démo TPS de Godot](https://github.com/godotengine/tps-demo/tree/master/player) et [Game Animation Sample d’Epic Games](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine). Les courbes de réaction sont propres à ce jeu. Le modèle et les clips de ces démos ne sont pas inclus. Les références de capture de la course figurent dans THIRD_PARTY.md.
+
+Les tests de `tests/rival_test.gd` suivent les articulations des bras, des jambes et de la cape, la réaction des deux côtés à trois cadences, les tirs, le bouclier, la sortie du combat et les collisions des villas. Les rivaux utilisent une poursuite locale à courte distance et peuvent perdre le joueur derrière un bâtiment.
 
 ## Décollage de la version 1.13
 
@@ -45,7 +62,7 @@ Le jeu simule 143 voitures sur 13 circuits à sens unique. Les berlines, SUV et 
 
 Le moteur regroupe les façades par îlot et le mobilier par zone. Les instances de véhicules et de passants sont filtrées par distance. Les détails de proximité et les distances d’affichage diminuent avec le réglage de qualité adaptatif. Les distances concernent le rendu des objets, les effectifs indiqués concernent toute la simulation du quartier.
 
-Cette première version propose l’exploration extérieure, le vol et les pouvoirs contre les drones. Les bâtiments n’ont pas encore d’intérieurs accessibles. Les voitures suivent des parcours programmés et le joueur ne peut pas les conduire. Les collisions des petits éléments de façade, des antennes et de la cape restent approximatives.
+Tu peux explorer la ville, voler et utiliser tes pouvoirs contre les rivaux ou les drones de l’archipel. Les bâtiments n’ont pas encore d’intérieurs accessibles. Les voitures suivent des parcours programmés et le joueur ne peut pas les conduire. Les collisions des petits éléments de façade, des antennes et de la cape restent approximatives.
 
 ## Transformation en Noctis dans la version 1.10
 
@@ -79,11 +96,11 @@ Au lancement, le personnage se tient face à la caméra. Elle suit sa position e
 
 ## Pouvoirs
 
-Trois drones d’entraînement gravitent dans l’archipel. Ils se déplacent, encaissent les coups, éclatent en morceaux puis reviennent après quelques secondes. Ils ne tirent pas sur Noctis. Tourner le héros vers un drone pour le viser. Les arcs colorés indiquent la cible sélectionnée pendant le tir. Glisser la caméra sans toucher au joystick permet de regarder l’action sous un autre angle. Si le joystick est maintenu, la direction suit le nouvel angle de vue.
+Hors de Port Azur, trois drones d’entraînement gravitent dans l’archipel. Ils se déplacent, encaissent les coups, éclatent en morceaux puis reviennent après quelques secondes. Ils ne tirent pas sur Noctis. Tourner le héros vers un drone pour le viser. Les arcs colorés indiquent la cible sélectionnée pendant le tir. Glisser la caméra sans toucher au joystick permet de regarder l’action sous un autre angle. Si le joystick est maintenu, la direction suit le nouvel angle de vue.
 
 | Bouton | Clavier | Geste et effet | Recharge depuis l’appui |
 |---|---|---|---|
-| MÉTAL | 1 | Un appui attire un drone et forme une couronne de huit lames. Maintenir pour prolonger le champ et attirer les débris. Relâcher pour lancer les lames. | 2,2 s |
+| MÉTAL | 1 | Un appui attire une cible et forme une couronne de huit lames. Maintenir pour prolonger le champ et attirer les débris. Relâcher pour lancer les lames. | 2,2 s |
 | SOLEIL | 2 | Les mains concentrent un rayon qui suit la cible. Maintenir pour poursuivre le tir jusqu’à 2,85 s. Sans cible, le rayon suit la direction du vol et s’arrête sur le sol ou la mer. | 2,4 s |
 | ARCANE | 3 | Deux sceaux lancent six projectiles guidés. Le champ hexagonal détruit les drones au contact pendant la salve. | 3,1 s |
 | ONDE | F | L’onde repousse et endommage les drones dans son rayon. | 2,5 s |
@@ -143,15 +160,17 @@ godot --headless --script tests/suit_test.gd
 godot --headless --script tests/city_test.gd
 godot --headless --script tests/stability_test.gd
 godot --headless --script tests/launch_test.gd
+godot --headless --script tests/rival_test.gd
 ```
 
-Les tests de la ville, de stabilité et de décollage utilisent le point de départ normal. Les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
+Les tests de la ville, de stabilité, de décollage et de combat utilisent le point de départ normal. Les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
 
 La démonstration du décollage montre un départ vertical à vitesse normale puis à un tiers de la vitesse, et un départ en course avec BOOST. Chaque plan est filmé depuis un angle fixe.
 
 La démonstration du changement de tenue simule un appui sur le torse à l’arrêt puis en courant. La démonstration de la marche et de la course utilise aussi des événements tactiles simulés, sans toucher à la caméra. La démonstration de l’Éveil fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 
 ```sh
+godot --fixed-fps 24 --script tools/rival_demo.gd
 godot --fixed-fps 24 --script tools/launch_demo.gd
 godot --fixed-fps 24 --script tools/city_demo.gd
 godot --fixed-fps 30 --script tools/suit_demo.gd
@@ -174,6 +193,7 @@ Le projet contient déjà les modèles, atlas et sons de Port Azur. Pour les ré
 ```sh
 python3 tools/urban/blocks.py
 python3 tools/urban/kit.py
+python3 tools/urban/quay.py
 python3 tools/urban/ambience.py
 godot --headless --editor --quit
 ```

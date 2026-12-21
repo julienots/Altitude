@@ -15,6 +15,12 @@ var launched=0
 var bolts=[]
 var plates=[]
 var drones=[]
+var rivals=[]
+var opponents=[]
+var guard=1.
+var recovery=0.
+var shield_hits=0
+var training=true
 var bursts=[]
 var wreckage=[]
 var destroyed=0
@@ -53,6 +59,13 @@ func _ready():
 		var d={"node":obj,"slot":i,"life":0.,"delay":0.,"home":Vector3.ZERO,"v":Vector3.ZERO,"hit":0.,"wave":false,"spawn":0.}
 		drones.append(d)
 		deploy(d)
+	opponents.append_array(drones)
+	for cold in [false,true]:
+		var rival=preload("res://rival.gd").new()
+		rival.setup(game,cold)
+		add_child(rival)
+		rivals.append(rival)
+		opponents.append(rival.unit)
 	var metal=FX.plate_mesh()
 	for i in 12:
 		var part=MeshInstance3D.new()
@@ -120,7 +133,11 @@ func burst(p,col,r):
 
 func hit(d,damage,knock):
 	if d.life<=0.:return
-	d.life=maxf(0.,d.life-damage*(1.+.5*game.aura.level))
+	damage*=1.+.5*game.aura.level
+	if d.has("rival"):
+		d.rival.receive(damage,knock)
+		return
+	d.life=maxf(0.,d.life-damage)
 	d.hit=1.
 	d.v+=knock
 	if d.life==0.:
@@ -150,6 +167,37 @@ func scatter(dt):
 		obj.position+=part.v*dt
 		obj.basis=Basis(Vector3.RIGHT,part.time*6.)*Basis(Vector3.UP,part.time*3.1)*maxf(.01,.54*smoothstep(0.,.6,part.time))
 		if part.time<=0. or obj.position.y<=game.world.ground(obj.position):obj.hide()
+
+func struck(direction):
+	shield_hits+=1
+	guard=maxf(0.,guard-.34)
+	recovery=3.
+	game.react(direction,1.)
+	burst(game.pos,Color("ff693d"),.9)
+	sound(detonation,-16.)
+	if guard<=0.:
+		# Overload breaks the exchange without taking away movement.
+		for rival in rivals:
+			if rival.engaged:
+				rival.delay=6.
+				rival.reset_actor()
+		recovery=1.
+
+func encounters(dt):
+	recovery=maxf(0.,recovery-dt)
+	if recovery<=0.:guard=minf(1.,guard+dt*.24)
+	var city=game.world.city
+	var v=game.pos-city.ORIGIN
+	var outside=maxf(absf(v.x),absf(v.z))>268.
+	if outside!=training:
+		training=outside
+		for d in drones:
+			if training:deploy(d)
+			else:
+				d.life=0.
+				d.node.hide()
+	if training:track_drones(dt)
+	for rival in rivals:rival.advance(dt)
 
 func track_drones(dt):
 	for d in drones:
@@ -186,12 +234,13 @@ func track_drones(dt):
 func acquire(aim):
 	var best=null
 	var score=-INF
-	for d in drones:
+	for d in opponents:
 		if d.life<=0.:continue
 		var delta=d.node.position-game.pos
 		var dist=delta.length()
 		var alignment=delta.normalized().dot(aim)
 		if alignment<.82 or dist>105. or dist<1.:continue
+		if d.has("rival") and not d.rival.can_see(game.pos):continue
 		var weight=alignment-dist*.002
 		if d==target:weight+=.046
 		if weight<=score:continue
@@ -237,7 +286,10 @@ func fire(p,side,plate=null):
 	var speed=(76. if plate!=null else 62.)+game.velocity.length()
 	var v=(goal-p).normalized()
 	if plate==null:
-		v=(v+right*side*.68+Vector3.UP*(.5+.34*sin(age*9.))).normalized()
+		# A nearby rival is only a few simulation steps away. Narrow
+		# the opening arc so the shot can turn in before it passes them.
+		var spread=smoothstep(3.,16.,goal.distance_to(p))
+		v=(v+spread*(right*side*.68+Vector3.UP*(.5+.34*sin(age*9.)))).normalized()
 	bolts.append({"p":p,"v":v*speed,"q":q,"goal":goal,"speed":speed,"plate":plate,"age":0.,"trail":[p]})
 
 func move_bolts(dt):
@@ -256,7 +308,7 @@ func move_bolts(dt):
 		var impact=false
 		var victim=null
 		var near=INF
-		for d in drones:
+		for d in opponents:
 			if d.life<=0.:continue
 			var closest=Geometry3D.get_closest_point_to_segment(d.node.position,b.p,next)
 			var dist=closest.distance_squared_to(b.p)
@@ -350,7 +402,7 @@ func update(dt):
 		if bursts[i].age>.68:bursts.remove_at(i)
 	if game.hud.muted:
 		for sound_player in [channel,detonation,whoosh]:sound_player.stop()
-	track_drones(dt)
+	encounters(dt)
 	scatter(dt)
 	move_bolts(dt)
 	var key=game.hud.request
@@ -468,6 +520,17 @@ func draw_sun(l,r,col):
 
 func render():
 	fx.begin(game.camera)
+	game.hud.rival_title=""
+	game.hud.guard=guard
+	game.hud.damage=game.impact
+	for rival in rivals:
+		if rival.engaged:
+			rival.draw_attack(fx)
+			if not rival.last_clear:continue
+			game.hud.rival_title=rival.title
+			game.hud.rival_life=rival.unit.life/rival.MAX_LIFE
+			game.hud.rival_color=rival.accent
+			game.hud.warning=rival.charge
 	for part in wreckage:
 		if part.node.visible:
 			var p=part.node.position

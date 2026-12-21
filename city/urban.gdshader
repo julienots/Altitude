@@ -27,6 +27,7 @@ float strip(float t,float edge){
 }
 void vertex(){
 	if(abs(UV2.x-9.)<.1)VERTEX.x+=UV.y*.074*sin(TIME*1.72+VERTEX.y*1.18+MODEL_MATRIX[3].z);
+	if(abs(UV2.x-16.)<.1)VERTEX.y+=.038*UV.x*sin(TIME*1.98+VERTEX.x*1.19+VERTEX.z*.77);
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	pos=p-district;
 	local=VERTEX;
@@ -89,7 +90,7 @@ void fragment(){
 		float blind=step(.49,hash)*step(f.y,.4+hash*.5)*(.42+.24*step(.55,fract(f.y*23.)));
 		vec3 glint=sky_glass(reflected+vec3((hash-.5)*.009),pos);
 		vec3 tint=style==3.?vec3(.72,.962,1.07):(style==6.?vec3(.65,1.10,.88):vec3(1.13,.91,.718));
-		glint*=tint;
+		glint*=tint*vec3(.895,.921,.96);
 		float bright=step(store?.36:.86,hash);
 		// Floor and ceiling bounce, recessed frames, blinds, interior lighting.
 		float back=step(.08,inside.x)*step(inside.x,.92)*step(.18,inside.y)*step(inside.y,.86);
@@ -201,13 +202,44 @@ void fragment(){
 		base*=.62+.54*coverage+.31*height;
 		lit+=base*vec3(.24,.284,.162)*(.49+height);
 		gloss=.95;
+	}else if(kind==13){
+		// Shallow pools. Break the skyline reflection with two waves.
+		vec2 w=pos.xz;
+		float phase=sin(dot(w,vec2(4.2,1.7))+TIME*1.6)+.47*sin(dot(w,vec2(-2.6,6.1))-TIME*1.9);
+		vec3 reflection=sky_glass(reflected+vec3(.039,.015,.021)*phase,pos);
+		float edge=smoothstep(.03,.24,min(min(UV.x,1.-UV.x),min(UV.y,1.-UV.y)));
+		base=mix(vec3(.045,.274,.32),vec3(.035,.157,.21),edge);
+		base+=.063*pow(abs(phase)*.7,4.);
+		lit+=reflection*(.24+.46*fres);
+		gloss=.12;
+	}else if(kind==14){
+		float board=strip(fract((pos.x+pos.y)*4.)-.5,.015);
+		base*=.85+.22*texture(stone,pos.xz*vec2(.8,.033)).r-.26*board;
+		gloss=.58;
+	}else if(kind==15){
+		vec2 f=fract(UV);
+		vec3 glass=sky_glass(reflected,pos);
+		float edge=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+		float stripe=strip(f.x-.5,.009);
+		float curtain=.5+.5*sin(69.*f.x+dir.x+TIME*.48);
+		float shade_in=step(f.x,.22+.051*dir.x);
+		float warm=step(.24,noise21(vec2(floor(UV.x),style+.3)));
+		float ceiling=strip(f.y-dir.y*.15-.19,.011)*strip(f.x-.49,.22);
+		vec3 room=vec3(.19,.132,.093)+.16*shade_in*curtain;
+		float glass_area=smoothstep(.017,.029,edge)*(1.-stripe);
+		base=mix(base,mix(room,glass,.42+.45*fres),glass_area);
+		lit+=glass_area*(glass*.22+vec3(1.,.61,.26)*warm*(.104+.67*ceiling+.05*shade_in*curtain));
+		gloss=.19;
+		alloy=.33;
 	}else if(kind==12){
 		float edge=length((UV-.5)*2.);
 		if(edge>1.)discard;
 		base=mix(vec3(.073,.073,.064),vec3(.186,.184,.176),edge);
 	}
-	float soft=(kind==4||kind==5)?.658:((kind==8||kind==11)?.72:.90);
-	ALBEDO=base*ao*(1.-.48*in_shadow)*soft;
+	// Cool the shaded streets a little. Keep the warm windows, signals
+	// and store signs emissive, independent of the building shadows.
+	float soft=(kind==4||kind==5)?.629:((kind==8||kind==11)?.68:.851);
+	ALBEDO=base*ao*(vec3(1.)-vec3(.545,.533,.506)*in_shadow)*soft;
 	SPECULAR=kind==4?.186:.29;
 	ROUGHNESS=clamp(gloss,.085,1.);
 	METALLIC=alloy;

@@ -9,6 +9,7 @@ var phase=.19
 var weight=0.
 var run=0.
 var stride=0.
+var local_step=Vector2.DOWN
 var rest=0.
 var stop=0.
 var roll_hips=0.
@@ -65,6 +66,13 @@ func cadence(speed):
 func advance(dt,speed):
 	var speed_on_foot=speed if game.on_land else 0.
 	var old=phase
+	# Aim and travel may disagree when changing direction or backing away.
+	# Steer the footsteps in pelvis space without spinning the camera.
+	if speed_on_foot>.1:
+		var v=game.velocity.rotated(Vector3.UP,-game.heading)
+		var heading=Vector2(-v.x,-v.z).normalized()
+		local_step=local_step.lerp(heading,1.-exp(-19.*dt))
+	elif weight<.05:local_step=Vector2.DOWN
 	if game.hud.muted:step_sound.stop()
 	weight=move_toward(weight,smoothstep(.03,.61,speed_on_foot),dt*(8.8 if speed_on_foot<.6 else 6.8))
 	run=game.spring("run",smoothstep(1.75,3.54,speed_on_foot),3.7,dt,1.)
@@ -166,7 +174,13 @@ func plan_foot(foot,side,frame):
 
 	roll*=weight
 	var width=lerpf(.154,.104-.028*run,weight)
-	var point=game.pos+frame*Vector3(width*side,0.,lerpf(-.035+.049*side,z+foothold,weight))
+	var sideways=clampf(local_step.x*z,-.09,.28)
+	if side<0.:sideways=clampf(local_step.x*z,-.28,.09)
+	var point=game.pos+frame*Vector3(width*side+weight*sideways,0.,lerpf(-.035+.049*side,z*local_step.y+foothold,weight))
+	# Keep one boot planted. Let the other step back under a charged attack.
+	if game.brace_step>.0001 and side<0.:
+		var u=clampf(game.brace_step,0.,1.)
+		point-=frame.z*.138*u+frame.x*.042*u
 	# Keep the boot in world space through stance. A short correction
 	# releases it on hard turns, stops or sudden changes of stride length.
 	if supporting:
@@ -178,7 +192,7 @@ func plan_foot(foot,side,frame):
 	foot.planted=supporting
 	# In a standing launch the rear boot pushes last. Roll around the
 	# ball of the foot without dragging it backwards across the floor.
-	var release=0.
+	var release=.037*sin(PI*clampf(game.brace_step,0.,1.)) if side<0. else 0.
 	if game.launch.extension>0.:
 		var free_leg=side!=game.launch.support_side
 		var rise=game.launch.extension
