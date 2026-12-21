@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D sky:filter_linear,repeat_enable;
 uniform sampler2D shade:filter_linear_mipmap,repeat_disable;
+uniform bool economy;
 uniform vec3 district;
 varying vec3 pos;
 varying vec3 n;
@@ -30,13 +31,17 @@ void fragment(){
 		env=pow(env/(env+.55),vec3(.62));
 		// Dark building shapes crossed by moving highlights in the lacquer.
 		float x=a*24.+(pos.x+pos.z)*.015;
-		float tower=fract(sin(floor(x)*2.71)*332.36)*.64;
+		float tower=fract(floor(x)*.618)*.64;
 		float ridge=smoothstep(tower-.16,tower-.10,r.y);
 		vec3 wall=vec3(.082,.102,.127)+.19*step(.14,fract(x*9.))*step(.41,fract(r.y*18.));
 		vec3 reflection=mix(wall,env,ridge);
+		if(!economy){
+			float strip=1.-smoothstep(.0,.034,abs(r.y-.068));
+			reflection+=vec3(.95,.83,.68)*strip*.31;
+		}
 		if(kind==1){
 			base=paint.rgb*(.81+.17*step(.678,local.y));
-			lit=reflection*(.08+f*.42);
+			lit=reflection*(.097+f*.45);
 			gloss=.24;metal=.46;
 		}else if(kind==2){
 			base=vec3(.027,.053,.077);

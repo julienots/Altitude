@@ -14,6 +14,9 @@ var boom=AudioStreamPlayer.new()
 var pos=Vector3(-376,0,148)
 var velocity=Vector3.ZERO
 var heading=0.
+var steering_speed=0.
+var camera_reach=4.18
+var frame_time=0.
 var turn=0.
 var prone=0.
 var tilt=0.
@@ -90,6 +93,15 @@ func _ready():
 	suit.locate()
 	world.city.tick(0.,pos,world.detail,true)
 
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		# A touch interrupted by a phone call should not finish charging
+		# a launch on the first frame after resuming.
+		launch_clock=0.
+		preload_weight=0.
+		steering_speed=0.
+		frame_time=0.
+
 func _process(dt):
 	if android:
 		frame_budget.sample(dt)
@@ -101,6 +113,8 @@ func _process(dt):
 	for i in steps:step(elapsed/steps,i==steps-1)
 
 func step(dt,final_step=true):
+	if dt<=0.:return
+	frame_time+=dt
 	publish=final_step
 	t+=dt
 	since+=dt
@@ -148,7 +162,13 @@ func step(dt,final_step=true):
 	lift=lerpf(lift,0. if on_land else climb,blend)
 	turn=spring("yaw_rate",demand,2.26,dt)
 	var rate=lerpf(18.,9.2,surge)
-	var yaw_step=clampf(delta*(1.-exp(-rate*dt)),-rate*dt,rate*dt)
+	# Limit the turning acceleration of the body only. Movement still
+	# tracks the joystick directly, including on an immediate reversal.
+	var cap=lerpf(11.45,8.85,surge)
+	var desired=clampf(delta*(1.-exp(-rate*dt))/dt,-cap,cap)
+	steering_speed=move_toward(steering_speed,desired,dt*131.)
+	if absf(delta)<.002 or signf(steering_speed)!=signf(delta):steering_speed=desired if absf(delta)<.002 else .0
+	var yaw_step=signf(delta)*minf(absf(delta),absf(steering_speed)*dt)
 	heading=wrapf(heading+yaw_step,-PI,PI)
 	surge=lerpf(surge,sprint,blend)
 	var forward=Vector3.FORWARD.rotated(Vector3.UP,heading)
@@ -556,18 +576,37 @@ func chase(dt):
 	var lens=spring("lens",50.+prone*4.+surge*6.,2.05,dt)
 	if not publish:return
 	var view=Basis(Vector3.UP,hud.orbit.x)*Basis(Vector3.RIGHT,-(.16+hud.orbit.y))
-	var pivot=pos+Vector3.UP*.13+view.x*.44
-	if world.city.near(pivot) and world.city.roof(pivot,.1)>pivot.y:pivot=pos+Vector3.UP*.13
+	var center=pos+Vector3.UP*.13
+	var pivot=center+view.x*.44
+	if world.city.near(pivot) and world.city.roof(pivot,.095)>pivot.y:
+		pivot=center
 	var distance=4.18+cam_pull
-	for i in range(1,7):
-		var spot=pivot+view.z*(distance*i/6.)
-		if spot.y<world.ground(spot)+.24:
-			distance=maxf(.42 if world.city.near(spot) else 1.34,distance*(i-1)/6.)
+	# Bracket the first obstruction. Refine the contact within that segment
+	# and let the camera return smoothly as soon as the path opens.
+	var last=0.
+	for i in range(1,9):
+		var next=distance*i/8.
+		var spot=pivot+view.z*next
+		if camera_blocked(spot):
+			for n in 6:
+				var mid=.5*(last+next)
+				if camera_blocked(pivot+view.z*mid):next=mid
+				else:last=mid
+			distance=maxf(.19 if world.city.near(spot) else 1.34,last)
 			break
+		last=next
+	camera_reach=minf(distance,lerpf(camera_reach,distance,1.-exp(-8.*frame_time)))
+	distance=camera_reach
+	frame_time=0.
 	camera.basis=view
 	camera.position=pivot+view.z*distance
 	camera.position.y=maxf(camera.position.y,world.ground(camera.position)+.22)
 	camera.fov=lens
+
+func camera_blocked(at:Vector3)->bool:
+	if world.city.near(at):
+		return at.y<world.city.roof(at,.108)+.22 or at.y<world.city.ORIGIN.y+.35
+	return at.y<world.ground(at)+.24
 
 func _exit_tree():
 	wind.stop()

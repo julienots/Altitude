@@ -17,7 +17,17 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 
 Sur ordinateur, appuyer sur T pour changer de tenue. Utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Port Azur dans la version 1.11
+## Nouveautés de la version 1.12
+
+Port Azur compte désormais 30 bâtiments aux angles arrondis et 18 terrasses en retrait. Pour en voir quelques-uns, remonte l’avenue du Parc vers la rue du Phare et prends de l’altitude. Un appui maintenu sur la flèche du bas permet de se poser sur un niveau intermédiaire. Les façades vitrées ont des reflets teintés, des stores et un second plan intérieur qui se décale en fonction du point de vue. Les feuilles des arbres forment des branches ajourées. Les parcs ont des allées courbes.
+
+Le joystick commande immédiatement la trajectoire. Le bassin amorce progressivement sa rotation quand on inverse la direction, et les genoux absorbent la transition entre l’appui et le retour du pied. La caméra vérifie la distance libre devant les murs et retrouve progressivement son recul sans changer d’angle. Les passants font un pas de côté au lieu de sauter d’un côté à l’autre du personnage.
+
+La simulation utilise des données typées et un index spatial pour les voitures garées et le mobilier. En vol rasant, les déplacements rapides sont vérifiés en plusieurs étapes. Un personnage qui se retrouve au contact d’une voiture en mouvement peut s’en dégager. Le passage de l’application en arrière-plan efface les commandes tactiles en attente. Quand la cadence baisse durablement sur Android, le jeu réduit aussi les détails des vitrines et des reflets de la chaussée.
+
+Les contrôles de `tests/stability_test.gd` simulent une rotation près d’une vitrine, des inversions au joystick, une traversée rapide près d’un tronc, une reprise après interruption et un atterrissage sur une terrasse. Ils vérifient également les profils des 30 immeubles. Ils ne mesurent pas la cadence réelle d’un téléphone.
+
+## Port Azur
 
 La ville occupe une île de l’archipel. Suis l’avenue du Parc jusqu’à la rue du Phare pour rejoindre les jardins. Le nom de la voie la plus proche apparaît sous le logo. Décolle au-dessus d’une avenue, puis dirige-toi vers un toit dégagé et maintiens la flèche du bas pour te poser. Si une voiture ou un banc occupe le point d’arrivée, décale-toi jusqu’à une surface libre.
 
@@ -123,9 +133,10 @@ godot --headless --script tests/awakening_test.gd
 godot --headless --script tests/gait_test.gd
 godot --headless --script tests/suit_test.gd
 godot --headless --script tests/city_test.gd
+godot --headless --script tests/stability_test.gd
 ```
 
-Le test urbain utilise le point de départ normal, les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
+Les tests de la ville et de stabilité utilisent le point de départ normal. Les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
 
 La démonstration du changement de tenue simule un appui sur le torse à l’arrêt puis en courant. La démonstration de la marche et de la course utilise aussi des événements tactiles simulés, sans toucher à la caméra. La démonstration de l’Éveil fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 

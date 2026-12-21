@@ -54,7 +54,7 @@ func clear_input():
 	stick=Vector2.ZERO
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:clear_input()
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:clear_input()
 
 func stick_center():
 	return Vector2(158,size.y-156)

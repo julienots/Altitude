@@ -20,6 +20,7 @@ func _ready():
 	game=get_parent().get_parent()
 	mat.shader=preload("res://city/urban.gdshader")
 	mat.set_shader_parameter("asphalt",preload("res://city/asphalt_02_diff_1k.jpg"))
+	mat.set_shader_parameter("leaves",preload("res://city/foliage.png"))
 	mat.set_shader_parameter("grain",preload("res://city/asphalt_02_nor_gl_1k.jpg"))
 	mat.set_shader_parameter("paving",preload("res://city/concrete_pavement_diff_1k.jpg"))
 	mat.set_shader_parameter("stone",preload("res://city/concrete_wall_004_diff_1k.jpg"))
@@ -36,10 +37,11 @@ func _ready():
 			obj.visibility_range_end=118.
 			details.append(obj)
 			obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for b in Data.WALLS:
+	for index in Data.WALLS.size():
+		var b=Data.WALLS[index]
 		var cell=Vector2i(floori(b[0]/STEP),floori(b[1]/STEP))
 		if not boxes.has(cell):boxes[cell]=[]
-		boxes[cell].append(AABB(Vector3(b[0]-b[2]*.5,0.,b[1]-b[3]*.5),Vector3(b[2],b[4]+.058,b[3])))
+		boxes[cell].append([AABB(Vector3(b[0]-b[2]*.5,0.,b[1]-b[3]*.5),Vector3(b[2],b[4]+.058,b[3])),Data.PROFILES[index]])
 
 	setup()
 	street.stream=preload("res://city/street.wav")
@@ -64,20 +66,26 @@ func register_prop(a,width,depth,height):
 	if a.size()>=4 and a[2]!=0:extent=Vector2(depth,width)
 	extent+=Vector2(.30,.30)
 	var center=Vector2(a[0],a[1])
-	var cell=Vector2i((center/8.).floor())
-	if not furniture.has(cell):furniture[cell]=[]
-	furniture[cell].append([Rect2(center-extent,extent*2.),height])
+	var rect=Rect2(center-extent,extent*2.)
+	index_rect(furniture,rect,[rect,height])
 
-func free_space(p,y):
+func index_rect(table:Dictionary,rect:Rect2,value:Array):
+	var a=Vector2i((rect.position/8.).floor())
+	var b=Vector2i((rect.end/8.).floor())
+	for x in range(a.x,b.x+1):
+		for z in range(a.y,b.y+1):
+			var k=Vector2i(x,z)
+			if not table.has(k):table[k]=[]
+			table[k].append(value)
+
+func street_object(p:Vector3)->float:
 	var center=Vector2(p.x-ORIGIN.x,p.z-ORIGIN.z)
 	var cell=Vector2i((center/8.).floor())
-	for dx in range(-1,2):
-		for dz in range(-1,2):
-			var key=cell+Vector2i(dx,dz)
-			if not furniture.has(key):continue
-			for obj in furniture[key]:
-				if y<obj[1] and obj[0].has_point(center):return false
-	return true
+	var h=0.
+	if furniture.has(cell):
+		for obj in furniture[cell]:
+			if obj[0].has_point(center):h=maxf(h,obj[1])
+	return h
 
 func near(p):
 	return absf(p.x-ORIGIN.x)<201. and absf(p.z-ORIGIN.z)<201.
@@ -86,11 +94,22 @@ func roof(p,r=0.):
 	var v=p-ORIGIN
 	var id=Vector2i(floori(v.x/STEP),floori(v.z/STEP))
 	if boxes.has(id):
-		for b in boxes[id]:
+		for item in boxes[id]:
+			var b:AABB=item[0]
 			if v.x>=b.position.x-r and v.x<=b.end.x+r and v.z>=b.position.z-r and v.z<=b.end.z+r:
 				var x=absf(v.x-b.get_center().x)
 				var z=absf(v.z-b.get_center().z)
 				var floor_y=ORIGIN.y+b.size.y
+				# Same rounded rectangles and step heights as the generated mesh.
+				# Each inset exposes part of the level below it as a terrace.
+				if not item[1].is_empty():
+					var terrace=0.
+					for tier in item[1]:
+						var core=b.size.x*.5-tier[0]-tier[1]
+						var dx=maxf(0.,x-core)
+						var dz=maxf(0.,z-core)
+						if dx*dx+dz*dz>(tier[1]+r)*(tier[1]+r):return terrace
+						terrace=ORIGIN.y+tier[2]
 				if b.size.y>54. and x<b.size.x*.11+r and z<b.size.z*.09+r:return floor_y+2.842
 				if x<b.size.x*.19+r and z<b.size.z*.15+r:return floor_y+1.627
 				if absf(x-b.size.x*.29)<1.12+r and absf(z-b.size.z*.12)<.905+r:return floor_y+1.002
@@ -116,26 +135,41 @@ func address(p):
 		return ["QUAI OUEST","AV. DES DUNES","RUE DES QUAIS","AV. DU PARC","AV. DU LEVANT","RUE DE LA GARE","QUAI EST"][east+3]
 	return ["QUAI NORD","RUE DU CAP","RUE DES HALLES","RUE DU PHARE","RUE DU CINÉMA","AV. DU PORT","QUAI SUD"][south+3]
 
-func allowed(p,feet,margin=.48):
+func allowed(p,feet,margin=.48,old=Vector3.INF):
 	if not near(p):return true
 	var y=feet-ORIGIN.y
 	if roof(p,margin)>=feet+.22:return false
-	if y<7.6 and not free_space(p,y):return false
-	return y>1.69 or vehicle_free(p)
+	if y<7.6 and street_object(p)>y:return false
+	return y>1.69 or vehicle_free(p,old)
 
-func slide(old,p):
+func slide(old:Vector3,p:Vector3)->Vector3:
 	if not near(p):return p
+	# Split a low, fast pass so a narrow lamp or tree cannot be skipped.
+	if old.y<ORIGIN.y+9. and old.distance_squared_to(p)>.16:
+		var count=ceili(old.distance_to(p)/.39)
+		var step=(p-old)/count
+		var point=old
+		for i in count:
+			var next=resolve(point,point+step)
+			if not is_equal_approx(next.x,point.x+step.x):step.x=0.
+			if not is_equal_approx(next.z,point.z+step.z):step.z=0.
+			point=next
+		# Preserve exact coordinates on free axes for velocity resolution.
+		return Vector3(point.x if step.x==0. else p.x,p.y,point.z if step.z==0. else p.z)
+	return resolve(old,p)
+
+func resolve(old,p):
 	var feet=old.y-1.05
 	# A glancing descent just outside a roof can enter the safety margin.
 	# Let the hero move out without crossing the physical footprint.
 	var margin=.0 if roof(old,.48)>=feet+.22 else .48
-	if allowed(p,feet,margin):return p
+	if allowed(p,feet,margin,old):return p
 	var q=Vector3(old.x,p.y,old.z)
 	q.x=p.x
-	if not allowed(q,feet,margin):
+	if not allowed(q,feet,margin,old):
 		q.x=old.x
 	q.z=p.z
-	if not allowed(q,feet,margin):q.z=old.z
+	if not allowed(q,feet,margin,old):q.z=old.z
 	return q
 
 func tick(dt,p,quality,draw):
@@ -151,6 +185,8 @@ func tick(dt,p,quality,draw):
 		return
 	if level!=quality:
 		level=quality
+		mat.set_shader_parameter("economy",level>0)
+		car_mat.set_shader_parameter("economy",level>0)
 		for obj in details:obj.visibility_range_end=[118.,88.,62.][quality]
 		for item in shadows:item[0].visibility_range_end=item[1]*[1.,.72,.44][level]
 	for b in batches.values():b.count=0
@@ -158,10 +194,6 @@ func tick(dt,p,quality,draw):
 	street_sound(queued,v)
 	queued=0.
 	for b in batches.values():b.mesh.visible_instance_count=b.count
-	parking.clear()
-	if v.y<4.2:
-		for a in Data.PARKED:
-			if absf(a[0]-v.x)<7. and absf(a[1]-v.z)<7.:parking.append([Vector2(a[0],a[1]),Vector2(a[2],a[3])])
 	mat.set_shader_parameter("time",clock)
 	mat.set_shader_parameter("player",v)
 
@@ -169,7 +201,7 @@ var traffic
 var car_mat=ShaderMaterial.new()
 var people_mat=ShaderMaterial.new()
 var batches={}
-var parking=[]
+var parking={}
 var shadows=[]
 var queued=0.
 
@@ -200,6 +232,9 @@ func setup():
 			else:register_prop(a,.115,.115,7.6 if key=="Lamp" else 3.92)
 			queue(entries,key,a,atan2(a[2],a[3]) if a.size()>2 else 0.,1.,Color.WHITE)
 	for a in Data.PARKED:
+		var at=Vector2(a[0],a[1])
+		var half_size=Vector2(2.51,1.22) if a[2]!=0 else Vector2(1.22,2.51)
+		index_rect(parking,Rect2(at-half_size,2.*half_size),[at,Vector2(a[2],a[3]),2.51,1.22])
 		var color=Color(traffic.PALETTE[a[4]])
 		color.a=.0
 		queue(entries,"Sedan" if a[4]%3 else "Crossover",a,atan2(a[2],a[3]),1.,color,.008)
@@ -258,23 +293,26 @@ func landing_clearance(p):
 	var y=p.y-1.05-ORIGIN.y
 	if y>9. or not near(p):return 0.
 	if y<2.8 and not vehicle_free(p):return ORIGIN.y+1.87
-	var center=Vector2(p.x-ORIGIN.x,p.z-ORIGIN.z)
-	var cell=Vector2i((center/8.).floor())
-	var h=0.
-	for dx in range(-1,2):
-		for dz in range(-1,2):
-			var key=cell+Vector2i(dx,dz)
-			if not furniture.has(key):continue
-			for obj in furniture[key]:
-				if obj[0].has_point(center):h=maxf(h,ORIGIN.y+obj[1]+.09)
-	return h
+	var height=street_object(p)
+	return ORIGIN.y+height+.09 if height>0. else 0.
 
-func vehicle_free(p):
+func vehicle_free(p:Vector3,old:Vector3=Vector3.INF)->bool:
 	var v=Vector2(p.x-ORIGIN.x,p.z-ORIGIN.z)
+	var cell=Vector2i((v/8.).floor())
+	if parking.has(cell):
+		for car in parking[cell]:
+			if in_car(car,v,old):return false
 	for car in traffic.blockers:
-		var diff=v-car[0]
-		if absf(diff.dot(car[1]))<car[2] and absf(diff.cross(car[1]))<car[3]:return false
-	for car in parking:
-		var diff=v-car[0]
-		if absf(diff.dot(car[1]))<2.51 and absf(diff.cross(car[1]))<1.22:return false
+		if in_car(car,v,old):return false
+	return true
+
+func in_car(car:Array,v:Vector2,old:Vector3)->bool:
+	var diff:Vector2=v-car[0]
+	if absf(diff.dot(car[1]))>=car[2] or absf(diff.cross(car[1]))>=car[3]:return false
+	# A turning bumper can overlap the player between traffic ticks. Always
+	# permit retreat from that one volume, never entry through another.
+	if old!=Vector3.INF:
+		var before:Vector2=Vector2(old.x-ORIGIN.x,old.z-ORIGIN.z)-car[0]
+		if absf(before.dot(car[1]))<car[2] and absf(before.cross(car[1]))<car[3]:
+			return diff.length_squared()<=before.length_squared()
 	return true

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D asphalt:source_color,repeat_enable,filter_linear_mipmap;
+uniform bool economy;
+uniform sampler2D leaves:filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain:repeat_enable,filter_linear_mipmap;
 uniform sampler2D paving:source_color,repeat_enable,filter_linear_mipmap;
 uniform sampler2D stone:source_color,repeat_enable,filter_linear_mipmap;
@@ -36,13 +38,15 @@ vec3 sky_glass(vec3 direction,vec3 p){
 	vec2 v=vec2(atan(ray.x,-ray.y)/6.283185+.528,.5-max(0.,direction.y)*.48);
 	vec3 env=texture(sky,v).rgb;
 	vec3 daylight=pow(max(env/(.55+env),vec3(.001)),vec3(.64));
-	float az=v.x*29.+.009*(p.x+p.z);
+	float az=v.x*24.+.016*(p.x+p.z);
 	float tower=noise21(vec2(floor(az),.6));
-	float line=tower*.61-.24-p.y*.008;
+	float line=tower*.48+.032-p.y*.0065;
 	float shade_tower=1.-smoothstep(line-.015,line+.005,direction.y);
-	vec3 reflected=vec3(.093,.143,.186)+tower*.104;
+	vec3 reflected=vec3(.068,.102,.136)+tower*.15;
+	float grid=step(.16,fract(az*12.))*step(.26,fract(direction.y*31.-p.y*.24));
+	reflected+=grid*mix(vec3(.09,.17,.22),vec3(.27,.196,.12),tower);
 	reflected*=.77+.22*step(.22,fract(direction.y*18.-p.y*.23));
-	return mix(daylight*vec3(.71,.875,1.),reflected,shade_tower);
+	return mix(daylight*vec3(.56,.81,1.02),reflected,shade_tower);
 }
 void fragment(){
 	int kind=int(round(UV2.x));
@@ -79,18 +83,28 @@ void fragment(){
 		painted*=1.-.38*strip(f.y-.95,.023);
 		vec3 band=mix(painted,vec3(.105,.144,.158),trim);
 		band=mix(band,col*.56,strip(frame+.021,.009));
-		vec3 room=vec3(.06,.091,.106);
+		vec3 room=vec3(.04,.065,.09);
 		vec2 inside=f+vec2(dot(dir,vec3(nor.z,0.,-nor.x)),dir.y)*.27;
 		float pane=strip(f.x-.5,.009)*(store||!grid?1.:0.);
 		float blind=step(.49,hash)*step(f.y,.4+hash*.5)*(.42+.24*step(.55,fract(f.y*23.)));
-		vec3 glint=sky_glass(reflected+vec3(hash*.008),pos);
+		vec3 glint=sky_glass(reflected+vec3((hash-.5)*.009),pos);
+		vec3 tint=style==3.?vec3(.72,.962,1.07):(style==6.?vec3(.65,1.10,.88):vec3(1.13,.91,.718));
+		glint*=tint;
 		float bright=step(store?.36:.86,hash);
 		// Floor and ceiling bounce, recessed frames, blinds, interior lighting.
 		float back=step(.08,inside.x)*step(inside.x,.92)*step(.18,inside.y)*step(inside.y,.86);
-		vec3 amber=vec3(.91,.594,.254);
+		vec3 amber=mix(vec3(.96,.57,.21),vec3(.94,.80,.59),step(.88,hash));
 		room+=vec3(.043,.047,.049)*back+vec3(.20,.19,.175)*blind;
 		room+=amber*bright*(.11+.18*back);
 		float lamp=strip(inside.y-.75,.022)*strip(inside.x-.5,.269);
+		if(!economy&&length(VERTEX)<76.){
+			// A second layer set back behind the glass creates parallax at street level.
+			vec2 room_uv=inside+vec2(dot(dir,vec3(nor.z,0.,-nor.x)),-dir.y)*.19;
+			float divider=strip(room_uv.x-.71,.017)*step(room_uv.y,.84);
+			float desk=strip(room_uv.y-.245,.049)*strip(room_uv.x-.45,.26);
+			room*=1.-.56*clamp(divider+desk,0.,1.);
+			lit+=amber*bright*win*.082*strip(room_uv.y-.72,.082)*back;
+		}
 		lit+=amber*win*bright*(.055+.42*lamp);
 		if(store){
 			float shelf=step(.55,fract(inside.y*12.))*step(.2,fract(inside.x*6.))*step(inside.y,.49);
@@ -98,10 +112,15 @@ void fragment(){
 			pane=max(pane,strip(f.y-.72,.008));
 			lit+=vec3(.089,.071,.036)*back;
 		}
-		vec3 glass=mix(room,glint,clamp(.24+.08*hash+.52*fres+(grid?.12:.0),.0,.90));
+		vec3 glass=mix(room,glint,clamp(.30+.07*hash+.53*fres+(grid?.17:.0),.0,.90));
 		glass=mix(glass,vec3(.07,.085,.09),pane*(1.-foggy));
 		base=mix(band,glass,win);
-		lit+=glint*win*(.1+.065*fres);
+		lit+=glint*win*(.128+.13*fres);
+		if(grid&&!store){
+			float belt=strip(f.y-.035,.039);
+			base=mix(base,col*1.14,belt*.74);
+			lit+=col*.106*belt;
+		}
 		alloy=.27*win;
 		gloss=mix(.78,.203+.071*hash,win);
 		ao=.67+.33*smoothstep(0.,17.,pos.y);
@@ -133,9 +152,14 @@ void fragment(){
 			base=mix(base,vec3(.965,.724,.293),center*wear);
 			base=mix(base,vec3(.922,.925,.89),paint*wear);
 			base*=1.-.48*smoothstep(5.48,6.45,d);
-			float wet=smoothstep(.27,.73,dirt)*(.44+.37*smoothstep(3.88,5.99,d));
+			float wet=smoothstep(.28,.68,dirt)*(.39+.52*smoothstep(3.88,5.99,d));
+			if(!economy){
+				float pools=texture(stone,p*vec2(.13,.21)).r;
+				wet=clamp(wet+.317*smoothstep(.43,.64,pools),0.,1.);
+				base*=1.-.21*wet;
+			}
 			gloss=.69-wet*.51+.1*bump.x;
-			base+=sky_glass(reflected+vec3(bump.x,0.,bump.y)*.11,pos)*fres*wet*.3;
+			if(!economy)base+=sky_glass(reflected+vec3(bump.x,0.,bump.y)*.087,pos)*fres*wet*.47;
 		}else if(kind==5){
 			vec2 uv=p/3.64;
 			base=texture(paving,uv).rgb*vec3(.84,.848,.866);
@@ -143,7 +167,12 @@ void fragment(){
 			base*=1.-min(tile,1.)*.22;
 			base=mix(base,vec3(.85,.55,.186),strip(crossroad-8.28,1.11)*strip(d-6.94,.229)*.8);
 			gloss=.68+.14*bump.x;
-		}else base=vec3(.28,.37,.163)*(.62+texture(stone,p*.22).g);
+		}else {
+			vec2 plot=mod(p,64.)-32.;
+			float path=strip(length(plot)-14.,1.64);
+			vec3 lawn=vec3(.26,.396,.125)*(.57+texture(stone,p*.27).g);
+			base=mix(lawn,texture(paving,p*.31).rgb*vec3(.84,.805,.711),path);
+		}
 		ao=1.-.41*sun.g-.19*sun.b;
 		vec3 gap=player-pos;
 		ao*=1.-.72*exp(-dot(gap.xz,gap.xz)*3.95-max(0.,gap.y-1.04)*2.3);
@@ -166,11 +195,12 @@ void fragment(){
 			base*=1.-.32*max(strip(fract(plane.x*.52)-.5,.008),strip(fract(plane.y*.52)-.5,.008));
 		}
 	}else if(kind==9){
-		vec2 b=(UV-.5)*2.;
-		float edge=length(b)+.21*noise21(floor(UV*22.));
-		if(edge>1.036 || (edge>.84 && noise21(floor(UV*33.))>.56))discard;
-		base*=.85+.12*sin(local.x*7.+local.z*8.);
-		lit+=base*.18;
+		float coverage=texture(leaves,UV).r;
+		if(coverage<.163)discard;
+		float height=smoothstep(2.8,6.6,local.y);
+		base*=.62+.54*coverage+.31*height;
+		lit+=base*vec3(.24,.284,.162)*(.49+height);
+		gloss=.95;
 	}else if(kind==12){
 		float edge=length((UV-.5)*2.);
 		if(edge>1.)discard;

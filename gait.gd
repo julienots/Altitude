@@ -38,7 +38,7 @@ func _ready():
 			"upper":Basis(Quaternion(upper.normalized(),Vector3.DOWN)),
 			"lower":Basis(Quaternion(lower.normalized(),Vector3.DOWN)),
 			"planted":false,"anchor":Vector3.ZERO,"target":Vector3.ZERO,
-			"shoe":Basis.IDENTITY,"phase":0.
+			"knee_angle":-1.,"shoe":Basis.IDENTITY,"phase":0.
 		}
 	step_sound.stream=preload("res://footfall.wav")
 	step_sound.max_polyphony=3
@@ -50,6 +50,14 @@ func sound():
 	step_sound.volume_db=lerpf(-12.,-5.,run)
 	step_sound.pitch_scale=.93+.13*run+.048*sin(float(footfalls)*2.37)
 	step_sound.play()
+
+func support(point:Vector3)->float:
+	var y=game.world.ground(point)
+	# A stride can extend past a parapet or into the next facade. Ignore
+	# unreachable steps instead of pointing the knee into the building.
+	var floor_y=game.pos.y-1.05
+	if absf(y-floor_y)>.42 and game.world.city.near(point):return floor_y
+	return y
 
 func advance(dt,speed):
 	var speed_on_foot=speed if game.on_land else 0.
@@ -101,11 +109,11 @@ func advance(dt,speed):
 	var lateral=0.
 	if game.on_land:
 		var step_axis=Vector3.FORWARD.rotated(Vector3.UP,game.heading)*.5
-		grade=game.world.ground(game.pos+step_axis)-game.world.ground(game.pos-step_axis)
+		grade=support(game.pos+step_axis)-support(game.pos-step_axis)
 		var across=step_axis.cross(Vector3.UP)*-.308
 		var base=game.pos-.07*step_axis
 		var foot_axis=across+.098*step_axis
-		lateral=atan2(game.world.ground(base+foot_axis)-game.world.ground(base-foot_axis),.216)
+		lateral=atan2(support(base+foot_axis)-support(base-foot_axis),.216)
 	cross_slope=game.spring("cross_slope",clampf(lateral,-.15,.15),3.7,dt,1.)
 	roll_hips+=cross_slope*(1.-weight)
 	foothold=game.spring("foothold",clampf(.55*grade,-.081,.081),4.,dt,1.)
@@ -165,9 +173,9 @@ func plan_foot(foot,side,frame):
 		foot.anchor=point+error.limit_length(.095)
 		point=foot.anchor
 	foot.planted=supporting
-	var floor_y=game.world.ground(point)
-	var along=(game.world.ground(point+frame.z*.17)-game.world.ground(point-frame.z*.07))/.24
-	var across=(game.world.ground(point+frame.x*.075)-game.world.ground(point-frame.x*.075))/.15
+	var floor_y=support(point)
+	var along=(support(point+frame.z*.17)-support(point-frame.z*.07))/.24
+	var across=(support(point+frame.x*.075)-support(point-frame.x*.075))/.15
 	var slope=clampf(atan(along),-.54,.54)
 	var bank=clampf(atan(across),-.39,.39)
 	var tilt=1.-clampf(lift*2.,0.,1.)
@@ -179,10 +187,14 @@ func plan_foot(foot,side,frame):
 
 func fit_pelvis(frame,body,offset,contact):
 	if contact<.001:
-		for foot in feet.values():foot.planted=false
+		for foot in feet.values():
+			foot.planted=false
+			foot.knee_angle=-1.
 		return offset
 	var pelvis=game.pos+frame*offset
 	var lower=0.
+	var max_rise=.023
+	var correction=0.
 	for suffix in feet:
 		var foot=feet[suffix]
 		plan_foot(foot,1. if suffix=="L" else -1.,frame)
@@ -191,11 +203,21 @@ func fit_pelvis(frame,body,offset,contact):
 		var reach=sqrt(maxf(.12,max_leg*max_leg-delta.x*delta.x-delta.z*delta.z))
 		# Transfer the load continuously during toe-off and heel strike.
 		# A swinging boot must never pull the body sharply downwards.
+		if foot.planted and foot.knee_angle>=0. and contact>.99 and game.frame_time>0.:
+			# Allow the hip to take up a sharp change of stance before the
+			# knee folds, constrained by the length of both supporting legs.
+			var limit=foot.knee_angle+18.*game.frame_time
+			if limit<PI:
+				var minimum=foot.a*foot.a+foot.b*foot.b+2.*foot.a*foot.b*cos(limit)
+				var rise=sqrt(maxf(0.,minimum-delta.x*delta.x-delta.z*delta.z))-delta.y
+				correction=maxf(correction,rise)
+		if foot.planted:max_rise=minf(max_rise,reach-delta.y)
 		var excess=maxf(0.,delta.y-reach)
 		var distance_to_stance=maxf(0.,minf(foot.phase-duty,1.-foot.phase))
 		var free=smoothstep(.0,.105,distance_to_stance)*weight
 		foot.target.y+=free*excess
 		lower=maxf(lower,(1.-free)*excess)
+	offset.y+=minf(correction,maxf(.0,max_rise))
 	offset.y-=clampf(lower,0.,.26)*contact
 	return offset
 
@@ -207,6 +229,20 @@ func solve(suffix,contact):
 	var pelvis=hero.global_transform*Vector3(0.,1.04,0.)
 	var delta=local*(foot.target-pelvis)-foot.hip
 	var distance=clampf(delta.length(),.27,foot.a+foot.b-.001)
+	# Limit the rate of heel recovery when the contact interval shrinks
+	# during a start or a U-turn. Never shift a planted boot.
+	var flex=acos(clampf((distance*distance-foot.a*foot.a-foot.b*foot.b)/(2.*foot.a*foot.b),-1.,1.))
+	if not foot.planted and foot.knee_angle>=0. and contact>.99 and game.frame_time>0. and weight>.24:
+		var limit=move_toward(foot.knee_angle,flex,16.3*game.frame_time)
+		if absf(flex-limit)>.0001:
+			var reach=sqrt(foot.a*foot.a+foot.b*foot.b+2.*foot.a*foot.b*cos(limit))
+			var shift=hero.global_basis*delta.normalized()*(reach-distance)
+			shift.y=maxf(shift.y,support(foot.target)+.117-foot.target.y)
+			foot.target+=shift
+			delta+=local*shift
+			distance=clampf(delta.length(),.27,foot.a+foot.b-.001)
+			flex=acos(clampf((distance*distance-foot.a*foot.a-foot.b*foot.b)/(2.*foot.a*foot.b),-1.,1.))
+	foot.knee_angle=flex
 	var axis=delta.normalized()
 	var across=Vector3.BACK.cross(axis).normalized()
 	if across.length_squared()<.01:across=Vector3.RIGHT

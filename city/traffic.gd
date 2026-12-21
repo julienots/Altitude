@@ -1,15 +1,52 @@
 extends RefCounted
 # Right-hand traffic. Each 128 m circuit owns one directed lane. Straights
 # meet at intermediate intersections and connect to tangent quarter circles.
+const AXES=[Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]
 const R=7.8
 const STRAIGHT=108.
 const SEG=STRAIGHT+PI*.5*R
 const LENGTH=4.*SEG
 const MODELS=["Sedan","Crossover","Cab"]
 const PALETTE=["e4dfd6","b8c2c7","344759","9d241d","27303a","334677","b8b1a2","416055","ebeced","942d26"]
-var routes=[]
-var people=[]
-var walkers=[]
+# Typed state for the small per-frame traffic loops.
+class Car:
+	var s:float
+	var speed:float
+	var cap:float
+	var model:String
+	var color:Color
+	var pos:Vector2
+	var axis:Vector2
+	var brake:bool
+	var held:bool
+	var wheels:float
+
+class Route:
+	var origin:Vector2
+	var cars:Array[Car]=[]
+	var yield_to:Array=[]
+
+class Walker:
+	var origin:Vector2
+	var axis:Vector2
+	var radius:float
+	var s:float
+	var dir:float
+	var speed:float
+	var phase:float
+	var face:float
+	var wait:float
+	var gait:=1.
+	var look:float
+	var pos:Vector2
+	var sidestep:Vector2
+	var reaction:float
+	var seed:float
+	var scale_by:Vector3
+
+var routes:Array[Route]=[]
+var people:Array[Walker]=[]
+var walkers:Array[Walker]=[]
 var city
 var rng=RandomNumberGenerator.new()
 var blockers=[]
@@ -60,11 +97,19 @@ func _init(parent):
 					break
 			route.yield_to.append(line)
 
-func person():
-	return {"seed":rng.randf(),"speed":rng.randf_range(1.12,1.67),"phase":rng.randf()*TAU,"face":0.,"wait":0.,"gait":1.,"look":0.,"pos":Vector2.ZERO,"reaction":0.}
+func person()->Walker:
+	var p=Walker.new()
+	p.seed=rng.randf()
+	p.speed=rng.randf_range(1.12,1.67)
+	p.phase=rng.randf()*TAU
+	var h=.845+.124*p.seed
+	p.scale_by=Vector3(h*(.84+.23*fposmod(p.seed*46.,1.)),h,h)
+	return p
 
 func circuit(x,z):
-	var cars=[]
+	var r=Route.new()
+	r.origin=Vector2(x,z)
+	var cars:Array[Car]=r.cars
 	var total=11
 	for i in total:
 		var s=(i+rng.randf_range(.0,.63))*LENGTH/total
@@ -75,38 +120,48 @@ func circuit(x,z):
 			s+=41.05-q if q<54. else 67.-q
 		var m=MODELS[rng.randi_range(0,1)] if rng.randf()>.128 else "Cab"
 		var c=Color("f6ae22") if m=="Cab" else Color(PALETTE[rng.randi_range(0,9)])
-		var car={"s":s,"speed":rng.randf_range(4.,8.),"cap":rng.randf_range(8.7,11.8),"model":m,"color":c,"pos":Vector2.ZERO,"axis":Vector2.ZERO,"brake":false,"held":false,"wheels":0.}
+		var car=Car.new()
+		car.s=s
+		car.speed=rng.randf_range(4.,8.)
+		car.cap=rng.randf_range(8.7,11.8)
+		car.model=m
+		car.color=c
 		cars.append(car)
 	for i in range(total-1,-1,-1):
 		var next=cars[(i+1)%total].s+(LENGTH if i==total-1 else 0.)
 		cars[i].s=minf(cars[i].s,next-6.55)
 		if is_equal_approx(fposmod(cars[i].s,SEG),41.05):cars[i].speed=0.
-	routes.append({"origin":Vector2(x,z),"cars":cars})
+		locate(r,cars[i])
+	routes.append(r)
 
-func phase(horizontal):
+func phase(horizontal:bool)->float:
 	return fposmod(city.clock+(14. if horizontal else 0.),28.)
 
-func locate(route,car):
+func locate(route:Route,car:Car):
 	var leg=floori(car.s/SEG)
 	var q=car.s-leg*SEG
+	var tangent:Vector2=AXES[leg]
+	if q<=STRAIGHT:
+		car.pos=route.origin+tangent*(q-54.)+tangent.orthogonal()*61.8
+		car.axis=tangent
+		return
 	var theta=leg*PI*.5
-	var p=Vector2(q-54.,-61.8)
+	var p:Vector2
 	var turn=maxf(q-STRAIGHT,0.)/R
 	if turn>0.:p=Vector2(54.,-54.)+Vector2(sin(turn),-cos(turn))*R
 	car.pos=route.origin+p.rotated(theta)
 	car.axis=Vector2.from_angle(theta+turn)
 
-func update_cars(dt,player,low,draw,limit):
+func update_cars(dt:float,player:Vector2,low:bool,draw:bool,limit:float):
 	moving=0
 	waiting=0
 	closest=100.
 	for route in routes:
-		var cars=route.cars
+		var cars:Array[Car]=route.cars
 		for i in cars.size():
-			var car=cars[i]
-			locate(route,car)
+			var car:Car=cars[i]
 			var q=fposmod(car.s,SEG)
-			var horizontal=posmod(floori(car.s/SEG),2)==0
+			var horizontal=(int(car.s/SEG)&1)==0
 			var approach=phase(horizontal)
 			var stop=41.05-q if q<=41.0501 else 105.05-q
 			var headway=fposmod(cars[(i+1)%cars.size()].s-car.s,LENGTH)
@@ -115,7 +170,7 @@ func update_cars(dt,player,low,draw,limit):
 			if q>83. and q<SEG-5.31+.001:
 				var crossing_lane=route.yield_to[floori(car.s/SEG)]
 				if crossing_lane!=null:
-					var person_here=crossing_lane[0]
+					var person_here:Walker=crossing_lane[0]
 					var to_ped=9.16+person_here.dir*crossing_lane[1]-person_here.s
 					var remaining=maxf(.0,SEG-5.31-q)
 					var eta=remaining/maxf(4.5,car.speed)
@@ -150,18 +205,21 @@ func update_cars(dt,player,low,draw,limit):
 				color.a=car.wheels+(1.01 if car.brake else .001)
 				city.place(car.model,car.pos,.011,atan2(car.axis.x,car.axis.y),Vector3.ONE,color)
 
-func pedestrian(p,point,axis,player,low,dt,walking,draw,limit):
+func pedestrian(p:Walker,point:Vector2,axis:Vector2,player:Vector2,low:bool,dt:float,walking:float,draw:bool,limit:float)->float:
 	var delta=player-point
 	var dist=delta.length()
 	var forward=axis
+	var dodge=Vector2.ZERO
 	if low and dist<3.12:
 		var offset=delta.dot(axis.orthogonal())
-		point-=axis.orthogonal()*signf(offset+.001)*.66*(1.-smoothstep(.65,2.32,dist))
+		dodge=-axis.orthogonal()*signf(offset+.001)*.66*(1.-smoothstep(.65,2.32,dist))
 		if dist<1.09:walking=0.
+	p.sidestep=p.sidestep.move_toward(dodge,dt*1.72)
+	point+=p.sidestep
 	if low and dist<9. and (city.game.suit.changing or city.game.powers.mode!="" or city.game.aura.release>.2):
 		p.reaction=1.7
 	p.reaction=maxf(p.reaction-dt,0.)
-	if p.reaction>.25 and not p.has("axis"):
+	if p.reaction>.25 and p.axis==Vector2.ZERO:
 		walking=.08
 		if dist>.18:forward=delta.normalized()
 	p.pos=point
@@ -173,12 +231,10 @@ func pedestrian(p,point,axis,player,low,dt,walking,draw,limit):
 	p.look=move_toward(p.look,face_goal,dt*3.)
 	if draw and dist<limit:
 		var lod="Person" if dist<22. and city.level<2 else "Far"
-		var h=.845+.124*p.seed
-		var width=h*(.84+.23*fposmod(p.seed*46.,1.))
-		city.place(lod,point,city.street_height(point),p.face,Vector3(width,h,h),Color(p.phase,p.gait,p.look,p.seed))
+		city.place(lod,point,city.street_height(point),p.face,p.scale_by,Color(p.phase,p.gait,p.look,p.seed))
 	return walking
 
-func advance(dt,v,level,draw):
+func advance(dt:float,v:Vector3,level:int,draw:bool):
 	var player=Vector2(v.x,v.z)
 	var low=v.y<4.2
 	blockers.clear()
@@ -187,10 +243,15 @@ func advance(dt,v,level,draw):
 	if v.y>110.:limit*=.83
 	update_cars(dt,player,low,draw,limit)
 	for p in walkers:
+		# Off-screen walkers keep their route position, without posing or uploading transforms.
 		var length=p.radius*2.
+		if draw and p.origin.distance_squared_to(player)>pow(limit*.68+33.,2.):
+			p.s=fposmod(p.s+dt*p.speed*p.dir,length*4.)
+			p.reaction=0.
+			continue
 		var leg=floori(p.s/length)
-		var walk_dir=Vector2.from_angle(leg*PI*.5)
-		var point=p.origin+Vector2(fposmod(p.s,length)-p.radius,-p.radius).rotated(leg*PI*.5)
+		var walk_dir=AXES[leg]
+		var point=p.origin+walk_dir*(p.s-leg*length-p.radius)+walk_dir.orthogonal()*p.radius
 		var go=pedestrian(p,point,walk_dir*p.dir,player,low,dt,1.,draw,limit*.68)
 		p.s=fposmod(p.s+dt*go*p.speed*p.dir,length*4.)
 	crossing=0

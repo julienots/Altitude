@@ -27,21 +27,24 @@ func _process(_dt):
 	var pad=g.hud.stick_center()
 	var keys=g.hud.centers()
 	if frame==9:touch(4,Vector2(786,182),true)
-	if frame>=9 and frame<67:pan(Vector2(-.49*sin(PI*smoothstep(9.,66.,frame)),-.115))
-	if frame==30:touch(1,g.hud.torso,true)
-	if frame==31:touch(1,g.hud.torso,false)
-	if frame==69:touch(0,pad+Vector2.UP*81.,true)
-	if frame==76:touch(1,keys.up,true)
-	if frame>=78:pan(Vector2(.0,lerpf(-.115,.21,smoothstep(78.,123.,frame))+.219*smoothstep(143.,188.,frame)))
-	if frame==130:touch(2,keys.boost,true)
-	if frame==177:touch(1,keys.up,false)
-	if frame==183:touch(2,keys.boost,false)
+	if frame>=9 and frame<67:pan(Vector2(-.74*sin(PI*smoothstep(9.,60.,frame)),-.115-.114*sin(PI*smoothstep(9.,60.,frame))))
+	if frame==21:touch(1,g.hud.torso,true)
+	if frame==22:touch(1,g.hud.torso,false)
+	if frame==61:touch(0,pad+Vector2.UP*81.,true)
+	if frame==85:touch(1,keys.up,true)
+	if frame>=82:
+		var yaw=-1.98*smoothstep(144.,205.,frame)
+		pan(Vector2(yaw,lerpf(-.115,.13,smoothstep(82.,123.,frame))+.238*smoothstep(143.,205.,frame)))
+	if frame==121:touch(2,keys.boost,true)
+	if frame==174:touch(1,keys.up,false)
+	if frame==152:touch(0,pad,false)
+	if frame==148:touch(2,keys.boost,false)
 	g._process(1./24.)
 	if frame%12==0:
 		var traffic=g.world.city.traffic
 		print(frame," pos=",g.pos-g.world.city.ORIGIN," velocity=",g.velocity," suit=",g.suit.armored," crossing=",traffic.crossing," moving=",traffic.moving," waiting=",traffic.waiting)
-	if frame==190:
+	if frame==202:
 		g.world.city.street.stop()
 		g.wind.stop()
 	frame+=1
-	return frame>=192
+	return frame>=207

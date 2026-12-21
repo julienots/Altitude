@@ -31,8 +31,8 @@ func _ready():
 	env.ambient_light_color=Color(.84,.9,1.)
 	env.ambient_light_energy=.78
 	env.fog_enabled=true
-	env.fog_density=.0021
-	env.fog_light_color=Color(.70,.76,.826)
+	env.fog_density=.00148
+	env.fog_light_color=Color(.631,.725,.813)
 	env.fog_sky_affect=0.
 	var we=WorldEnvironment.new()
 	we.environment=env
@@ -40,13 +40,13 @@ func _ready():
 
 	add_child(sun)
 	sun.look_at(Vector3(-.59,-1.,.75))
-	sun.light_energy=1.88
+	sun.light_energy=1.71
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=32.
 	sun.shadow_bias=.027
 	sun.shadow_normal_bias=.58
-	sun.light_color=Color("ffe3bc")
+	sun.light_color=Color("ffdeb0")
 	var rim=DirectionalLight3D.new()
 	add_child(rim)
 	rim.look_at(Vector3(.5,-.5,-1.))
