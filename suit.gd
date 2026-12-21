@@ -1,5 +1,15 @@
 extends Node3D
-const DURATION=.93
+const DURATION=1.50
+const TOUCH=.244
+var clock=0.
+var seal=0.
+var brace=0.
+var release=0.
+var focus=0.
+var panel=preload("res://latches.gd").new()
+var sound_back=preload("res://unseal.wav")
+var contact=Vector3.ZERO
+var chest_frame=Transform3D.IDENTITY
 const FILM=preload("res://suit.gdshader")
 var armored=false
 var changing=false
@@ -34,10 +44,15 @@ func _ready():
 			mat.set_shader_parameter("rough",base.roughness)
 			mat.set_shader_parameter("metal",base.metallic)
 			mat.set_shader_parameter("clothing",mesh==civil)
-			coatings.append({"node":mesh,"slot":i,"saved":mesh.get_surface_override_material(i),"film":mat})
-	light.omni_range=2.35
+			mat.set_shader_parameter("colored",base.vertex_color_use_as_albedo)
+			mat.set_shader_parameter("fabric",mesh.name.begins_with("08"))
+			mat.set_shader_parameter("eye",base.resource_name=="Lumière • spectre")
+			coatings.append({"node":mesh,"slot":i,"saved":mesh.get_surface_override_material(i),"film":mat,"cape":mesh.name.begins_with("08")})
+	add_child(panel)
+	panel.build(game)
+	light.omni_range=.64
 	light.light_energy=0.
-	light.light_color=Color("78eaff")
+	light.light_color=Color("7dc9f7")
 	add_child(light)
 	click.stream=preload("res://suit.wav")
 	click.volume_db=-6.
@@ -48,6 +63,11 @@ func equip(state):
 	armored=state
 	changing=false
 	reach=0.
+	seal=0.
+	brace=0.
+	release=0.
+	focus=0.
+	panel.hide()
 	game.hud.hero_mode=armored
 	game.hud.dressing=false
 	for layer in coatings:layer.node.set_surface_override_material(layer.slot,layer.saved)
@@ -71,10 +91,9 @@ func begin():
 		game.aura.active=false
 		game.aura.age=0.
 		game.aura.audio.stop()
+	click.stream=sound_back if armored else preload("res://suit.wav")
 	if not game.hud.muted and DisplayServer.get_name()!="headless":click.play()
 	for layer in coatings:
-		var reveal=(layer.node==civil)==armored
-		layer.film.set_shader_parameter("polarity",1. if reveal else -1.)
 		layer.node.set_surface_override_material(layer.slot,layer.film)
 		layer.node.show()
 
@@ -84,38 +103,60 @@ func update(dt):
 	if game.hud.muted:click.stop()
 	if changing:
 		age+=dt
-		reach=smoothstep(.0,.24,age)*(1.-smoothstep(.32,.68,age))
-		if age>=DURATION:equip(not armored)
+		# Contact comes first, even when the sequence runs in reverse.
+		reach=smoothstep(.0,.215,age)*(1.-smoothstep(.338,.714,age))
+		seal=smoothstep(.08,TOUCH,age)*(1.-smoothstep(.336,.556,age))
+		brace=smoothstep(.012,.28,age)*(1.-smoothstep(.32,.68,age))
+		release=smoothstep(.39,.75,age)*(1.-smoothstep(1.02,1.475,age))
+		focus=smoothstep(.032,.654,age)*(1.-smoothstep(1.133,1.50,age))
+		clock=age if not armored else 1.47-clampf(age-TOUCH,0.,1.24)*1.157
+		if age>=DURATION-.000001:equip(not armored)
+
+func touch_pose():
+	if seal<=0.:return
+	var b=game.bones
+	var height=.028*smoothstep(.233,.304,clock)
+	game.arms.R.press(b.Chest,b.ClavicleR,b.WristR,seal,height)
 
 func locate():
-	var thorax=game.rig.global_transform*game.rig.get_bone_global_pose(game.bones.Chest)
-	center=thorax*Vector3(0.,.148,.033)
+	chest_frame=game.rig.global_transform*game.rig.get_bone_global_pose(game.bones.Chest)
+	center=chest_frame*Vector3(0.,.148,.033)
 	game.hud.torso=game.camera.unproject_position(center)
 	game.hud.torso_reach=clampf(game.hud.torso.distance_to(game.camera.unproject_position(center+game.camera.basis.x*.28)),48.,104.)
 	if not changing:return
-	var radius=lerpf(-.06,2.38,smoothstep(.14,.90,age))
+	var chest=game.rig.get_bone_global_pose(game.bones.Chest)
+	contact=chest_frame*Vector3(-.011,.168,.13+.028*smoothstep(.233,.304,clock))
 	for layer in coatings:
-		layer.film.set_shader_parameter("origin",center)
-		layer.film.set_shader_parameter("radius",radius)
-	light.position=center+thorax.basis.z*.27
-	light.light_energy=2.12*smoothstep(.04,.31,age)*(1.-smoothstep(.35,.76,age))
+		layer.film.set_shader_parameter("clock",clock)
+		if armored and layer.saved!=null:
+			layer.film.set_shader_parameter("tint",layer.saved.albedo_color)
+		if layer.cape:
+			layer.film.set_shader_parameter("anchor",chest*Vector3(0.,.22,-.16))
+			layer.film.set_shader_parameter("trail",-chest.basis.z)
+	panel.fit(clock)
+	var spark=smoothstep(.217,.251,age)*(1.-smoothstep(.265,.425,age))
+	var visor=smoothstep(1.07,1.20,clock)*(1.-smoothstep(1.226,1.41,clock))
+	light.global_position=contact+chest_frame.basis*Vector3(0.,.324*visor,.137)
+	light.light_energy=.17*spark+.036*release+.062*visor
 
 func draw_fx(fx):
 	if not changing:return
-	var u=smoothstep(.12,.89,age)
-	var strength=smoothstep(.02,.24,age)*(1.-smoothstep(.38,.86,age))
-	var ice=Color("6fe6ff")
-	var chest=center+game.hero.basis.z*.137
-	fx.spark(chest,.75*strength,ice)
-	fx.glow(chest,.61*strength,Color(ice,.7))
-	var wave=1.36*u
-	for j in 3:
-		fx.ring(center,fx.view.x*wave,fx.view.y*wave,.023*(1.-u),Color(ice,.77*(1.-u)),24,age*3.2+j*TAU/3.,1.62)
-	for i in 46:
-		var a=i*2.39996
-		var dir=Vector3(cos(a),sin(a),sin(i*4.83)*.57).normalized()
-		var p=center+dir*wave*(.51+.65*absf(sin(i*3.45)))+Vector3.UP*u*u*.43
-		fx.line(p,p-dir*.115*strength,.013,Color(ice,strength))
+	var intensity=smoothstep(.22,.255,age)*(1.-smoothstep(.277,.472,age))
+	var ice=Color("9ddcff")
+	# Low-energy reflections at the contact and the two lens seals.
+	if intensity>0.:
+		fx.glow(contact+chest_frame.basis.z*.046,.122,Color(ice,.35*intensity))
+		for side in [1.,-1.]:
+			var p=chest_frame*Vector3(side*.035,.163,.171)
+			var q=chest_frame*Vector3(side*(.042+.099*intensity),.168+.055*intensity,.144)
+			fx.line(p,q,.005,Color(ice,.66*intensity))
+	var eyes=smoothstep(1.165,1.239,clock)*(1.-smoothstep(1.28,1.44,clock))
+	if eyes>0.:
+		var head=game.rig.global_transform*game.rig.get_bone_global_pose(game.bones.Head)
+		for side in [-1.,1.]:
+			var p=head*Vector3(.013+side*.037,.121,.149)
+			fx.glow(p,.041,Color(ice,.68*eyes))
+			fx.line(p-head.basis.x*.034,p+head.basis.x*.034,.004,Color(ice,.58*eyes))
 
 func _exit_tree():
 	click.stop()

@@ -182,6 +182,9 @@ def store(data,kind,component):
     accessors.append(dict(bufferView=len(views)-1,componentType=component,count=len(data),type=kind))
     return len(accessors)-1
 v=np.concatenate([p[0] for p in parts])
+# The hero's visor is centred at 1.826 m. Keep the civilian eyes at that
+# height so the transition to the visor does not change the skull position.
+v[:,1]+=.049*smooth(1.59,1.694,v[:,1])*smooth(.176,.102,np.abs(v[:,0]))
 f=[];offset=0
 for points,faces,*_ in parts:f.append(faces+offset);offset+=len(points)
 f=np.concatenate(f)

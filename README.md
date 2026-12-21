@@ -17,9 +17,15 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 
 Sur ordinateur, appuyer sur T pour changer de tenue. Utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
 
-## Tenue et course de la version 1.9
+## Transformation en Noctis dans la version 1.10
 
-Le jeu projette la position du thorax animé sur l’écran. La zone sensible suit le personnage et tient compte de la distance à la caméra. Au toucher, la main droite se rapproche du torse et une vague de lumière parcourt la tenue en 0,93 seconde. Le changement de tenue conserve les appuis, la vitesse et l’orientation de la caméra.
+La zone tactile suit la projection du thorax à l’écran. Le personnage baisse le regard, amène la main droite contre sa poitrine en un quart de seconde, puis se redresse. Le bras vise le plastron dans le repère du thorax, même pendant une foulée. Au repos, la caméra se rapproche légèrement dans l’axe choisi puis retrouve sa distance initiale. En pleine course, la caméra garde sa distance.
+
+Le plastron se déploie à partir du contact. Les pièces des épaules, des avant-bras et des jambes pivotent autour des articulations. La cape se déroule depuis le col. Les dernières pièces se referment autour des yeux avant que la visière s’éclaire. Le son de chaque verrou est calé sur son mouvement. La séquence complète dure 1,5 seconde. Au retour en civil, la tenue se rétracte dans l’ordre inverse après le geste.
+
+Le fichier `latches.gd` crée les pièces articulées une fois au démarrage. Le shader `suit.gdshader` suit les coordonnées de repos des deux tenues pour garder les transitions attachées aux membres. La silhouette finale est celle du modèle Noctis II fourni. Le test `tests/suit_test.gd` contrôle notamment le contact de la main pendant la course, l’ordre des pièces, le retour en civil, la durée de la séquence et l’orientation de la caméra à différentes cadences simulées.
+
+## Course
 
 Les épaules, les coudes, le thorax et la trajectoire des pieds suivent des courbes adaptées de la séquence de course de DeepMimic. Le jeu interpole les échantillons entre les poses, ajuste la longueur des foulées selon la vitesse et maintient chaque pied au sol pendant la phase d’appui. À pleine vitesse, la cadence atteint environ 187 pas par minute.
 
@@ -122,7 +128,7 @@ Le squelette est déjà inclus dans le projet. Pour régénérer le modèle à p
 python tools/rig.py ../Noctis-II-Android.glb ../Noctis-articule.glb
 ```
 
-Le civil et les courbes de course sont aussi inclus. Les sources et les licences figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Pour reconstruire ces ressources, lancer `python tools/civilian.py chemin/vers/base.obj` depuis la racine du projet. Pour les mouvements, lancer le script `tools/stride.py` depuis le dossier contenant `humanoid3d.txt` et `humanoid3d_run.txt`, avec NumPy et SciPy.
+Le civil et les courbes de course sont aussi inclus. Les sources et les licences figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Pour reconstruire ces ressources, lancer `python tools/civilian.py chemin/vers/base.obj` depuis la racine du projet. Une fois les deux modèles produits, exécuter `python tools/seams.py` depuis la racine pour inscrire les coordonnées de repos dans leurs canaux UV. Les fichiers inclus sont déjà préparés. Le script `tools/charge_audio.py` produit les deux sons de la transformation avec NumPy et SciPy. Pour les mouvements, lancer le script `tools/stride.py` depuis le dossier contenant `humanoid3d.txt` et `humanoid3d_run.txt`, avec NumPy et SciPy.
 
 Pour Android, installer les modèles d’export officiels correspondant à Godot 4.7.2, puis configurer le SDK Android et le JDK dans l’éditeur. Le préréglage Android cible les architectures ARM64, ARMv7 et x86-64. Pour reproduire la variante légère, décocher ARMv7 et x86-64 avant l’export. La version d’essai fournie utilise une signature de test. Utiliser une clé distincte pour distribuer une version de production.
 

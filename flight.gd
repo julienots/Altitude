@@ -338,6 +338,8 @@ func pose(dt,sprint=0.):
 	var offset = Vector3(.075*hover*balance+.032*air_drift,bob-settle,-.085*readiness+.034*hover*cos(1.59*t))
 	offset.x+=gait.sway*contact
 	offset.y+=gait.bob*contact
+	offset.y-=.023*suit.brace*(1.-grounded)
+	offset.x+=.018*suit.brace*(1.-grounded)
 	offset=gait.fit_pelvis(direction,body_basis,offset,contact)
 	if publish:
 		hero.transform=Transform3D(body_basis,pos-body_basis*Vector3(0,1.04,0)+direction*offset)
@@ -350,6 +352,9 @@ func pose(dt,sprint=0.):
 	arch += .47*readiness+.18*anticipation-.18*push-.055*flare
 	var ground_lean=(.055+(.177+gait.chest_pitch)*gait.run+.117*gait.load)*grounded-.075*gait.stop*contact
 	arch+=ground_lean
+	var standing=1.-grounded
+	arch+=(.102*suit.brace-.069*suit.release)*standing
+	twist+=(.143*suit.brace-.04*suit.release)*standing
 	var lateral = -1.32*gait.roll_hips*contact-.11*hover*balance-.093*roll-.066*air_drift+.79*gait.sway*contact-.13*grounded*chest_turn
 	lateral+=gait.chest_roll*grounded*gait.run
 	var waist = spring("waist",arch*.47,1.99,dt,.82)
@@ -357,6 +362,7 @@ func pose(dt,sprint=0.):
 	bend("Chest",arch-waist,twist*.58,lateral*.39)
 	var sight = clampf(-rib_pitch*.69-tilt*prone*.58-.48*lift-.44*readiness-.17*anticipation,-1.03,.53)
 	sight-=.82*ground_lean
+	sight+=(.328*suit.brace-.073*suit.release)*(.18+.82*standing)
 	sight+=hover*(.32*aura.gather-.26*aura.release)
 	var glance = -.49*gaze+.10*sin(.84*t)*hover-(twist-twist_back)*.71
 	bend("Neck",sight*.42,glance*.4,.14*roll-.34*lateral)
@@ -367,6 +373,7 @@ func pose(dt,sprint=0.):
 		pose_arm(dt,suffix,side,hover,dive,cycle,up_load)
 		pose_leg(dt,suffix,side,hover,cycle,up_load)
 		gait.solve(suffix,contact)
+	if publish:suit.touch_pose()
 	animate_cape(dt,hover,drive)
 
 func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
@@ -415,6 +422,7 @@ func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
 	# elbow target used to leave a second visible unfolding motion.
 	var touch=suit.reach if side<0. else 0.
 	aim=lerpf(aim,1.025,touch)
+	aim-=suit.release*(.29+.05*side)*(1.-stride)
 	var attacking = aim>channels.get("sweep"+suffix,aim)
 	var wave_hz = lerpf(3.16 if attacking else 1.64,5.1+gait.run*1.6,stride)-.065*side
 	var angle = spring("sweep"+suffix,aim,lerpf(wave_hz,6.,touch),dt,.99)
@@ -426,6 +434,7 @@ func pose_arm(dt,suffix,side,hover,dive,cycle,up_load):
 	wide=lerpf(wide,-.26,gather)+.56*unleash+.065*aura.level*hover
 	wide=lerpf(wide,.125+.023*gait.run-.155*pump-.053*gait.run,stride)
 	if powers.mode!="":wide=open
+	wide+=suit.release*(.205+.044*side)*(1.-stride)
 	var spread = spring("span"+suffix,lerpf(wide,-.51,touch),3.29-.11*side+2.9*touch,dt,.88)
 	var flex = .80+.22*hover+.23*cycle*relax+.19*side*balance*hover
 	flex += .34*flare+.28*readiness+.29*inside-.25*glide*hover
@@ -494,6 +503,9 @@ func animate_cape(dt,hover,drive):
 			var target=billow*(1.-.63*u)+amplitude*ripple+.105*load*u+fold
 			target+=.087*side*sin(t*2.7-u*3.)*hover+.18*push*sin(u*PI)
 			target+=.078*u*air_drift-.092*u*bend_rate+.16*readiness*u
+			if suit.changing:
+				var unfurl=suit.clock-.50-.37*u-.031*side
+				target+=(.61-.36*draft)*smoothstep(0.,.203,unfurl)*(1.-smoothstep(.21,.56,unfurl))
 			var pitch=spring(key,clampf(target+.56*draft*u,-.08,1.18),3.7-u*1.72,dt,.74)
 			var yaw=(.13*turn+.055*fold+.025*roll_speed+.068*balance)*u+.053*sin(phase*.75)*u
 			var bank=(-.22*roll-.068*roll_speed-.094*air_drift)*u+.036*cos(phase)*u
@@ -505,7 +517,8 @@ func animate_cape(dt,hover,drive):
 func chase(dt):
 	# A world-space orbit only changes in response to touch / manual reset.
 	# Follow translation independently. Terrain avoidance never tilts the lens.
-	cam_pull=spring("dolly",-.60*prone+.38*casting+.16*push,2.4,dt)
+	var focus=suit.focus*(1.-gait.weight)*maxf(0.,1.-absf(hud.orbit.y)*2.)
+	cam_pull=spring("dolly",-.60*prone+.38*casting+.16*push-.973*focus,2.4,dt)
 	var lens=spring("lens",50.+prone*4.+surge*6.,2.05,dt)
 	if not publish:return
 	var view=Basis(Vector3.UP,hud.orbit.x)*Basis(Vector3.RIGHT,-(.16+hud.orbit.y))

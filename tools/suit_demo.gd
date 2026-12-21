@@ -18,14 +18,14 @@ func touch(id,where,pressed):
 func _process(_dt):
 	g.set_process(false)
 	var pad=g.hud.stick_center()
-	if frame in [20,62,132]:touch(1,g.hud.torso,true)
-	if frame in [22,64,134]:touch(1,g.hud.torso,false)
-	if frame==94:touch(0,pad+Vector2.RIGHT*81.,true)
-	if frame==197:touch(0,pad,false)
+	if frame in [15,74,151]:touch(1,g.hud.torso,true)
+	if frame in [17,76,153]:touch(1,g.hud.torso,false)
+	if frame==125:touch(0,pad+Vector2.RIGHT*81.,true)
+	if frame==219:touch(0,pad,false)
 	g._process(1./30.)
 	if frame%15==0:print(frame," ",g.pos," ",g.hud.speed," armor=",g.suit.armored," dressing=",g.suit.changing)
-	if frame==208:
+	if frame==230:
 		g.gait.step_sound.stop()
 		g.wind.stop()
 	frame+=1
-	return frame>=212
+	return frame>=235

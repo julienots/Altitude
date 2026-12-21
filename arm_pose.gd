@@ -50,3 +50,34 @@ func stride_pose(track:Vector4,amount:float,side:float):
 	var e=rig.get_bone_pose_rotation(elbow)
 	rig.set_bone_pose_rotation(arm,a.slerp(upper.get_rotation_quaternion(),amount).normalized())
 	rig.set_bone_pose_rotation(elbow,e.slerp((upper.transposed()*lower).get_rotation_quaternion(),amount).normalized())
+
+# End-effector constraint for the right hand. Work in the chest frame, so
+# the target follows breathing, forward lean and the twist of each stride.
+func press(chest: int, clavicle: int, wrist: int, amount: float, armor_depth: float):
+	if amount<=0.:return
+	var chest_space=rig.get_bone_global_pose(chest).affine_inverse()
+	var parent=chest_space*rig.get_bone_global_pose(clavicle)
+	var socket=parent*rig.get_bone_rest(arm).origin
+	var hand=Basis(Vector3.BACK,.79)*Basis(Vector3.UP,1.19)
+	# Offset from the wrist pivot to the contact face of the curled fingers.
+	var target=Vector3(-.011,.168,.13+armor_depth)-hand*Vector3(.048,-.078,.062)
+	var path=target-socket
+	var axis=path.normalized()
+	var d=clampf(path.length(),absf(upper_length-lower_length)+.001,upper_length+lower_length-.001)
+	var along=(d*d+upper_length*upper_length-lower_length*lower_length)/(2.*d)
+	var pole=Vector3(-.65,-1.,.22).slide(axis).normalized()
+	var mid=socket+axis*along+pole*sqrt(maxf(0.,upper_length*upper_length-along*along))
+	var down=(mid-socket).normalized()
+	var fore=(target-mid).normalized()
+	# The elbow opens about a shared transverse axis.
+	var hinge=fore.cross(down).normalized()
+	var upper=Basis(hinge,-down,hinge.cross(-down))*upper_rest
+	var lower=Basis(hinge,-fore,hinge.cross(-fore))*lower_rest
+	blend_joint(arm,parent.basis.transposed()*upper,amount)
+	blend_joint(elbow,upper.transposed()*lower,amount)
+	blend_joint(wrist,lower.transposed()*hand,amount)
+
+func blend_joint(id:int,rotation:Basis,weight:float):
+	var base=rig.get_bone_pose_rotation(id)
+	var q=rotation.orthonormalized().get_rotation_quaternion()
+	rig.set_bone_pose_rotation(id,base.slerp(q,weight).normalized())
