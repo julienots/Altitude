@@ -6,6 +6,7 @@ var failures=0
 
 func _initialize():
 	g=load("res://main.tscn").instantiate()
+	g.downtown=false
 	root.add_child(g)
 	check.call_deferred()
 

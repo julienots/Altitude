@@ -10,6 +10,7 @@ var energy=ShaderMaterial.new()
 var flash=OmniLight3D.new()
 var wind=AudioStreamPlayer.new()
 var boom=AudioStreamPlayer.new()
+@export var downtown=true
 var pos=Vector3(-376,0,148)
 var velocity=Vector3.ZERO
 var heading=0.
@@ -62,11 +63,16 @@ func _ready():
 	flash.omni_range=12.
 	add_child(flash)
 	wind.stream=preload("res://wind.wav")
+	wind.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	wind.stream.loop_end=roundi(wind.stream.get_length()*wind.stream.mix_rate)
 	wind.volume_db=-28
 	add_child(wind)
 	if DisplayServer.get_name()!="headless":wind.play()
 	boom.stream=preload("res://boom.wav")
 	add_child(boom)
+	if downtown:
+		pos=world.city.SPAWN
+		hud.orbit.y=-.115
 	pos.y=world.ground(pos)+1.05
 	landing_weight=1.
 	hud.on_foot=true
@@ -82,6 +88,7 @@ func _ready():
 	pose(0.)
 	chase(0.)
 	suit.locate()
+	world.city.tick(0.,pos,world.detail,true)
 
 func _process(dt):
 	if android:
@@ -166,6 +173,7 @@ func step(dt,final_step=true):
 	readiness=spring("sink",maxf(compression,preload_weight),4.3,dt,.65)
 	anticipation=spring("flaring",descending,3.8,dt)
 	gait.advance(dt,horizontal)
+	world.city.tick(dt,pos,world.detail,publish)
 	cloth_phase(velocity.length(),dt)
 	if hud.pulse and since>=2.5:
 		since=0.
@@ -196,6 +204,7 @@ func step(dt,final_step=true):
 	flash.light_energy=10.*exp(-since*8.)
 	var surface=radius*radius-wave.position.y*wave.position.y
 	world.water.set_shader_parameter("shock",Vector3(wave.position.x,wave.position.z,sqrt(surface) if surface>0 and wave.visible else 0.))
+	hud.street=world.city.address(pos)
 	hud.on_foot=on_land
 	hud.running=on_land and gait.run>.42
 	hud.speed=velocity.length()
@@ -209,6 +218,23 @@ func step(dt,final_step=true):
 	wind.pitch_scale=.72+prone*.29+surge*.38
 	if hud.muted:boom.stop()
 
+func resolve_walls(dt):
+	var next=pos+velocity*dt
+	var result=world.city.slide(pos,next)
+	if result.x!=next.x:
+		velocity.x=0.
+		inertia.x=0.
+	if result.z!=next.z:
+		velocity.z=0.
+		inertia.z=0.
+	if on_land and world.ground(pos)-world.ground(result)>1.:
+		if not suit.ready_for_powers():
+			velocity=Vector3.ZERO
+			return pos
+		on_land=false
+		takeoff=.33
+	return result
+
 func move_ground(dt,aim,amount):
 	var speed=ground_speed(amount) if launch_clock<=0. else 0.
 	var old=velocity
@@ -218,11 +244,13 @@ func move_ground(dt,aim,amount):
 	var acceleration=39. if braking else 24.
 	velocity=velocity.move_toward(aim*speed,acceleration*dt)
 	inertia=inertia.lerp((velocity-old)/dt,1.-exp(-17.*dt))
-	var next=pos+velocity*dt
+	var next=resolve_walls(dt)
 	var height=world.ground(next)
 	# Dry land follows the actual collision triangles, even on a downhill
 	# stride. Crossing the shore returns to a low hover over the water.
-	if height<=.17 and not suit.ready_for_powers():
+	if not on_land:
+		pos=next
+	elif height<=.17 and not suit.ready_for_powers():
 		# A civilian stays on the shore until the suit is activated.
 		velocity=Vector3.ZERO
 		inertia=Vector3.ZERO
@@ -269,16 +297,22 @@ func move_air(dt,aim,amount,cruise,boosted,moving,climb):
 	if velocity.y<0. and remaining<6.:
 		velocity.y=maxf(velocity.y,-sqrt(maxf(.01,2.*25.*remaining+7.)))
 	if pos.y>443.:velocity.y=minf(velocity.y,sqrt(maxf(0.,52.*(450.-pos.y))))
-	pos+=velocity*dt
+	pos=resolve_walls(dt)
 	var floor_y=world.ground(pos)
 	var ahead=0.
 	for i in range(1,6):
-		var look=world.ground(pos+velocity*(i*.045))
+		var point=pos+velocity*(i*.045)
+		var look=world.ground(point)
+		if world.city.near(point) and look>floor_y+1.:continue
 		ahead=maxf(ahead,(look-floor_y)*(1.-i*.145))
 	var limit=floor_y+1.05
 	var landing=floor_y>.2 and takeoff<=0. and (landing_input or (not moving and Vector2(velocity.x,velocity.z).length()<2.))
 	if not landing:limit+=(.52+surge+ahead)*smoothstep(0.,.26,.54-takeoff)
 	compression=move_toward(compression,0.,dt*2.4)
+	var obstacle=world.city.landing_clearance(pos)
+	if obstacle>floor_y:
+		limit=maxf(limit,obstacle+1.05)
+		landing=false
 	if pos.y<=limit+.001:
 		if landing:
 			compression=clampf(-velocity.y*.24+.18,0.,1.)
@@ -523,11 +557,12 @@ func chase(dt):
 	if not publish:return
 	var view=Basis(Vector3.UP,hud.orbit.x)*Basis(Vector3.RIGHT,-(.16+hud.orbit.y))
 	var pivot=pos+Vector3.UP*.13+view.x*.44
+	if world.city.near(pivot) and world.city.roof(pivot,.1)>pivot.y:pivot=pos+Vector3.UP*.13
 	var distance=4.18+cam_pull
 	for i in range(1,7):
 		var spot=pivot+view.z*(distance*i/6.)
 		if spot.y<world.ground(spot)+.24:
-			distance=maxf(1.34,distance*(i-1)/6.)
+			distance=maxf(.42 if world.city.near(spot) else 1.34,distance*(i-1)/6.)
 			break
 	camera.basis=view
 	camera.position=pivot+view.z*distance

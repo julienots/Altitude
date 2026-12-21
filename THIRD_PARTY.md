@@ -25,3 +25,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Matériaux de Port Azur
+
+Les photographies de matériaux proviennent de [Poly Haven](https://polyhaven.com) et sont sous [licence CC0](https://polyhaven.com/license).
+
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) fournit la couleur et les normales de la chaussée.
+- [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) fournit les dalles des trottoirs.
+- [Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004) fournit le grain du béton.
+- [Red Bricks 02](https://polyhaven.com/a/red_bricks_02) fournit le parement de brique.
+- [Sunflowers Pure Sky](https://polyhaven.com/a/sunflowers_puresky) fournit le ciel et les reflets.
+
+Les passants sont des versions simplifiées du modèle civil décrit ci-dessus. Les enseignes sont rendues dans un atlas avec les polices [DejaVu](https://dejavu-fonts.github.io/). Les modèles des bâtiments, des véhicules et du mobilier sont produits par les scripts du dossier `tools/urban`.

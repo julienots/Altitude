@@ -62,6 +62,7 @@ func measure(g,side,rate,times):
 
 func run():
 	var g=load("res://main.tscn").instantiate()
+	g.downtown=false
 	g.start_armored=true
 	root.add_child(g)
 	g.set_process(false)

@@ -5,6 +5,7 @@ var frame=0
 
 func _initialize():
 	g=load("res://main.tscn").instantiate()
+	g.downtown=false
 	root.add_child(g)
 	g.set_process(false)
 

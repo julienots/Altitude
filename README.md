@@ -4,11 +4,11 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 
 ## Pilotage
 
-- Tu démarres en civil, face à la caméra. Touche le torse du personnage pour déployer l’armure et la cape de Noctis. Tu peux aussi garder le joystick poussé et toucher le torse avec un deuxième doigt, même de dos. Glisser le doigt sur le torse sert à orienter la caméra.
+- Tu démarres en civil, face à la caméra, sur l’avenue du Parc à Port Azur. Touche le torse du personnage pour déployer l’armure et la cape de Noctis. Tu peux aussi garder le joystick poussé et toucher le torse avec un deuxième doigt, même de dos. Glisser le doigt sur le torse sert à orienter la caméra.
 - L’armure donne accès au vol et aux pouvoirs. Un autre appui sur le torse au sol, en dehors d’une attaque, permet de redevenir civil. Le civil s’arrête au bord de l’eau.
 - Pousser le joystick dans la direction voulue à l’écran, y compris en diagonale. Le haut éloigne Noctis de la caméra, le bas le ramène vers elle. Un appui sur le bord du disque fonctionne dès le premier contact.
 - Pousser jusqu’à mi-course pour marcher. Aller plus loin pour accélérer puis courir. Les mentions MARCHE et COURSE sous le joystick indiquent l’allure. Relâcher pour freiner.
-- Utiliser les doubles flèches à droite pour décoller et monter ou descendre. Maintenir la descente au-dessus d’une île pour se poser, même en gardant le joystick poussé. En quittant le rivage, Noctis passe en vol rasant.
+- Utiliser les doubles flèches à droite pour décoller et monter ou descendre. Maintenir la descente au-dessus de la rue, d’un toit ou d’une île pour se poser, même en gardant le joystick poussé. En quittant le rivage, Noctis passe en vol rasant.
 - Au sol, BOOST permet aussi de décoller. En vol, maintenir BOOST pour accélérer en position allongée, les deux bras devant. Relâcher BOOST pour se redresser, même si le joystick reste poussé. Les commandes de direction et d’altitude restent disponibles.
 - Toucher ONDE pour déclencher une onde de choc. Elle crée un anneau lorsqu’elle atteint la mer. La recharge dure 2,5 secondes.
 - Glisser au centre pour orienter la caméra. Elle garde cet angle au relâchement, même si Noctis change de direction. Pour la replacer derrière lui, toucher le viseur en haut à droite, près du son.
@@ -16,6 +16,18 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 - Toucher l’icône audio pour couper le son.
 
 Sur ordinateur, appuyer sur T pour changer de tenue. Utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
+
+## Port Azur dans la version 1.11
+
+La ville occupe une île de l’archipel. Suis l’avenue du Parc jusqu’à la rue du Phare pour rejoindre les jardins. Le nom de la voie la plus proche apparaît sous le logo. Décolle au-dessus d’une avenue, puis dirige-toi vers un toit dégagé et maintiens la flèche du bas pour te poser. Si une voiture ou un banc occupe le point d’arrivée, décale-toi jusqu’à une surface libre.
+
+Les 36 pâtés de maisons regroupent 92 immeubles et quatre places plantées. Les rues comportent des devantures, des balcons, des lampadaires, des feux, des bancs, des passages piétons et 321 voitures garées. Les shaders simulent les reflets du ciel et des tours sur les vitrages, la peinture des véhicules et les zones humides de l’asphalte. La texture d’ombre précalculée complète les ombres dynamiques de proximité.
+
+Le jeu simule 143 voitures sur 13 circuits à sens unique. Les berlines, SUV et taxis ralentissent avant les virages, gardent leurs distances, marquent l’arrêt aux feux et freinent devant le joueur. Les 208 piétons comprennent 172 passants sur les trottoirs et 36 personnes qui traversent à neuf carrefours. Les passants proches s’interrompent et se tournent vers Noctis pendant sa transformation. Les sons de circulation s’estompent avec l’altitude.
+
+Le moteur regroupe les façades par îlot et le mobilier par zone. Les instances de véhicules et de passants sont filtrées par distance. Les détails de proximité et les distances d’affichage diminuent avec le réglage de qualité adaptatif. Les distances concernent le rendu des objets, les effectifs indiqués concernent toute la simulation du quartier.
+
+Cette première version propose l’exploration extérieure, le vol et les pouvoirs contre les drones. Les bâtiments n’ont pas encore d’intérieurs accessibles. Les voitures suivent des parcours programmés et le joueur ne peut pas les conduire. Les collisions des petits éléments de façade, des antennes et de la cape restent approximatives.
 
 ## Transformation en Noctis dans la version 1.10
 
@@ -94,7 +106,7 @@ La poussée vers le haut s’amorce par une flexion des jambes lorsque le person
 
 ## Relief et éclairage
 
-La scène utilise les textures [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock), [Grass Path 2](https://polyhaven.com/a/grass_path_2), [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) et le panorama HDR [Sunflowers Pure Sky](https://polyhaven.com/a/sunflowers_puresky) de Poly Haven, sous [licence CC0](https://polyhaven.com/license). Les fichiers utilisés en jeu sont regroupés dans landscape. Le jeu fonctionne hors ligne.
+La scène utilise les textures [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock), [Grass Path 2](https://polyhaven.com/a/grass_path_2), [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) et le panorama HDR [Sunflowers Pure Sky](https://polyhaven.com/a/sunflowers_puresky) de Poly Haven, sous [licence CC0](https://polyhaven.com/license). Ces fichiers sont regroupés dans `landscape`. Les matériaux des routes et des bâtiments se trouvent dans `city`. Les liens vers leurs sources figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Le jeu fonctionne hors ligne.
 
 Les conifères du plateau et leurs branches sont générés par pines.gd. Ils sont décoratifs et ne bloquent pas le personnage. Le jeu réduit le nombre d’arbres et de touffes d’herbe si la cadence reste basse sur Android.
 
@@ -110,11 +122,15 @@ godot --headless --script tests/powers_test.gd
 godot --headless --script tests/awakening_test.gd
 godot --headless --script tests/gait_test.gd
 godot --headless --script tests/suit_test.gd
+godot --headless --script tests/city_test.gd
 ```
+
+Le test urbain utilise le point de départ normal, les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
 
 La démonstration du changement de tenue simule un appui sur le torse à l’arrêt puis en courant. La démonstration de la marche et de la course utilise aussi des événements tactiles simulés, sans toucher à la caméra. La démonstration de l’Éveil fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 
 ```sh
+godot --fixed-fps 24 --script tools/city_demo.gd
 godot --fixed-fps 30 --script tools/suit_demo.gd
 godot --fixed-fps 30 --script tools/gait_demo.gd
 godot --fixed-fps 30 --script tools/awakening_demo.gd
@@ -129,6 +145,15 @@ python tools/rig.py ../Noctis-II-Android.glb ../Noctis-articule.glb
 ```
 
 Le civil et les courbes de course sont aussi inclus. Les sources et les licences figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Pour reconstruire ces ressources, lancer `python tools/civilian.py chemin/vers/base.obj` depuis la racine du projet. Une fois les deux modèles produits, exécuter `python tools/seams.py` depuis la racine pour inscrire les coordonnées de repos dans leurs canaux UV. Les fichiers inclus sont déjà préparés. Le script `tools/charge_audio.py` produit les deux sons de la transformation avec NumPy et SciPy. Pour les mouvements, lancer le script `tools/stride.py` depuis le dossier contenant `humanoid3d.txt` et `humanoid3d_run.txt`, avec NumPy et SciPy.
+
+Le projet contient déjà les modèles, atlas et sons de Port Azur. Pour les régénérer, utiliser le civil préparé avec ses coordonnées de repos, Python 3, NumPy, Pillow, SciPy, fast-simplification 0.2.0 et les polices DejaVu de Debian. Les paramètres d’importation Godot inclus assurent la lecture en boucle et le filtrage des textures.
+
+```sh
+python3 tools/urban/blocks.py
+python3 tools/urban/kit.py
+python3 tools/urban/ambience.py
+godot --headless --editor --quit
+```
 
 Pour Android, installer les modèles d’export officiels correspondant à Godot 4.7.2, puis configurer le SDK Android et le JDK dans l’éditeur. Le préréglage Android cible les architectures ARM64, ARMv7 et x86-64. Pour reproduire la variante légère, décocher ARMv7 et x86-64 avant l’export. La version d’essai fournie utilise une signature de test. Utiliser une clé distincte pour distribuer une version de production.
 

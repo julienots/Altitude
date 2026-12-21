@@ -9,6 +9,7 @@ var heights=PackedFloat32Array()
 var relief=ImageTexture.new()
 const DIVISIONS=4
 const GRID=int(N/DIVISIONS)
+var city=preload("res://city/downtown.gd").new()
 var sun=DirectionalLight3D.new()
 var rock=ShaderMaterial.new()
 var tiles=[]
@@ -30,7 +31,7 @@ func _ready():
 	env.ambient_light_color=Color(.84,.9,1.)
 	env.ambient_light_energy=.78
 	env.fog_enabled=true
-	env.fog_density=.0025
+	env.fog_density=.0021
 	env.fog_light_color=Color(.70,.76,.826)
 	env.fog_sky_affect=0.
 	var we=WorldEnvironment.new()
@@ -38,11 +39,11 @@ func _ready():
 	add_child(we)
 
 	add_child(sun)
-	sun.look_at(Vector3(-.48,-.33,1.))
+	sun.look_at(Vector3(-.59,-1.,.75))
 	sun.light_energy=1.88
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=13.
+	sun.directional_shadow_max_distance=32.
 	sun.shadow_bias=.027
 	sun.shadow_normal_bias=.58
 	sun.light_color=Color("ffe3bc")
@@ -87,6 +88,7 @@ func _ready():
 	follow(Vector3.ZERO)
 	plant_meadow()
 	preload("res://pines.gd").new().populate(self)
+	add_child(city)
 
 func set_detail(level):
 	if detail==level:return
@@ -154,6 +156,10 @@ func h(x,z):
 	return heights[posmod(x,N)+posmod(z,N)*N]
 
 func ground(p):
+	if city.near(p):return city.floor_at(p)
+	return terrain(p)
+
+func terrain(p):
 	var x=p.x/STEP+N*.5
 	var z=p.z/STEP+N*.5
 	var a=floori(x)
@@ -182,7 +188,10 @@ func build_islands():
 			var land=y*78.+maxf(y,0.)*y*78.
 			var offset=Vector2(u,v)-MEADOW
 			var ridge=36.4+.49*sin(offset.x*.15)+.37*sin(offset.y*.22)+.39*sin((offset.y+offset.x)*.13)
-			heights.append(lerpf(ridge,land,smoothstep(42.,94.,offset.length())))
+			var old=lerpf(ridge,land,smoothstep(42.,94.,offset.length()))
+			var coast_d=maxf(absf(u-city.ORIGIN.x),absf(v-city.ORIGIN.z))
+			var roadbed=lerpf(city.ORIGIN.y-.085,-3.6,smoothstep(204.,238.,coast_d))
+			heights.append(lerpf(roadbed,old,smoothstep(245.,305.,coast_d)))
 	var map=Image.create(N,N,false,Image.FORMAT_RGBA8)
 	for z in N:
 		for x in N:

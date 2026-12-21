@@ -1,4 +1,5 @@
 extends Control
+var street=""
 var suit_tap=false
 var hero_mode=false
 var dressing=false
@@ -178,6 +179,10 @@ func _draw():
 	draw_arc(Vector2(68,53),22,-1.2,3.8,56,ICE,3,true)
 	draw_colored_polygon(PackedVector2Array([Vector2(49,62),Vector2(85,31),Vector2(73,69),Vector2(68,52)]),WHITE)
 	label(Vector2(165,60),"N O C T I S   II",19)
+	if not street.is_empty():
+		draw_rect(Rect2(41,88,194,30),Color("081624b5"))
+		draw_rect(Rect2(41,88,3,30),ICE)
+		label(Vector2(138,109),street,15,ICE)
 	for i in range(-9,10):
 		var deg=roundi(rad_to_deg(heading)/5.)+i
 		var x=c.x+(deg*5.-rad_to_deg(heading))*4.2
