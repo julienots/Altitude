@@ -59,6 +59,9 @@ func support(point:Vector3)->float:
 	if absf(y-floor_y)>.42 and game.world.city.near(point):return floor_y
 	return y
 
+func cadence(speed):
+	return lerpf(.565+.297*speed,1.028+.092*speed,run)
+
 func advance(dt,speed):
 	var speed_on_foot=speed if game.on_land else 0.
 	var old=phase
@@ -69,7 +72,7 @@ func advance(dt,speed):
 	# In a run both feet leave the ground between contacts.
 	# Keep the swing leg travelling while the front leg takes the load.
 	# Damping the stride avoids changing the contact interval in a single frame.
-	var hz=lerpf(.565+.297*speed_on_foot,1.028+.092*speed_on_foot,run)
+	var hz=cadence(speed_on_foot)
 	var stop_goal=clampf((last_speed-speed_on_foot)/maxf(23.*dt,.001),0.,1.) if game.on_land else 0.
 	stop=game.spring("plant",stop_goal,3.8,dt,1.)
 	last_speed=speed_on_foot
@@ -173,6 +176,21 @@ func plan_foot(foot,side,frame):
 		foot.anchor=point+error.limit_length(.095)
 		point=foot.anchor
 	foot.planted=supporting
+	# In a standing launch the rear boot pushes last. Roll around the
+	# ball of the foot without dragging it backwards across the floor.
+	var release=0.
+	if game.launch.extension>0.:
+		var free_leg=side!=game.launch.support_side
+		var rise=game.launch.extension
+		var weight_on_toes=rise*(1.-weight*run)
+		var target=.48 if free_leg else .62
+		roll=lerpf(roll,maxf(roll,target),weight_on_toes)
+		var pivot_angle=maxf(roll,0.) if not free_leg else target*weight_on_toes
+		var rocker=.174*(1.-cos(pivot_angle))+.125*sin(pivot_angle)
+		# Transfer the planted ankle forward as the heel rises. Keep
+		# the separate free knee moving along the recorded running arc.
+		point+=frame.z*rocker*lerpf(1.,rise,weight)
+		if free_leg:release=.069*weight_on_toes
 	var floor_y=support(point)
 	var along=(support(point+frame.z*.17)-support(point-frame.z*.07))/.24
 	var across=(support(point+frame.x*.075)-support(point-frame.x*.075))/.15
@@ -182,7 +200,7 @@ func plan_foot(foot,side,frame):
 	foot.shoe=frame*Basis(Vector3.BACK,bank*tilt)*Basis(Vector3.RIGHT,roll-slope*tilt)*Basis(Vector3.UP,side*.08)
 	# The pivot rolls from the heel to the front of the boot on push-off.
 	var pivot=(.174 if roll>0. else -.064)*sin(roll)
-	point.y=floor_y+.125*cos(roll)+pivot+lift*weight
+	point.y=floor_y+.125*cos(roll)+pivot+lift*weight+release
 	foot.target=point
 
 func fit_pelvis(frame,body,offset,contact):
@@ -215,6 +233,8 @@ func fit_pelvis(frame,body,offset,contact):
 		var excess=maxf(0.,delta.y-reach)
 		var distance_to_stance=maxf(0.,minf(foot.phase-duty,1.-foot.phase))
 		var free=smoothstep(.0,.105,distance_to_stance)*weight
+		if game.launch.extension>0. and not foot.planted:
+			free=maxf(free,smoothstep(.0,.7,game.launch.extension))
 		foot.target.y+=free*excess
 		lower=maxf(lower,(1.-free)*excess)
 	offset.y+=minf(correction,maxf(.0,max_rise))

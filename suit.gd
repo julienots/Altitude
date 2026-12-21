@@ -80,7 +80,7 @@ func ready_for_powers():
 
 func begin():
 	if changing:return
-	if armored and (not game.on_land or game.launch_clock>0. or game.powers.mode!=""):return
+	if armored and (not game.on_land or game.launch.remaining>0. or game.powers.mode!=""):return
 	age=0.
 	changing=true
 	game.hud.dressing=true

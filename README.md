@@ -1,6 +1,6 @@
 # Altitude · Noctis II
 
-Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les deux tenues partagent le même squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd, gait.gd et arm_pose.gd avec des courbes de mouvement pour la course.
+Prototype Android de déplacement au sol et de vol libre en mode paysage. Le personnage fourni a été doté de 40 articulations, dont 21 pour la cape. Le fichier hero.glb contient ce squelette. Les deux tenues partagent le même squelette. Les poses et leurs transitions sont calculées dans flight.gd, movement.gd, launch.gd, gait.gd et arm_pose.gd avec des courbes de mouvement pour la course.
 
 ## Pilotage
 
@@ -16,6 +16,14 @@ Prototype Android de déplacement au sol et de vol libre en mode paysage. Le per
 - Toucher l’icône audio pour couper le son.
 
 Sur ordinateur, appuyer sur T pour changer de tenue. Utiliser W, A, S, D, Espace, Ctrl, Maj et F ou faire glisser la souris sur les commandes.
+
+## Décollage de la version 1.13
+
+À l’arrêt, touche la flèche du haut. Noctis lève le regard, recule les bras et abaisse son bassin d’environ dix centimètres. Les hanches commencent à remonter tant que les pieds prennent encore appui. Le talon arrière se soulève et l’autre jambe part en premier. La cape réagit au déplacement d’air et un bref son accompagne la poussée. Maintiens la flèche pour continuer à monter.
+
+En courant, garde le joystick poussé et touche la flèche du haut ou BOOST. La poussée se cale sur la foulée, avec une jambe d’appel qui dépend du moment où tu appuies. Le personnage conserve sa vitesse de course avant de quitter le sol. La flèche du haut conserve une posture verticale. BOOST allonge progressivement le corps avec les deux bras devant.
+
+Le moteur calcule la dernière pose d’appui au moment où les pieds quittent le sol, même si ce moment tombe entre deux images. Il conserve les rotations des six articulations des jambes et la position du bassin pour la transition vers le vol. Le test `tests/launch_test.gd` suit les articulations du modèle à plusieurs cadences simulées. Il mesure notamment la stabilité de la pointe de la botte, la flexion des genoux et la vitesse verticale du bassin.
 
 ## Nouveautés de la version 1.12
 
@@ -134,13 +142,17 @@ godot --headless --script tests/gait_test.gd
 godot --headless --script tests/suit_test.gd
 godot --headless --script tests/city_test.gd
 godot --headless --script tests/stability_test.gd
+godot --headless --script tests/launch_test.gd
 ```
 
-Les tests de la ville et de stabilité utilisent le point de départ normal. Les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
+Les tests de la ville, de stabilité et de décollage utilisent le point de départ normal. Les autres tests conservent leurs positions de référence sur l’archipel. Le test vérifie les trottoirs, les façades, les atterrissages, les réactions et les commandes. Il observe aussi les distances de sécurité et les traversées pendant 72,5 secondes simulées. La démonstration de Port Azur rejoue des gestes tactiles, y compris le déplacement manuel de la caméra.
+
+La démonstration du décollage montre un départ vertical à vitesse normale puis à un tiers de la vitesse, et un départ en course avec BOOST. Chaque plan est filmé depuis un angle fixe.
 
 La démonstration du changement de tenue simule un appui sur le torse à l’arrêt puis en courant. La démonstration de la marche et de la course utilise aussi des événements tactiles simulés, sans toucher à la caméra. La démonstration de l’Éveil fixe une fois l’angle de la caméra avant le premier rendu, puis fait pivoter Noctis au joystick. Les deux autres scénarios pilotent aussi la caméra pour montrer les mouvements de vol et les pouvoirs sous plusieurs angles.
 
 ```sh
+godot --fixed-fps 24 --script tools/launch_demo.gd
 godot --fixed-fps 24 --script tools/city_demo.gd
 godot --fixed-fps 30 --script tools/suit_demo.gd
 godot --fixed-fps 30 --script tools/gait_demo.gd
@@ -155,7 +167,7 @@ Le squelette est déjà inclus dans le projet. Pour régénérer le modèle à p
 python tools/rig.py ../Noctis-II-Android.glb ../Noctis-articule.glb
 ```
 
-Le civil et les courbes de course sont aussi inclus. Les sources et les licences figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Pour reconstruire ces ressources, lancer `python tools/civilian.py chemin/vers/base.obj` depuis la racine du projet. Une fois les deux modèles produits, exécuter `python tools/seams.py` depuis la racine pour inscrire les coordonnées de repos dans leurs canaux UV. Les fichiers inclus sont déjà préparés. Le script `tools/charge_audio.py` produit les deux sons de la transformation avec NumPy et SciPy. Pour les mouvements, lancer le script `tools/stride.py` depuis le dossier contenant `humanoid3d.txt` et `humanoid3d_run.txt`, avec NumPy et SciPy.
+Le civil et les courbes de course sont aussi inclus. Les sources et les licences figurent dans [THIRD_PARTY.md](THIRD_PARTY.md). Pour reconstruire ces ressources, lancer `python tools/civilian.py chemin/vers/base.obj` depuis la racine du projet. Une fois les deux modèles produits, exécuter `python tools/seams.py` depuis la racine pour inscrire les coordonnées de repos dans leurs canaux UV. Les fichiers inclus sont déjà préparés. Avec NumPy et SciPy, le script `tools/charge_audio.py` produit les sons de la transformation et `tools/lift_audio.py` celui du décollage. Pour les mouvements, lancer le script `tools/stride.py` depuis le dossier contenant `humanoid3d.txt` et `humanoid3d_run.txt`, avec NumPy et SciPy.
 
 Le projet contient déjà les modèles, atlas et sons de Port Azur. Pour les régénérer, utiliser le civil préparé avec ses coordonnées de repos, Python 3, NumPy, Pillow, SciPy, fast-simplification 0.2.0 et les polices DejaVu de Debian. Les paramètres d’importation Godot inclus assurent la lecture en boucle et le filtrage des textures.
 
