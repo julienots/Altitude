@@ -20,5 +20,8 @@ static func all() -> Array:
 			if t.begins_with("|---") or t == "" or t.begins_with("|-"): continue
 			if t.begins_with("#"): l.append(["nom", t.lstrip("# ")])
 			else: l.append(["petit", t.trim_prefix("- ").trim_prefix("|").trim_suffix("|").replace("|", " · ")])
+	l.append(["poste", "Licence du moteur"])
+	for t in Engine.get_license_text().split("\n"):
+		if t.strip_edges() != "": l.append(["petit", t.strip_edges()])
 	l.append_array([["", ""], ["poste", "Et la ville de"], ["nom", "Port Azur"], ["", ""], ["", ""], ["petit", "Merci d'avoir joué."]])
 	return l
