@@ -76,7 +76,6 @@ func test_story(branches: Array) -> void:
 		ok(m.next_mission().is_empty() and n == 11, "histoire terminée, %d missions (branche %s)" % [n, b])
 		ok(m.progress.choices.get(&"braise") == b, "choix retenu : " + String(b))
 		ok(m.playing() and not m.runner.active, "après-jeu libre")
-		await ticks(60)
 
 func press(a: StringName, n := 3) -> void:
 	G.input.set_held(a, true)
@@ -133,6 +132,14 @@ func play(id: StringName) -> void:
 	ok(m.progress.done.has(id), "%s terminée en %.0f s simulées" % [id, guard / 60.0])
 	print("  %s : jouée, %.0f s simulées, %.1f s réelles" % [id, guard / 60.0, (Time.get_ticks_msec() - t0) / 1000.0])
 	await ticks(5)
+	if id == &"aiguilleur" and m.progress.done.has(id):
+		for i in 60 * 9:
+			if G.hud.menus.current == &"generique": break
+			await ticks(1)
+		ok(G.hud.menus.current == &"generique", "le générique suit la dernière mission")
+		G.hud.menus.back()
+		await ticks(30)
+		ok(m.roaming() and not get_tree().paused, "la ville reprend après le générique")
 
 func go(at: Vector3) -> void: p.teleport(Transform3D(Basis(Vector3.UP, p.heading), at))
 

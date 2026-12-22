@@ -64,7 +64,7 @@ func _process(dt: float) -> void:
 	_ghost = maxf(_health, move_toward(_ghost, _health, real * 0.35))
 	_energy = lerpf(_energy, (p.powers.energy / 100.0) if p.powers else 1.0, 1.0 - exp(-12.0 * real))
 	var needed: bool = h < 0.995 or _energy < 0.97 or hud.controls.combat
-	_vital = move_toward(_vital, 1.0 if needed else 0.5, real * 2.0)
+	_vital = move_toward(_vital, 1.0 if needed else 0.75, real * 2.0)
 	_low = move_toward(_low, 1.0 if h < 0.28 and h > 0.0 else 0.0, real * 2.0)
 	for l in [_hits, _marks]: for e in l: e.t += real
 	_hits = _hits.filter(func(e): return e.t < 1.1)
@@ -279,7 +279,8 @@ func _draw_vitals() -> void:
 	var w := 190.0 + minf(60.0, (Game.player.max_health - 100.0) * 0.6)
 	var at := Vector2(72, 33)
 	var hc := S.PAPER.lerp(S.DANGER, clampf(inverse_lerp(0.45, 0.2, _health), 0.0, 1.0))
-	_gauge(at, w, _ghost, Color(S.DANGER, 0.7), 5.0, a)
+	_gauge(at, w, 0.0, hc, 5.0, a)
+	if _ghost > _health + 0.004: draw_line(at + Vector2(w * _health, 0), at + Vector2(w * _ghost, 0), Color(S.DANGER, 0.7 * a), 5.0, true)
 	if _health > 0.004: draw_line(at, at + Vector2(w * _health, 0), Color(hc, a), 5.0, true)
 	if Game.player.suited:
 		_gauge(at + Vector2(0, 14), w * 0.72, _energy, S.SKY, 3.0, a)

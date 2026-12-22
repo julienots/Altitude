@@ -301,6 +301,9 @@ func _free_roam() -> void:
 	mark(self, &"histoire", at + Vector3.UP * 1.4, &"histoire", d.titre)
 	offer(self, &"histoire", at, 4.5, d.get("appel", "Commencer"), 0.0, func() -> void: start_mission(d.id))
 
+## Avant l'accident, Noé n'a pas d'armure à appeler.
+func awakened() -> bool: return progress.done.has(&"prologue") or (current_id == &"prologue" and runner.index >= 6)
+
 func roaming() -> bool: return playing() and not runner.active and not in_cinema
 
 # --- Dialogues ------------------------------------------------------------------------------------------------------

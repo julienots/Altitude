@@ -99,9 +99,9 @@ func _wanted() -> Array:
 		if combat:
 			l.append_array([&"heavy", &"lock"])
 			if not p.flying: l.append(&"block")
-		if not p.flying and not combat: l.append(&"suit")
+		if not p.flying and not combat and m.awakened(): l.append(&"suit")
 	else:
-		l.append(&"suit")
+		if m.awakened(): l.append(&"suit")
 		if combat: l.append_array([&"attack", &"dodge"])
 	return l
 

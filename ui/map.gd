@@ -123,6 +123,7 @@ func _draw() -> void:
 	# Bords fondus : la carte sort de l'ombre au lieu de s'arrêter net.
 	_hits.clear()
 	var used: Array[Rect2] = []
+	var names := []
 	for p in places():
 		var at := _to_screen(Game.city.world_to_map(p.world))
 		if not Rect2(-40, -40, size.x + 80, size.y + 80).has_point(at): continue
@@ -136,9 +137,11 @@ func _draw() -> void:
 			var box := Rect2(at.x - w * 0.5 - 6, at.y + 24, w + 12, 40.0 if p.has("note") else 22.0)
 			if not used.any(func(q: Rect2) -> bool: return q.intersects(box)):
 				used.append(box)
-				S.write(self, at + Vector2(0, 41), p.nom, 17, Color(S.PAPER, _a), &"gras", HORIZONTAL_ALIGNMENT_CENTER)
-				if p.has("note"): S.write(self, at + Vector2(0, 60), p.note, 15, Color(S.PAPER, 0.65 * _a), &"texte", HORIZONTAL_ALIGNMENT_CENTER)
+				names.append([at, p])
 		_hits.append(p.merged({"at": at}))
+	for e in names:
+		S.write(self, e[0] + Vector2(0, 41), e[1].nom, 17, Color(S.PAPER, _a), &"gras", HORIZONTAL_ALIGNMENT_CENTER)
+		if e[1].has("note"): S.write(self, e[0] + Vector2(0, 60), e[1].note, 15, Color(S.PAPER, 0.65 * _a), &"texte", HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.missions.waypoint.is_finite():
 		var at := _to_screen(Game.city.world_to_map(Game.missions.waypoint))
 		draw_arc(at, 11 + 2 * sin(Time.get_ticks_msec() * 0.005), 0, TAU, 40, Color(S.GOLD, _a), 2.0, true)
