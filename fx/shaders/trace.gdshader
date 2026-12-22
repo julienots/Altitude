@@ -1,0 +1,62 @@
+shader_type spatial;
+// Marques sur les surfaces : fissures en relief, brûlures, sillons fondus, givre qui pousse, gomme, impacts, verre étoilé.
+render_mode blend_mix, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled;
+#include "commun.gdshaderinc"
+uniform sampler2D traces_a : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D traces_n : filter_linear_mipmap, repeat_disable;
+uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
+uniform float clock = 0.0;
+varying vec2 st;
+varying flat vec4 info;     // case, pousse, chaleur, opacité
+varying flat vec2 bande;
+varying vec4 teinte;
+varying vec3 oeil;
+varying vec3 monde;
+void vertex() {
+	float t = clock - MODEL_MATRIX[1].x, vie = INSTANCE_CUSTOM.y;
+	if (t < 0.0 || t >= vie) { VERTEX = vec3(0.0); }
+	else {
+		vec3 x = MODEL_MATRIX[0].xyz, z = MODEL_MATRIX[2].xyz, n = normalize(cross(z, x));
+		vec3 p = MODEL_MATRIX[3].xyz + (UV.x - 0.5) * x + (UV.y - 0.5) * z + n * 0.012;
+		monde = p;
+		vec3 q = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
+		mat3 v = mat3(VIEW_MATRIX);
+		TANGENT = v * normalize(x); BINORMAL = v * -normalize(z); NORMAL = v * n;
+		oeil = vec3(dot(q, TANGENT), dot(q, BINORMAL), dot(q, NORMAL));
+		VERTEX = q * 0.9965;   // rapproché le long du rayon : même pixel, jamais de scintillement avec le sol
+		st = UV;
+		float c = INSTANCE_CUSTOM.x;
+		float h = MODEL_MATRIX[1].y;   // positif : refroidit ; négatif : chauffe jusqu'à |h| puis refroidit
+		float ch = h < -0.021 ? pow(min(t / -h, 1.0), 1.6) * exp(-max(t + h, 0.0) * 0.8) : exp(-t / max(h, 0.02)) * step(0.021, h);
+		info = vec4(c, INSTANCE_CUSTOM.z > 0.0 ? clamp(t / INSTANCE_CUSTOM.z, 0.0, 1.0) : 1.0, ch, MODEL_MATRIX[1].z * (1.0 - smoothstep(vie * 0.8, vie, t)));
+		bande = vec2(INSTANCE_CUSTOM.w, 0.0);
+		teinte = COLOR;
+	}
+}
+void fragment() {
+	vec2 org = vec2(mod(info.x, 4.0), floor(info.x / 4.0)), ech = vec2(0.25, 0.5), u = st;
+	bool long_ = bande.x > 0.0;
+	if (long_) u.x = fract(u.x * bande.x);
+	vec3 o = normalize(oeil);
+	float h = textureLod(traces_n, (clamp(u, 0.01, 0.99) + org) * ech, 1.0).b - 0.5;
+	u += o.xy * vec2(1.0, -1.0) * h * 0.11;
+	vec2 uv = (clamp(u, 0.006, 0.994) + org) * ech;
+	// les dérivées viennent des UV continues : pas de couture aux répétitions
+	vec2 dx = dFdx(st) * ech * (long_ ? vec2(bande.x, 1.0) : vec2(1.0)), dy = dFdy(st) * ech * (long_ ? vec2(bande.x, 1.0) : vec2(1.0));
+	vec4 a = textureGrad(traces_a, uv, dx, dy);
+	vec3 n = textureGrad(traces_n, uv, dx, dy).xyz;
+	float vis = 1.0, front = 0.0;
+	if (info.y < 1.0) {
+		float ordre = abs(info.x - 4.0) < 0.5 ? a.b : length(st - 0.5) * 1.9;
+		vis = 1.0 - smoothstep(info.y * 1.12 - 0.10, info.y * 1.12, ordre);
+		front = vis * (1.0 - smoothstep(0.0, 0.14, info.y * 1.12 - ordre));
+	}
+	ALBEDO = a.r * teinte.rgb;
+	ROUGHNESS = a.g;
+	SPECULAR = 0.35;
+	NORMAL_MAP = vec3(n.xy, 1.0);
+	NORMAL_MAP_DEPTH = 1.0;
+	float b = texture(bruit, monde.xz * 0.9 + monde.y * 0.7 + clock * 0.03).g;
+	EMISSION = incandescence(a.b * info.z * (0.55 + 0.9 * b) * 1.7) * step(info.x, 3.5) + front * teinte.rgb * 0.10;
+	ALPHA = clamp(a.a * info.w * vis * teinte.a, 0.0, 1.0);
+}
