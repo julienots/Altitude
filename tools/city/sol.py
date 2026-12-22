@@ -238,7 +238,25 @@ R=Mesh(); slope=1-nn[:,1]; sand=np.clip((2.6-h)/1.2,0,1)*(np.abs(dc)<60); rock=n
 R.add(np.c_[Q[:,0],h,Q[:,1]],nn,Q/4.,T,col=np.c_[rock,bois(Q),sand,np.ones(len(Q))],cus=(0,0,0,0))
 # --- écriture
 pk=Pack(TMP+"/sol")
-A=G.arrays(); secs=split_sectors(A)
+A=G.arrays()
+# bordure de granit posée dans le plan d'un dallage : le dallage suffit
+q=A["p"][A["t"]]; h_=np.ptp(q[...,1],axis=1)<.003; gr=np.asarray(A["k"])[A["t"][:,0],0]; e1,e2=(q[:,1]-q[:,0])[:,[0,2]],(q[:,2]-q[:,0])[:,[0,2]]; ar=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0])/2
+g_=np.flatnonzero(h_&(gr==LAYER["granit"])&(ar>.02)&(ar<1.)); o_=np.flatnonzero(h_&(gr!=LAYER["granit"])&(ar>.02)); PO=shapely.polygons(q[o_][...,[0,2]]); PG=shapely.polygons(q[g_][...,[0,2]]); a_,b_=shapely.STRtree(PO).query(PG,predicate="intersects"); s_=np.abs(q[g_[a_],0,1]-q[o_[b_],0,1])<.004; a_,b_=a_[s_],b_[s_]
+co=np.bincount(a_,shapely.area(shapely.intersection(PG[a_],PO[b_])),len(g_)); X_=np.flatnonzero(co>.05); ad=[]
+for i in X_:    # ne garde que la part de bordure hors du dallage, attributs interpolés
+    t=A["t"][g_[i]]; P0=A["p"][t][:,[0,2]]; W_=np.linalg.inv(np.c_[P0,np.ones(3)].T)
+    for r in polys(PG[i].difference(unary_union(PO[b_[a_==i]]))):
+        V_,T_=tri(r)[:2]; V_=np.asarray(V_,float); w_=(W_@np.c_[V_,np.ones(len(V_))].T).T; c0=np.cross(A["p"][t[1]]-A["p"][t[0]],A["p"][t[2]]-A["p"][t[0]])[1]; T_=np.asarray(T_).copy()
+        for k in range(len(T_)):
+            a,b,c=V_[T_[k]]; cy=(b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1])
+            if cy*c0<0: T_[k]=T_[k][[0,2,1]]
+        ad.append((w_,t,T_))
+A={k:np.asarray(v) for k,v in A.items()}; T0=np.delete(A["t"],g_[X_],0); nv=len(A["p"]); ex={k:[A[k]] for k in("p","n","uv","uv2","c","k")}; et=[T0]
+for w_,t,T_ in ad:
+    for k in ex: ex[k].append(np.repeat(A[k][t[:1]],len(w_),0) if k=="k" else w_@A[k][t].astype(float))
+    et.append(T_+nv); nv+=len(w_)
+A={k:np.concatenate(v) for k,v in ex.items()}; A["t"]=np.concatenate(et); print("bordures recoupées",len(X_))
+secs=split_sectors(A)
 for k,a in sorted(secs.items()):
     for g,b in zip(("sol","solp"),scinde(a,1.,LAYER["granit"])):
         if b is not None: pk.add(g,f"{k[0]}_{k[1]}",b,((k[0]+.5)*CELL,6,(k[1]+.5)*CELL))

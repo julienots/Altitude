@@ -109,6 +109,7 @@ class Maker:
         for j,kd in enumerate(kinds): s.tileq(a+t*w*j,a+t*w*(j+1),n,y,y+h,cb+j,cb+j+1,fi,fi+1,(s.b.style,kd,var))
     def floor(s,cen,t,uo,y,h,w,kind,var,cells,fi):
         if len(cen)==0: return
+        if "pub" in s.b.meta and fi<=1 and kind in("balcon","loggia"): s.b.meta["pub"][1]+=1
         m,A=bay_cached(s.b.style,kind,round(w,3),round(h,3),var); O=np.c_[cen[:,0],np.full(len(cen),y),cen[:,1]]
         s.d.put(m,O,t,uo,y,(cells,fi)); s.d.put(A,O,t,uo,alpha=True)
         if s.b.style in("haussmann","annees70","moderne","artdeco","brique") and A is not None and kind in("balcon","porte_fen"): 
@@ -124,14 +125,14 @@ class Maker:
         if k=="cour": units=[("mur",L/nb)]*nb
         elif st=="industriel": units=[("quai",L/nb) if (j+i)%2==0 else ("mur",L/nb) for j in range(nb)]
         else:
-            rest=L; ent=not s.b.meta.get("entree") and L>5.5; dw=2.6 if st in("haussmann","brique") else 2.2
+            rest=L; pu=s.b.meta.get("public"); ent=not s.b.meta.get("entree") and L>5.5 and pu in(None,i); dw=2.6 if st in("haussmann","brique") else 2.2
             if ent: rest-=dw; s.b.meta["entree"]=True
-            gar=L>13 and shops<.6 and r.random()<.5
+            gar=pu is None and L>13 and shops<.6 and r.random()<.5
             if gar: rest-=3.8
             if r.random()<shops or shops>=1:
                 m=max(1,round(rest/r.uniform(5.2,7.6))); units=[("shop" if rest>2.6 else "mur",rest/m)]*m
             else: m=max(1,round(rest/bay_w(st))); units=[("mur",rest/m)]*m
-            if ent: units.insert(r.randrange(len(units)+1) if L>9 else 0,("entree",dw))
+            if ent: units.insert(len(units)//2 if pu is not None else (r.randrange(len(units)+1) if L>9 else 0),("entree",dw))
             if gar: units.insert(len(units),("garage",3.8))
         x=0.
         for kind,uw in units:
@@ -142,6 +143,7 @@ class Maker:
             nw,nh=(6.2,4.2) if kind=="shop" else ((2.4,4.) if kind=="entree" else ((3.8,4.) if kind=="garage" else ((5.,5.6) if kind=="quai" else (3.,4.))))
             s.tileq(a+t*x,a+t*(x+uw),n,y,y+h,s.cell,s.cell+1,40,41,(kind,sk,tv),(nw,nh),{"shop":4,"quai":3}.get(kind,1),s.di if kind=="shop" else s.vi)
             if kind=="shop":
+                if "pub" in s.b.meta: s.b.meta["pub"][0]+=1
                 s.sign(c,t,n,y+min(h-.55,3.35)-.68+.05,uw,r,var)
                 if A is not None and var%5 in(1,3) and h>3.4:  # le store reste visible de loin
                     s.f.put(A,O,t,alpha=True)
@@ -161,6 +163,7 @@ class Maker:
     def sweep(s,V,prof,mat,pal,sel=("rue",),lv=3,ao=1.,y=None,alpha=False):
         c=V.c; n=len(c); ok=[V.kinds[i] in sel for i in range(n)]; y=V.top if y is None else y
         if not any(ok): return
+        if prof[0][0]<0 and "mitoyen" not in sel and "aveugle" not in sel: y-=(s.b.id%7)*.005   # corniches de deux immeubles dos à dos jamais dans le même plan
         e=np.roll(c,-1,0)-c; L=np.linalg.norm(e,axis=1); t=e/L[:,None]; nn=np.c_[-t[:,1],t[:,0]]
         off0=nn.copy(); off1=nn.copy()  # décalage unitaire au début et à la fin de chaque côté
         for i in range(n):
@@ -201,10 +204,13 @@ class Maker:
     # --- toitures
     def roof_flat(s,V,mat="gravillon",par=.95,equip=True):
         c=V.c; rue=[k!="mitoyen" for k in V.kinds]; mp="enduit" if s.b.style in("provencal","artdeco","moderne") else ("brique_brune" if s.b.style=="brique" else ("pierre" if s.b.style=="haussmann" else "beton_joint")); pp=P_NEUTRE if mp=="brique_brune" else P_MUR
-        t=.22; allk=("rue","cour","mitoyen","aveugle")
+        t=.22; allk=("rue","cour","mitoyen","aveugle"); par+=(s.b.id%7)*.006   # couronnements voisins jamais dans le même plan
         s.sweep(V,[(0,0),(par,0)],mp,pp,sel=allk); s.sweep(V,[(par,.05),(par+.06,.05),(par+.06,-t-.04)],"pierre",P_TRIM,sel=allk); s.sweep(V,[(par,0),(par,.05)],"pierre",P_TRIM,sel=allk,lv=1)
         i=inset(c,[t]*len(c))
-        if not valid(i,c,.3): i=c.copy()
+        for t in(.12,.06,.03):
+            if valid(i,c,.3): break
+            i=inset(c,[t]*len(c))
+        if not valid(i,c,.3): g=np.array(Polygon(c).centroid.coords[0]); i=g+(c-g)*.985   # jamais dans le plan du mur
         # face intérieure de l'acrotère
         n=len(c)
         for k in range(n):
@@ -352,7 +358,7 @@ class Maker:
         for o,M in((s.d,D),(s.f,F)):
             for V,T,mat,col,ao in getattr(o,"caps",[]): M.add(V,(0,1,0),V[:,[0,2]]/METRES[mat],T,col=[*col,ao],cus=(LAYER[mat],0,0,0))
         return D,F,AD,AF
-SIGN0,NSIGN,DRAP=3,40,8
+SIGN0,NSIGN,DRAP=3,40,8; PUBLICS=("banque","caserne","commissariat")
 _bc={}
 def bay_cached(*k):
     if k not in _bc: _bc[k]=bay(*k)
@@ -412,15 +418,17 @@ def build(l,i):
         elif st=="annees70": k="loggia"
         elif st=="moderne": k="balcon" if (f+(l["var"]%2))%2==0 or l["var"]==2 else "etage"
         elif st=="artdeco": k="porte_fen" if f%2 else "etage"
+        if l.get("role") in("caserne","commissariat"): k="etage"   # pas de balcon devant l'enseigne
         fl.append((he,k))
     shops={"centre":.92,"butte":.33,"residence":.28,"maritime":.85,"affaires":.6,"docks":.15}[z]
     if l.get("inner"): shops=0
     V=Vol(c,l["y"],fl if not setb else fl[:-1],l["kinds"],cover)
-    if l.get("role")=="banque": shops=0
+    if l.get("role") in PUBLICS:   # façade publique : ni commerce ni garage, l'entrée au milieu du plus long côté sur rue
+        shops=0; m.b.meta["public"]=max((i for i,q in enumerate(l["kinds"]) if q=="rue"),key=lambda i:np.hypot(*(c[(i+1)%len(c)]-c[i]))); m.b.meta["pub"]=[0,0]
     for e in range(len(c)): m.edge(V,e,shops)
     if l.get("role"): import reperes; reperes.service(m,l,V)
     # soubassement jusqu'au sol le plus bas
-    if l["y"]-l["gmin"]>.05: m.sweep(Vol(c,l["y"],[],l["kinds"]),[(l["gmin"]-l["y"],.03),(0,.03),(0,0)],"moellon" if st in("provencal",) else "granit",P_NEUTRE if st=="provencal" else P_SOCLE,("rue","cour","aveugle","mitoyen"),y=l["y"],ao=.8)
+    if l["y"]-l["gmin"]>.05: m.sweep(Vol(c,l["y"],[],l["kinds"]),[(l["gmin"]-l["y"],.03),(-.02,.03),(0,0)],"moellon" if st in("provencal",) else "granit",P_NEUTRE if st=="provencal" else P_SOCLE,("rue","cour","aveugle","mitoyen"),y=l["y"],ao=.8)
     fc=("rue","cour")
     if st=="haussmann": m.sweep(V,[(-.5,0),(-.45,.08),(-.3,.12),(-.22,.3),(-.05,.5),(.05,.52),(.05,0)],"pierre",P_TRIM); y1=V.y+hr; m.sweep(V,[(-.32,0),(-.3,.06),(-.12,.1),(-.05,.2),(0,.2),(0,0)],"pierre",P_TRIM,y=y1)
     if st=="provencal":
@@ -513,7 +521,7 @@ if __name__=="__main__":
             for k in convex_parts(q): hulls.append(dict(c=k.round(3).tolist(),y0=round(y0-1,3),y1=round(y1,3)))
         for q,y0,rg,yr in b.ridges: hulls.append(dict(c=q.round(3).tolist(),y0=round(y0-.5,3),y1=round(y0,3),r=rg.round(3).tolist(),yr=round(yr,3)))
         for p,y,sx,sy,sz,a in b.boxes: hulls.append(dict(b=[round(float(x),3) for x in(p[0],y+sy/2,p[1],sx,sy,sz,a)]))
-        info.append(dict(id=i,x=round(o[0],2),z=round(o[2],2),y=round(b.y0,2),top=round(b.top,2),r=round(float(np.hypot(*(c-o[[0,2]]).T).max()),1),s=g,style=b.style,zone=b.zone,hulls=hulls,foot=c.round(2).tolist(),nom=b.meta.get("nom",""),tri=t))
+        info.append(dict(id=i,x=round(o[0],2),z=round(o[2],2),y=round(b.y0,2),top=round(b.top,2),r=round(float(np.hypot(*(c-o[[0,2]]).T).max()),1),s=g,style=b.style,zone=b.zone,hulls=hulls,foot=c.round(2).tolist(),nom=b.meta.get("nom",""),tri=t,**({"public":b.meta["pub"]} if "pub" in b.meta else {})))
     for i,l in enumerate(B_):
         b,ms=build(l,i); b.y0=l["y"]; b.gmin=l["gmin"]; emit(i,b,ms,l["c"])
         if i%200==0: print(i,round(time.time()-T0,1),flush=True)

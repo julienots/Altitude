@@ -21,19 +21,19 @@ Environ 1 km² dense dans un monde de ±1500 m. La place Centrale est à l'origi
 | Identifiant | Nom | x | y | z |
 |---|---|---|---|---|
 | `chantier` | Chantier Volta | 468.2 | 6.1 | -90.3 |
-| `entrepot` | Entrepôt 7 | 716.0 | 6.1 | 468.0 |
-| `hopital` | Hôpital Saint-Elme | 243.4 | 6.1 | -539.9 |
-| `labo_helion` | Laboratoires Hélion | 605.0 | 6.1 | 76.0 |
-| `metro_entree` | Métro Kiosque | -204.8 | 6.1 | 50.5 |
+| `entrepot` | Entrepôt 7 | 738.0 | 6.1 | 493.0 |
+| `hopital` | Hôpital Saint-Elme | 243.4 | 6.1 | -545.9 |
+| `labo_helion` | Laboratoires Hélion | 621.0 | 6.1 | 80.0 |
+| `metro_entree` | Métro Kiosque | -206.4 | 6.1 | 50.5 |
 | `parc_kiosque` | Kiosque du parc | -318.0 | 6.1 | 149.0 |
-| `phare` | Phare de la Lône | -1172.0 | 24.1 | 548.0 |
-| `place_centrale` | Place de l'Horloge | 0.0 | 6.2 | 15.0 |
+| `phare` | Phare de la Lône | -1180.0 | 22.6 | 518.0 |
+| `place_centrale` | Place de l'Horloge | 0.0 | 6.3 | -13.0 |
 | `pont_milieu` | Pont des Embruns | -736.9 | 19.1 | 76.5 |
 | `port_grues` | Portiques du port | 528.0 | 6.1 | 436.0 |
 | `stade_toit` | Toit du stade | 597.9 | 29.7 | -311.4 |
-| `tour_helion_parvis` | Parvis Hélion | 238.0 | 6.1 | -96.0 |
+| `tour_helion_parvis` | Parvis Hélion | 244.0 | 6.1 | -104.0 |
 | `tour_helion_toit` | Toit de la tour Hélion | 241.0 | 253.1 | -150.0 |
-| `villa_quai` | Villa du quai | -902.6 | 8.1 | 161.1 |
+| `villa_quai` | Villa du quai | -932.7 | 8.0 | 196.1 |
 
 Départ du joueur : (0 ; 6,2 ; 60).
 

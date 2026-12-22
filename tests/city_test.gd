@@ -76,7 +76,7 @@ func immeubles() -> void:
 			var y: float = h.b[1] - h.b[4] * 0.5 if h.has("b") else h.y0
 			if y < bas: bas = y; coin = _poly(h)[0]
 		var r := rayon(Vector3(coin.x, bas + 0.6, coin.y), Vector3(coin.x, bas - 40.0, coin.y)); var c := Vector2(b.x, b.z); var dehors := coin + (coin - c).normalized() * 0.7
-		r = rayon(Vector3(dehors.x, bas + 3.0, dehors.y), Vector3(dehors.x, bas - 40.0, dehors.y))
+		r = rayon(Vector3(dehors.x, maxf(bas + 3.0, b.y + 1.5), dehors.y), Vector3(dehors.x, bas - 40.0, dehors.y))
 		if r and r.position.y < bas - 0.35 and not String(b.nom).begins_with("Porte-conteneurs"): flotte.append([int(b.id), b.nom, Vector2(b.x, b.z), snappedf(bas - r.position.y, 0.1)])
 		for j in range(i + 1, l.size()):
 			var e: Dictionary = l[j]
@@ -89,6 +89,10 @@ func immeubles() -> void:
 					for q in Geometry2D.intersect_polygons(_poly(h), _poly(k)): a += _aire(q)
 					if a > 1.0: croise.append([int(b.id), b.nom, int(e.id), e.nom, snappedf(a, 0.1), Vector2(b.x, b.z)])
 	ok(croise.is_empty(), "%d immeubles sans recouvrement" % l.size(), "%d %s" % [croise.size(), str(croise.slice(0, 8))] if croise else "")
+	var publics := []; var fautes := []
+	for b in l:
+		if b.has("public"): publics.append(b.nom); if b.public[0] > 0 or b.public[1] > 0: fautes.append([b.nom, b.public])
+	ok(publics.size() == 4 and fautes.is_empty(), "aucun commerce sous une façade publique", "%s %s" % [publics, fautes])
 	ok(flotte.is_empty(), "aucun immeuble flottant", "%d %s" % [flotte.size(), str(flotte.slice(0, 8))] if flotte else "")
 
 func coplanaires() -> void:
@@ -107,6 +111,7 @@ func coplanaires() -> void:
 			for i in l.size():
 				for j in range(i + 1, l.size()):
 					if l[i][3] == l[j][3]: continue      # même matière et même teinte : le recouvrement ne peut pas scintiller
+					if absf(l[i][1].dot(l[j][0][0] - l[i][0][0])) > 0.004: continue      # distance réelle, sans bras de levier depuis l'origine
 					var nn: Vector3 = l[i][1]; var ex := nn.cross(Vector3.UP if absf(nn.y) < 0.9 else Vector3.RIGHT).normalized(); var ey := nn.cross(ex); var A := PackedVector2Array(); var B := PackedVector2Array()
 					for q in l[i][0]: A.append(Vector2(q.dot(ex), q.dot(ey)))
 					for q in l[j][0]: B.append(Vector2(q.dot(ex), q.dot(ey)))

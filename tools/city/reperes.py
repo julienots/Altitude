@@ -54,7 +54,7 @@ class Rep(BA.Maker):
     def volume(s,c,y,floors,kinds=None,shops=0,roof="plat",equip=True):
         c=BA.orient(np.asarray(c,float)); V=BA.Vol(c,y,floors,kinds or ["rue"]*len(c)); s.b.vols.append(V)
         for i in range(len(c)): s.edge(V,i,shops)
-        s.sweep(V,[(-1.6,.03),(0,.03),(0,0)],"granit",P_SOCLE,("rue","cour","aveugle"),y=y,ao=.8)
+        s.sweep(V,[(-1.6,.03),(-.02,.03),(0,0)],"granit",P_SOCLE,("rue","cour","aveugle"),y=y,ao=.8)
         if roof=="plat": s.roof_flat(V,"gravillon",.95,equip)
         elif roof=="tuile": s.roof_tiles(V)
         elif roof=="tole": s.roof_tiles(V,.16,"tole",.3)
@@ -179,7 +179,7 @@ def tour_lot(l,i):
     # socle de trois niveaux sur toute la parcelle
     V=BA.Vol(c,y,[(5.2,"rdc"),(3.8,"etage"),(3.8,"etage")],l["kinds"],[BA.B_[j]["top"] if j>=0 else 0. for j in l["nb"]])
     for e in range(len(c)): r.edge(V,e,.7)
-    r.sweep(V,[(l["gmin"]-y,.03),(0,.03),(0,0)],"granit",P_SOCLE,("rue","cour","aveugle","mitoyen"),y=y,ao=.8); r.roof_flat(V,"dalles_beton",1.,False); r.b.vols.append(V)
+    r.sweep(V,[(l["gmin"]-y,.03),(-.02,.03),(0,0)],"granit",P_SOCLE,("rue","cour","aveugle","mitoyen"),y=y,ao=.8); r.roof_flat(V,"dalles_beton",1.,False); r.b.vols.append(V)
     q=p.buffer(-2.2); g=q.minimum_rotated_rectangle; k=np.array(g.exterior.coords); e0,e1=k[1]-k[0],k[2]-k[1]; a0=math.atan2(e0[1],e0[0]); A_,B_=np.hypot(*e0)/2,np.hypot(*e1)/2; cc=np.array(p.representative_point().coords[0]) if not p.contains(p.centroid) else np.array(p.centroid.coords[0])
     if A_<B_: A_,B_=B_,A_; a0+=math.pi/2
     A_=min(A_,B_*1.7,21); f=rg.randrange(4); tw=rg.uniform(-14,14) if f<2 else 0; tp=rg.uniform(.05,.26); N=32
@@ -207,7 +207,7 @@ def tour_lot(l,i):
 def hopital(out,sid):
     r=Rep("Hôpital Saint-Elme","bande","residence",G0,pal("e6e4dc","f0efea","4a5054","3d7a86","5a6266"),sid(),vi=7); he=3.7
     a=math.radians(4.5); Rm=lambda P,c:(np.array(P,float)@np.array([[math.cos(a),math.sin(a)],[-math.sin(a),math.cos(a)]]))+c; o=np.array([243.,-560.])
-    r.volume(Rm([(-62,-14),(18,-14),(18,2),(-62,2)],o),G0,[(4.8,"rdc")]+[(he,"etage")]*7); r.volume(Rm([(18.02,-22),(40,-22),(46,-16),(46,10),(40,16),(18.02,16)],o),G0,[(4.8,"rdc")]+[(he,"etage")]*4,equip=False); r.volume(Rm([(-40,2.02),(-24,2.02),(-24,22),(-28,26),(-36,26),(-40,22)],o),G0,[(4.8,"rdc")]+[(he,"etage")]*3)
+    r.b.meta["pub"]=[0,0]; r.volume(Rm([(-62,-14),(18,-14),(18,2),(-62,2)],o),G0,[(4.8,"rdc")]+[(he,"etage")]*7); r.volume(Rm([(18.02,-22),(40,-22),(46,-16),(46,10),(40,16),(18.02,16)],o),G0,[(4.8,"rdc")]+[(he,"etage")]*4,equip=False); r.volume(Rm([(-40,2.02),(-24,2.02),(-24,22),(-28,26),(-36,26),(-40,22)],o),G0,[(4.8,"rdc")]+[(he,"etage")]*3)
     y=G0+4.8+he*4; h=Rm([(31,-3)],o)[0]; helipad(r,h,y+.3,8.5); y7=G0+4.8+he*7; t=np.array([math.cos(a),math.sin(a)]); n=np.array([-t[1],t[0]])
     p=o+t*-22+n*2.12; r.enseigne(1,p,t,n,y7-3.1,24); p=o+t*2+n*8
     # marquise des urgences et croix
@@ -578,6 +578,8 @@ def service(m,l,V):
         Rep.enseigne(M,2,mid+n*.32,t,n,y+4.35,9.); p=mid-n*4+t*(L/2-3.5); M.bx(p[0],p[1],V.top,4.2,9,4.2,ang,"brique_rouge",P_NEUTRE,3); M.bx(p[0],p[1],V.top+9,4.8,.4,4.8,ang,"pierre",P_TRIM,3); M.b.boxes.append((tuple(p),V.top,4.2,9.4,4.2,ang)); titre,k_="Caserne des sapeurs-pompiers","caserne"
     elif r=="commissariat":
         p=mid+n*1.3; M.bx(p[0],p[1],y+3.5,9,.35,2.6,ang,"peinture",P_NEUTRE,3,"nsewt",1,[.10,.20,.40]); M.b.boxes.append((tuple(p),y+3.5,9,.35,2.6,ang)); Rep.enseigne(M,3,mid+n*2.65,t,n,y+3.5,7.)
+        for j,cl in enumerate(([.10,.18,.45],[.93,.93,.92],[.80,.12,.14])): p=mid+n*2.62; M.bx(p[0],p[1],y+3.44-j*.06,9,.06,.05,ang,"peinture",P_NEUTRE,3,"nsewt",1,cl)   # liseré tricolore sous l'auvent
+        p=mid+n*1.2; projecteur(p[0],y+3.2,p[1],(1.,.93,.80),.9,2.6,14.,0,1)   # plafonnier de l'entrée
         for s in(-4,4): p=mid+t*s+n*2.3; M.cyl(p[0],p[1],y,y+3.5,.1,.1,"peinture",P_FER,8,3); M.b.boxes.append((tuple(p),y,.25,3.5,.25,0))
         p=mid+t*5.6+n*.6; M.cyl(p[0],p[1],y+4.5,y+9,.05,.04,"peinture",P_TRIM,6,3)
         for j,cl in enumerate(([.10,.18,.45],[.93,.93,.92],[.80,.12,.14])): g=p+n*(.35+j*.55); M.bx(g[0],g[1],y+7.4,.55,1.2,.02,ang+math.pi/2,"peinture",P_NEUTRE,3,"nsewt",1,cl)
