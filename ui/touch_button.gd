@@ -25,7 +25,7 @@ func _init() -> void:
 	visible = false
 
 func hit(at: Vector2) -> bool:
-	return shown and _a > 0.35 and at.distance_to(global_position) < maxf(radius * scale.x * 1.18, 34.0)
+	return shown and _a > 0.35 and at.distance_to(position) < maxf(radius * scale.x * 1.18, 34.0)
 
 func animate(dt: float) -> void:
 	var to := 1.0 if shown else 0.0

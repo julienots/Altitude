@@ -156,6 +156,10 @@ func _power_state(b: Btn, a: StringName, powers: Powers) -> void:
 # --- Doigts ---------------------------------------------------------------------------------------------------------
 
 func handle(e: InputEvent) -> bool:
+	# Les encoches décalent les commandes : tout se compte depuis leur propre coin.
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		e = e.duplicate()
+		e.position -= global_position
 	if editing: return _edit(e)
 	if e is InputEventScreenTouch:
 		if e.pressed and not e.canceled: _down(e.index, e.position)
@@ -195,7 +199,7 @@ func _button_at(at: Vector2) -> Btn:
 	var d := INF
 	for a in buttons:
 		var b: Btn = buttons[a]
-		if b.hit(at) and at.distance_to(b.global_position) < d: d = at.distance_to(b.global_position); best = b
+		if b.hit(at) and at.distance_to(b.position) < d: d = at.distance_to(b.position); best = b
 	return best
 
 func _move(i: int, at: Vector2, rel: Vector2) -> void:

@@ -499,7 +499,6 @@ func _map_screen(root: Control) -> void:
 	_map = MapView.new()
 	root.add_child(_map)
 	_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_map.size = size
 	_map.open()
 	var head := HBoxContainer.new()
 	head.position = Vector2(margins.x + 24, margins.y + 20)

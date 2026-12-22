@@ -333,9 +333,7 @@ func _input(e: InputEvent) -> void:
 		if m.in_cinema or not m.playing():
 			if e is InputEventScreenTouch and e.pressed and m.talking() and not Rect2(_skip.global_position, _skip.size).grow(10).has_point(e.position): m.skip_line()
 			return
-		var local := e.duplicate()
-		local.position = e.position
-		if controls.handle(local): get_viewport().set_input_as_handled()
+		if controls.handle(e): get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
 	match what:
