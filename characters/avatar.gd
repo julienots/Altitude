@@ -7,11 +7,12 @@ signal footstep(foot: StringName, position: Vector3, speed: float)
 enum Mode {GROUND, AIR, FLY, RAGDOLL}
 
 const BIBLI: AnimationLibrary = preload("res://characters/mouvements.res")
+const Physique := preload("res://characters/physique.gd")
 const Posture := preload("res://characters/posture.gd")
 const LOOKS: Array[StringName] = [&"noctis", &"braise", &"givre", &"aiguilleur", &"voyou_1", &"voyou_2", &"voyou_3", &"voyou_4", &"civil_h_1", &"civil_h_2", &"civil_h_3", &"civil_h_4", &"civil_h_5", &"civil_h_6", &"civil_f_1", &"civil_f_2", &"civil_f_3", &"civil_f_4", &"civil_f_5", &"civil_f_6"]
 const ANCRES := {&"hand_l": &"LeftHand", &"hand_r": &"RightHand", &"head": &"Head", &"chest": &"UpperChest", &"hips": &"Hips", &"foot_l": &"LeftFoot", &"foot_r": &"RightFoot"}
 const DECALAGE_ANCRE := {&"hand_l": Vector3(0, 0.09, 0), &"hand_r": Vector3(0, 0.09, 0), &"head": Vector3(0, 0.1, 0.02), &"chest": Vector3(0, 0.12, 0.06)}
-const ALLURES: Array[StringName] = [&"marche", &"marche_vive", &"trot", &"course", &"sprint", &"sprint_heros"]
+const ALLURES: Array[StringName] = [&"marche", &"marche_vive", &"trot", &"course", &"sprint"]
 const MOBILES: Array[StringName] = [&"land_light", &"jump_start"]   # écourtées dès que le personnage court
 const TIENT: Array[StringName] = [&"knockdown", &"death"]            # la dernière pose est gardée
 static var _scenes := {}
@@ -54,6 +55,13 @@ var _cumul := 0.0; var _pas_t := 0.0
 var _regard := Vector2.ZERO; var _regard_but := Vector2.ZERO; var _regard_t := 0.0
 var _sol := [0.0, 0.0]; var _pente := [Vector3.UP, Vector3.UP]
 var _recul := false
+var _pantin: PhysicalBoneSimulator3D; var _pose_locale: Array[Quaternion] = []; var _pose_pantin := {}; var _repere_pantin := Transform3D.IDENTITY
+var _cape: SpringBoneSimulator3D; var _vent_t := 0.0
+var _tetes: Array[MeshInstance3D] = []; var _cil := 0.0; var _cil_t := 2.0; var _bouche := 0.0
+var _suivis: PackedInt32Array; var _finaux := {}   # poses définitives (après couches) des os d'ancrage, repère du squelette
+var _garde := 0.0                       # secondes de garde de combat restantes
+var _repos_l: Array[StringName] = [&"repos", &"repos_2"]
+var _repos_vu: StringName = &"repos"
 var _rng := RandomNumberGenerator.new()
 
 static func create(l: StringName) -> Avatar:
@@ -83,6 +91,12 @@ func _batir() -> void:
 		if m is MeshInstance3D:
 			if String(m.name).begins_with("Civil_"): civil_meshes.append(m)
 			elif look == &"noctis": suit_meshes.append(m)
+			if m.mesh.get_blend_shape_count() >= 2: _tetes.append(m)
+	var l := String(look)
+	if l in ["noctis", "braise", "givre", "aiguilleur"]: _repos_l = [&"repos_heros", &"repos_heros", &"repos_regarde"]
+	elif l.begins_with("civil_f") or l == "voyou_4": _repos_l = [&"repos_f", &"repos", &"repos_2"]
+	elif l.begins_with("voyou"): _repos_l = [&"repos_regarde", &"repos_2", &"repos_heros"]
+	_repos_vu = _repos_l[0]
 	_lecteur.add_animation_library(&"", BIBLI)
 	_pivot.add_child(_lecteur)
 	_lecteur.root_node = NodePath("..")
@@ -95,7 +109,10 @@ func _batir() -> void:
 	_post = Posture.new()
 	skeleton.add_child(_post)
 	_post.prepare(skeleton)
+	_cape = Physique.cape(skeleton)
 	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	for n: StringName in ANCRES.values(): _suivis.append(_os[n])
+	skeleton.skeleton_updated.connect(_releve)
 	_set_suit(suit_progress)
 	set_lod(0)
 
@@ -103,12 +120,13 @@ func _graphe() -> AnimationNodeBlendTree:
 	var g := AnimationNodeBlendTree.new()
 	var al := AnimationNodeBlendSpace1D.new()
 	al.min_space = 0.0; al.max_space = 14.0; al.sync = true
-	for n in ALLURES: al.add_blend_point(_noeud(n), BIBLI.get_animation(n).get_meta(&"vitesse"), -1, n)
+	var femme := String(look).begins_with("civil_f") or look == &"voyou_4"
+	for n in ALLURES: al.add_blend_point(_noeud(&"marche_f" if femme and n == &"marche" else n), BIBLI.get_animation(n).get_meta(&"vitesse"), -1, n)
 	g.add_node(&"allures", al)
-	g.add_node(&"cadence", AnimationNodeTimeScale.new()); g.connect_node(&"cadence", 0, &"allures")
-	_n_repos = _noeud(&"repos"); g.add_node(&"repos", _n_repos)
+	g.add_node(&"cadence", AnimationNodeTimeSeek.new()); g.connect_node(&"cadence", 0, &"allures")
+	_n_repos = _noeud(_repos_vu); g.add_node(&"repos", _n_repos)
 	g.add_node(&"sol", AnimationNodeBlend2.new()); g.connect_node(&"sol", 0, &"repos"); g.connect_node(&"sol", 1, &"cadence")
-	g.add_node(&"recul_anim", _noeud(&"recul")); g.add_node(&"recul_cadence", AnimationNodeTimeScale.new()); g.connect_node(&"recul_cadence", 0, &"recul_anim")
+	g.add_node(&"recul_anim", _noeud(&"recul")); g.add_node(&"recul_cadence", AnimationNodeTimeSeek.new()); g.connect_node(&"recul_cadence", 0, &"recul_anim")
 	g.add_node(&"sens", AnimationNodeBlend2.new()); g.connect_node(&"sens", 0, &"sol"); g.connect_node(&"sens", 1, &"recul_cadence")
 	_n_air = _noeud(&"chute"); g.add_node(&"air_anim", _n_air)
 	g.add_node(&"air", AnimationNodeBlend2.new()); g.connect_node(&"air", 0, &"sens"); g.connect_node(&"air", 1, &"air_anim")
@@ -143,6 +161,8 @@ func play(action: StringName, speed := 1.0, blend := 0.12) -> float:
 	var an := BIBLI.get_animation(action)
 	if _action != &"" and not _act_fini: action_event.emit(_action, &"end")
 	_action = action
+	var na := String(action)
+	if na.begins_with("punch") or na.begins_with("kick") or na.begins_with("hit_") or na.begins_with("block") or na.begins_with("cast") or na.begins_with("dodge") or action == &"uppercut": _garde = 3.5
 	_act_d = an.length; _act_t = 0.0; _act_v = maxf(speed, 0.05); _act_fini = false
 	_act_boucle = an.loop_mode != Animation.LOOP_NONE
 	_act_evts.clear()
@@ -152,7 +172,7 @@ func play(action: StringName, speed := 1.0, blend := 0.12) -> float:
 	_haut = _haut_seul()
 	_n_action.animation = action
 	_n_masque.filter_enabled = _haut
-	_arbre.set(&"parameters/action_saut/seek_request", 0.0)
+	_arbre.set(&"parameters/action_saut/seek_request", _phase if action == &"flee" else 0.0)
 	_arbre.set(&"parameters/action_vitesse/scale", _act_v)
 	_arbre.set(&"parameters/action/blend_amount", 1.0)
 	_post.transition(blend)
@@ -202,11 +222,78 @@ func _suit_action(dt: float) -> void:
 func anchor(n: StringName) -> Vector3: return anchor_transform(n).origin
 func anchor_transform(n: StringName) -> Transform3D:
 	var b: int = _os.get(ANCRES.get(n, &"Hips"), 0)
-	var t := skeleton.global_transform * skeleton.get_bone_global_pose(b)
+	var t := skeleton.global_transform * os_final(b)
 	return t.translated_local(DECALAGE_ANCRE.get(n, Vector3.ZERO)).orthonormalized()
 
-func ragdoll(_impulse: Vector3, _at: Vector3) -> void: pass
-func recover() -> void: pass
+## Pose définitive d'un os d'ancrage, telle qu'affichée (animation + couches + physique), dans le repère du squelette.
+func os_final(b: int) -> Transform3D:
+	return _finaux[b] if _finaux.has(b) else skeleton.get_bone_global_pose(b)
+
+# Le squelette n'expose la pose retouchée que pendant ce signal ; il rend ensuite la pose de l'animation.
+func _releve() -> void:
+	for b in _suivis: _finaux[b] = skeleton.get_bone_global_pose(b)
+	if mode == Mode.RAGDOLL: _note_pantin()
+
+## Pantin physique : le corps hérite de la vitesse courante et reçoit l'impulsion (N·s) au point touché.
+func ragdoll(impulse: Vector3, at: Vector3) -> void:
+	if mode == Mode.RAGDOLL and _pantin and _pantin.is_simulating_physics():
+		_pousse(impulse, at); return
+	if _pantin == null: _pantin = Physique.pantin(skeleton)
+	if _action != &"":
+		var a := _action; _action = &""; action_event.emit(a, &"end")
+	var v := move_velocity
+	mode = Mode.RAGDOLL; _mode_vu = Mode.RAGDOLL
+	_post.pied_actif = false
+	_post.active = false
+	_pantin.active = true
+	_pantin.physical_bones_start_simulation()
+	for b in _pantin.get_children():
+		if b is PhysicalBone3D: b.linear_velocity = v
+	_pousse(impulse, at)
+
+func _pousse(impulse: Vector3, at: Vector3) -> void:
+	var pres: PhysicalBone3D = null; var d := INF
+	for b in _pantin.get_children():
+		if b is PhysicalBone3D:
+			var e: float = b.global_position.distance_squared_to(at)
+			if e < d: d = e; pres = b
+	for b in _pantin.get_children():
+		if b is PhysicalBone3D: b.apply_central_impulse(impulse * (0.45 if b == pres else 0.055))
+
+func ragdoll_hips() -> Vector3: return skeleton.global_transform * os_final(_os[&"Hips"]).origin
+
+## Point du sol sous le bassin du pantin : y amener le contrôleur avant recover() évite toute glissade.
+func ragdoll_ground() -> Vector3:
+	var h := ragdoll_hips()
+	if is_inside_tree():
+		var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(h + Vector3.UP * 0.4, h + Vector3.DOWN * 3.0, 1))
+		if r: return r.position
+	return h - Vector3.UP * 0.12
+
+## Quitte le pantin et se relève depuis la pose exacte où il s'est arrêté.
+func recover() -> void:
+	if _pantin == null or not _pantin.active:
+		if mode == Mode.RAGDOLL: mode = Mode.GROUND
+		return
+	if _pose_locale.is_empty(): _note_pantin()
+	_incl = Quaternion.IDENTITY; _pivot.transform = Transform3D.IDENTITY
+	var h: Transform3D = skeleton.global_transform.affine_inverse() * (_repere_pantin * (_pose_pantin[&"Hips"] as Transform3D))
+	var ventre: bool = (skeleton.global_basis * h.basis.z).y < 0.0
+	_post.reprend(skeleton, _pose_locale, h)
+	_pantin.physical_bones_stop_simulation(); _pantin.active = false; _pose_locale = []
+	_post.active = lod < 2 and mode != Mode.RAGDOLL
+	if _cape: _cape.active = lod < 2
+	mode = Mode.GROUND; _mode_vu = Mode.GROUND
+	_arbre.set(&"parameters/air/blend_amount", 0.0); _arbre.set(&"parameters/vol/blend_amount", 0.0)
+	_vitesse = Vector3.ZERO
+	play(&"getup_front" if ventre else &"getup_back", 1.0, 0.5)
+
+func _note_pantin() -> void:
+	# Le simulateur rend la main après chaque image : on garde sa dernière pose pour le relevé.
+	if _pose_locale.size() != skeleton.get_bone_count(): _pose_locale.resize(skeleton.get_bone_count())
+	for i in skeleton.get_bone_count(): _pose_locale[i] = skeleton.get_bone_pose_rotation(i)
+	_repere_pantin = skeleton.global_transform
+	_pose_pantin[&"Hips"] = skeleton.get_bone_global_pose(_os[&"Hips"])
 
 func set_lod(level: int) -> void:
 	lod = clampi(level, 0, 2)
@@ -234,15 +321,26 @@ func _process(dt: float) -> void:
 	var d := minf(_cumul, 0.1); _cumul = 0.0
 	avance(d)
 
-## Avance l'animation d'un pas (aussi utilisé par les tests et les planches).
-func avance(dt: float) -> void:
+## Avance l'animation d'un pas. immediat calcule la pose définitive tout de suite (tests, planches) au lieu d'attendre la fin de l'image.
+func avance(dt: float, immediat := false) -> void:
+	_avance(dt)
+	if immediat: skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+func _avance(dt: float) -> void:
+	_visage(dt)
+	if mode == Mode.RAGDOLL:
+		_souffle_cape(dt)
+		skeleton.advance(dt)
+		return
 	_cinematique(dt)
 	_suit_action(dt)
+	if _action == &"flee": _arbre.set(&"parameters/action_saut/seek_request", _phase)
 	match mode:
 		Mode.FLY: _vole(dt)
 		Mode.AIR: _tombe(dt)
 		_: _marche(dt)
 	_vise(dt)
+	_souffle_cape(dt)
 	_arbre.advance(dt)
 	skeleton.advance(dt)
 
@@ -275,20 +373,21 @@ func _marche(dt: float) -> void:
 		_arbre.set(&"parameters/sens/blend_amount", 1.0 if recule else 0.0)
 	if recule: angle = wrapf(angle + PI, -PI, PI)
 	_post.torsion = lerp_angle(_post.torsion, clampf(angle, -1.45, 1.45), 1.0 - exp(-dt * 10.0))
-	var v0: float = 1.0
-	var w := smoothstep(0.0, v0, vf)
+	var ech := skeleton.motion_scale                             # foulée proportionnée aux jambes
+	var w := smoothstep(0.0, 1.0, vf)
 	_allure = lerpf(_allure, w, 1.0 - exp(-dt * 14.0))
 	var i := 0; var vit := _allures_v()
-	while i < vit.size() - 2 and vf > vit[i + 1]: i += 1
-	var u := clampf((vf - vit[i]) / (vit[i + 1] - vit[i]), 0.0, 1.0)
-	var fa := _foulees(); var foulee := lerpf(fa[i], fa[i + 1], u)
+	var vn := vf / ech
+	while i < vit.size() - 2 and vn > vit[i + 1]: i += 1
+	var u := clampf((vn - vit[i]) / (vit[i + 1] - vit[i]), 0.0, 1.0)
+	var fa := _foulees(); var foulee := lerpf(fa[i], fa[i + 1], u) * ech
 	var ap := _appuis(); var a0: Array = ap[i]; var a1: Array = ap[i + 1]
-	if recule: foulee = 1.2; a0 = _appui_recul(); a1 = a0; u = 0.0
+	if recule: foulee = _foulee_recul * ech; a0 = _appui_recul(); a1 = a0; u = 0.0
 	_cadence = vf / (foulee * maxf(lerpf(0.45, 1.0, _allure), 0.1)) if vf > 0.05 else _cadence * exp(-dt * 6.0)
 	var avant := _phase
 	_phase = fposmod(_phase + _cadence * dt, 1.0)
-	_arbre.set(&"parameters/allures/blend_position", clampf(vf, vit[0], vit[-1]))
-	_arbre.set(&"parameters/cadence/scale", _cadence); _arbre.set(&"parameters/recul_cadence/scale", _cadence)
+	_arbre.set(&"parameters/allures/blend_position", clampf(vn, vit[0], vit[-1]))
+	_arbre.set(&"parameters/cadence/seek_request", _phase); _arbre.set(&"parameters/recul_cadence/seek_request", _phase)   # phase imposée : appuis et pieds toujours accordés
 	_arbre.set(&"parameters/sol/blend_amount", _allure)
 	var plein := _action == &"" or _haut
 	for k in 2:
@@ -297,7 +396,7 @@ func _marche(dt: float) -> void:
 		if plein and _allure > 0.35 and v > 0.4 and _franchit(avant, _phase, fposmod(on + 0.03, 1.0)):
 			footstep.emit(&"foot_l" if k == 0 else &"foot_r", anchor(&"foot_l" if k == 0 else &"foot_r"), v)
 	_post.pied_actif = lod == 0 and plein
-	_post.fige = v < 9.0
+	_post.fige = v < 20.0
 	if _post.pied_actif: _sonde(dt)
 	# Inclinaison : on se penche dans l'accélération et vers l'intérieur du virage.
 	var al := global_basis.inverse() * _acc
@@ -312,12 +411,13 @@ func _marche(dt: float) -> void:
 func _franchit(a: float, b: float, s: float) -> bool:
 	return (s > a and s <= b) if b >= a else (s > a or s <= b)
 
-static var _cv: PackedFloat32Array; static var _cf: PackedFloat32Array; static var _ca: Array = []; static var _cr: Array = []
+static var _cv: PackedFloat32Array; static var _cf: PackedFloat32Array; static var _ca: Array = []; static var _cr: Array = []; static var _foulee_recul := 1.0
 static func _charge_allures() -> void:
 	for n in ALLURES:
 		var a := BIBLI.get_animation(n)
 		_cv.append(a.get_meta(&"vitesse")); _cf.append(a.get_meta(&"foulee")); var p: Dictionary = a.get_meta(&"appuis")
 		_ca.append([p.Left[0], p.Left[1], p.Right[0], p.Right[1]])
+	_foulee_recul = absf(BIBLI.get_animation(&"recul").get_meta(&"foulee"))
 	var r: Dictionary = BIBLI.get_animation(&"recul").get_meta(&"appuis"); _cr = [r.Left[0], r.Left[1], r.Right[0], r.Right[1]]
 static func _allures_v() -> PackedFloat32Array:
 	if _cv.is_empty(): _charge_allures()
@@ -327,12 +427,39 @@ static func _appuis() -> Array: return _ca
 static func _appui_recul() -> Array: return _cr
 
 func _varie_repos(dt: float) -> void:
+	_garde = maxf(_garde - dt, 0.0)
 	_pas_t += dt
-	if _pas_t > 9.0 and _action == &"":
-		_pas_t = _rng.randf_range(-4.0, 3.0)
-		var choix: Array[StringName] = [&"repos", &"repos_2", &"repos_heros"]
-		_n_repos.animation = choix[_rng.randi() % choix.size()]
-		_post.transition(0.55)
+	var but := _repos_vu
+	if _garde > 0.0: but = &"repos_combat"
+	elif _repos_vu == &"repos_combat": but = _repos_l[0]; _pas_t = 0.0
+	elif _pas_t > 9.0 and _action == &"":
+		_pas_t = _rng.randf_range(-4.0, 3.0); but = _repos_l[_rng.randi() % _repos_l.size()]
+	if but != _repos_vu:
+		_repos_vu = but; _n_repos.animation = but; _post.transition(0.5)
+
+## Paupières et bouche : seulement de près.
+func _visage(dt: float) -> void:
+	if lod > 0 or _tetes.is_empty(): return
+	_cil_t -= dt
+	if _cil_t < 0.0: _cil_t = _rng.randf_range(1.8, 5.5) if _rng.randf() > 0.15 else 0.22
+	var f := 1.0 - clampf(absf(_cil_t - 0.08) / 0.075, 0.0, 1.0)
+	if _action == &"death" or mode == Mode.RAGDOLL: f = 1.0
+	var parle := 0.0
+	if _action in [&"talk_1", &"talk_2", &"phone_loop"]: parle = clampf(sin(_act_t * 13.0) * 0.5 + sin(_act_t * 7.3) * 0.45 + 0.15, 0.0, 1.0) * 0.5
+	elif String(_action).begins_with("hit") or _action in [&"cheer", &"taunt", &"awaken", &"knockdown"]: parle = 0.55
+	_bouche = lerpf(_bouche, parle, 1.0 - exp(-dt * 22.0))
+	for t in _tetes:
+		if t.visible: t.set_blend_shape_value(0, f); t.set_blend_shape_value(1, _bouche)
+
+## Vent apparent sur la cape : brise irrégulière et traînée de la course ou du vol.
+func _souffle_cape(dt: float) -> void:
+	if _cape == null or not _cape.active: return
+	_vent_t += dt
+	var v := move_velocity if mode != Mode.RAGDOLL else Vector3.ZERO
+	var s := v.length()
+	var raf := 0.35 + 0.25 * sin(_vent_t * 1.7) + 0.18 * sin(_vent_t * 4.3 + 1.0) + minf(s * 0.02, 1.0) * sin(_vent_t * 19.0) * 0.5
+	var brise := Vector3(0.55, 0.05, 0.3) * raf
+	_cape.external_force = brise - v.limit_length(40.0) * 0.045
 
 func _sonde(dt: float) -> void:
 	if not is_inside_tree(): return

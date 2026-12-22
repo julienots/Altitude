@@ -124,27 +124,40 @@ def sol(ref, m, tol=.0, sigma=2.5):
 
 def verrouille(ref, m, contact, fondu=.10, v0=np.zeros(3), poser=True):
     """Fige la balle du pied pendant chaque appui (talon compris grâce à la rotation du pied conservée), pose la semelle à y=0, fondu à l'entrée et à la sortie."""
-    m = m.copie(); G, P = ref.fk(m); n = m.n; t = np.arange(n)/m.fps; k = max(1, int(round(fondu*m.fps)))
+    m = m.copie(); G, P = ref.fk(m); n = m.n; t = np.arange(n)/m.fps; k = max(1, int(round(fondu*m.fps))); cibles = {}
     for c in ('Left', 'Right'):
         f = IDX[c+'Foot']; ta, ba, bo = ref.semelle(G, P, c); cible = P[:, f].copy(); corr = np.zeros((n, 3)); poids = np.zeros(n)
         for a, b in segments(contact[c]):
             if b-a < 2: continue
             plat = np.arange(a, b); rel = ba[plat]-np.outer(t[plat], v0)
-            # position du verrou : médiane de la balle quand elle est basse
-            bas = ba[plat, 1] <= np.percentile(ba[plat, 1], 60)+.004; lock = np.median(rel[bas], 0)
+            # le point porteur est le plus bas : talon à l'attaque, balle ensuite ; les verrous se suivent sans saut
+            talon = ta[plat, 1] < ba[plat, 1]-.012; bal = np.argmax(~talon) if (~talon).any() else len(plat); D = np.zeros((len(plat), 3)); ref_ = ba if bal < len(plat)*.6 else ta
+            pt = np.where(np.arange(len(plat))[:, None] < bal, ta[plat], ba[plat]); lb = np.median((ba[plat]-np.outer(t[plat], v0))[bal:min(bal+max(3, len(plat)//2), len(plat))], 0) if bal < len(plat) else None
+            if lb is not None:
+                D[bal:] = lb-(ba[plat]-np.outer(t[plat], v0))[bal:]
+                if bal > 0: lt = (ta[plat[bal]]+D[bal]-t[plat[bal]]*v0); D[:bal] = lt-(ta[plat]-np.outer(t[plat], v0))[:bal]
+            else: D = np.median(ta[plat]-np.outer(t[plat], v0), 0)-(ta[plat]-np.outer(t[plat], v0))
             for i in range(a-k, b+k):
                 if i < 0 or i >= n: continue
-                w = 1. if a <= i < b else (1-(a-i)/(k+1) if i < a else 1-(i-b+1)/(k+1)); w = w*w*(3-2*w)
-                ii = min(max(i, a), b-1); L = lock+v0*t[ii]
-                # pendant l'attaque du talon la balle est haute : on verrouille en plan, et on relève seulement si sous le sol
-                y = min(ta[ii, 1], ba[ii, 1]) if poser else 0.
-                d = np.array([L[0]-ba[ii, 0], -y, L[2]-ba[ii, 2]])
+                w = 1. if a <= i < b else (1-(a-i)/(k+1) if i < a else 1-(i-b+1)/(k+1)); w = w*w*(3-2*w); e = D[min(max(i, a), b-1)-a]
+                ii = min(max(i, a), b-1); y = min(ta[ii, 1], ba[ii, 1]) if poser else 0.
+                d = np.array([e[0], -y, e[2]])
                 # avant l'aplat, c'est le talon qui porte
                 if w > poids[i]: poids[i] = w; corr[i] = d*w
         # jamais sous le sol en dehors des appuis
         if poser:
             y = np.minimum(np.minimum(ta[:, 1], ba[:, 1]), bo[:, 1])+corr[:, 1]; corr[:, 1] += np.maximum(-y, 0)
-        cible += corr; ik_jambe(G, P, c, cible, ref)
+        cible += corr; cibles[c] = cible
+    # bassin : descend juste assez pour que les jambes porteuses atteignent leur appui
+    lmax = ref.jambe*.992; bs = np.zeros(n)
+    for c in ('Left', 'Right'):
+        h = P[:, IDX[c+'UpperLeg']]; d = cibles[c]-h; plan = np.hypot(d[:, 0], d[:, 2]); need = -d[:, 1]-np.sqrt(np.maximum(lmax**2-plan**2, .01)); q = np.zeros(n, bool)
+        for a, b in segments(contact[c]): q[max(a-1, 0):b+1] = True
+        bs = np.maximum(bs, np.where(q, np.maximum(need, 0), 0))
+    if bs.max() > .001:
+        from scipy.ndimage import maximum_filter1d
+        l = max(3, int(m.fps*.05)); bs = np.minimum(gaussian_filter1d(maximum_filter1d(bs, 2*l+1), l*.8), .12); m.hip[:, 1] -= bs; P[:, :, 1] -= bs[:, None]
+    for c in ('Left', 'Right'): ik_jambe(G, P, c, cibles[c], ref)
     m.lq = S.local(G); return m
 
 def inverse(m):
@@ -179,6 +192,25 @@ def cherche_cycle(ref, m, tmin, tmax, bord=.05):
             e = np.abs(X[a]-X[b]).mean()
             if best is None or e < best[0]: best = (e, a, b)
     return best
+def portes(ref, m, c, haut=.035):
+    """appuis d'un cycle sur tapis : semelle au ras de son point le plus bas"""
+    G, P = ref.fk(m); L = ref.semelle(G, P, c); b = np.min([x[:, 1] for x in L], 0); v = abs(m.hip[-1, 2]-m.hip[0, 2])/((m.n-1)/m.fps); r = np.zeros(m.n, bool)
+    for x in L[:2]: r |= (x[:, 1] < b.min()+(.03 if v > 4 else .045)) & (np.abs(np.gradient(gaussian_filter1d(x[:, 2], 1.))*m.fps) < max(.55*v, .6))
+    for a, z in segments(~r):
+        if a > 0 and z < len(r) and z-a <= max(2, m.fps*.06): r[a:z] = True
+    for a, z in segments(r):
+        if z-a <= 2: r[a:z] = False
+    return r
+def aplat(ref, m, ct, frac=(.35, .55)):
+    """pieds à plat au milieu de l'appui : retire l'inclinaison constante héritée des marqueurs de la source"""
+    m = m.copie(); G, P = ref.fk(m)
+    for c in ('Left', 'Right'):
+        ta, ba, bo = ref.semelle(G, P, c); L = np.linalg.norm(ba-ta, axis=1).mean(); sg = [(a, b) for a, b in segments(ct[c]) if b-a >= 3]
+        if not sg: continue
+        ii = np.concatenate([np.arange(int(a+(b-a)*frac[0]), max(int(a+(b-a)*frac[1]), int(a+(b-a)*frac[0])+1)) for a, b in sg]); an = np.arcsin(np.clip(np.median(ba[ii, 1]-ta[ii, 1])/L, -.7, .7)); f = IDX[c+'Foot']
+        # rotation autour de l'axe transversal du pied, exprimée dans son repère
+        x = qrot(qinv(ref.F[f]), np.array([1., 0, 0])); q = np.concatenate([x*np.sin(an/2), [np.cos(an/2)]]); m.lq[:, f] = qmul(m.lq[:, f], np.broadcast_to(q, (m.n, 4)))
+    return m
 def cycle(ref, m, vitesse=None, tapis=None, nb=32, allonge=1., duree=None):
     """m : exactement une foulée complète (première et dernière image équivalentes), dans le monde ou sur tapis.
     Renvoie un Mouv sur place de nb+1 images couvrant 1 phase, frappe gauche à 0 et droite à 0,5, et ses métadonnées."""
@@ -187,19 +219,20 @@ def cycle(ref, m, vitesse=None, tapis=None, nb=32, allonge=1., duree=None):
     else: v = tapis
     m = ferme(m); m.hip[:, 0] -= m.hip[:, 0].mean(); m.hip[:, 2] -= m.hip[:, 2].mean()
     if duree: m.fps = m.fps*T/duree; v = v*T/duree; T = duree
-    if vitesse: v = vitesse
     def tuile(m, k=3):
-        r = Mouv(np.concatenate([m.lq[:-1]]*k+[m.lq[-1:]]), np.concatenate([m.hip[:-1]]*k+[m.hip[-1:]]), m.fps); t = np.arange(r.n)/r.fps; r.hip = r.hip+np.outer(t, [0, 0, v]); 
+        r = Mouv(np.concatenate([m.lq[:-1]]*k+[m.lq[-1:]]), np.concatenate([m.hip[:-1]]*k+[m.hip[-1:]]), m.fps); t = np.arange(r.n)/r.fps; r.hip = r.hip+np.outer(t, [0, 0, v])
         for i in range(r.lq.shape[1]): r.lq[:, i] = qcont(r.lq[:, i][:, None])[:, 0]
         return r
-    N = m.n-1; w = tuile(m); G, P = ref.fk(w); haut = min(x[:, 1].min() for c in ('Left', 'Right') for x in ref.semelle(G, P, c)); w.hip[:, 1] -= haut
-    ct = {}
-    for c in ('Left', 'Right'): s, r = frappes(ref, w, c); ct[c] = r
-    w = verrouille(ref, w, ct, fondu=min(.09, T*.12))
-    fr = {c: [a for a, b in segments(ct[c]) if a >= N*.5] for c in ct}; a0 = fr['Left'][0]; b0 = [x for x in fr['Right'] if x > a0][0]; t0, tr = a0/w.fps, (b0-a0)/w.fps
-    # recale en phase : frappe droite exactement à 0,5
-    ph = np.linspace(0, 1, nb+1); ts = np.interp(ph, [0, .5, 1], [0, tr, T]); r = echant(w, t0+ts); r.hip = r.hip-np.outer(ts, [0, 0, v]); r.hip[:, 2] -= r.hip[:, 2].mean(); r = ferme(r); r.fps = nb
-    fen = {}
+    def pose(w): G, P = ref.fk(w); w.hip[:, 1] -= min(x[:, 1].min() for c in ('Left', 'Right') for x in ref.semelle(G, P, c)); return w
+    N = m.n-1; w = pose(tuile(m)); ct = {c: (portes(ref, w, c) if tapis is not None else frappes(ref, w, c)[1]) for c in ('Left', 'Right')}; m = m if tapis is not None else aplat(ref, m, {c: ct[c][:m.n] if any(b-a >= 3 for a, b in segments(ct[c][:m.n])) else ct[c][N:N+m.n] for c in ct}); w = pose(tuile(m)); ct = {c: (portes(ref, w, c) if tapis is not None else frappes(ref, w, c)[1]) for c in ('Left', 'Right')}
+    a0 = [a for a, b in segments(ct['Left']) if a >= N*.5][0]; b0 = [a for a, b in segments(ct['Right']) if a > a0][0]; t0, tr = a0/w.fps, (b0-a0)/w.fps
+    # recale en phase (frappe droite à 0,5), puis verrouille dans le temps uniforme du jeu : la vitesse d'appui reste exactement celle de la foulée
+    ph = np.linspace(0, 1, nb+1); ts = np.interp(ph, [0, .5, 1], [0, tr, T]); r = echant(w, t0+ts); r.hip = r.hip-np.outer(ts, [0, 0, v]); r.hip[:, 2] -= r.hip[:, 2].mean(); r = ferme(r); fen = {}
+    for c in ct: sg = [(a, b) for a, b in segments(ct[c]) if a >= (a0 if c == 'Left' else b0)][0]; fen[c] = [float(np.interp((sg[0]-a0)/w.fps, [0, tr, T], [0, .5, 1])), float(np.interp(((sg[1]-a0)/w.fps), [0, tr, T, T+tr], [0, .5, 1, 1.5]))]
+    r.fps = nb/T; w = tuile(r); K = {}
     for c in ct:
-        sg = [(a, b) for a, b in segments(ct[c]) if a >= (a0 if c == 'Left' else b0)][0]; fen[c] = [float(np.interp((sg[0]-a0)/w.fps % T, [0, tr, T], [0, .5, 1])), float(np.interp(((sg[1]-a0)/w.fps), [0, tr, T, T+tr], [0, .5, 1, 1.5]))]
-    return r, dict(vitesse=float(v), duree=float(T), foulee=float(v*T), appuis=fen)
+        k = np.zeros(w.n, bool)
+        for j in range(-1, 4): k[max(0, int(round((fen[c][0]+j)*nb))):max(0, int(round((fen[c][1]+j)*nb)))] = True
+        K[c] = k
+    w = verrouille(ref, w, K, fondu=min(.09, T*.12)); r = Mouv(w.lq[nb:2*nb+1], w.hip[nb:2*nb+1]-np.outer(np.arange(nb, 2*nb+1)/r.fps, [0, 0, v]), nb); r.hip[:, 2] -= r.hip[:, 2].mean()
+    return ferme(r), dict(vitesse=float(v), duree=float(T), foulee=float(v*T), appuis=fen)

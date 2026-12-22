@@ -27,16 +27,16 @@ func prend() -> Image:
 func nouveau(l: String) -> Avatar:
 	var suit := 1.0; var nom := l
 	if l == "noe": nom = "noctis"; suit = 0.0
-	var av := Avatar.create(StringName(nom)); av.suit_progress = suit; av.set_process(false); monde.add_child(av); return av
+	var av := Avatar.create(StringName(nom)); av.suit_progress = suit; monde.add_child(av); av.set_process(false); return av
 func portraits(looks: PackedStringArray) -> Image:
 	var out := Image.create(1000, 700 * looks.size(), false, Image.FORMAT_RGBA8); var y := 0
 	for l in looks:
 		var av := nouveau(l); av.rotation.y = PI
-		for i in 40: av.avance(1.0 / 30.0)
-		var tete := av.anchor(&"head"); var face := av.anchor_transform(&"head").basis.z
-		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		for i in 40: av.avance(1.0 / 30.0, true)
+		var tete := av.anchor(&"head"); var face := av.anchor_transform(&"head").basis.z; face.y = 0; face = face.normalized()
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE; var ech := (tete.y + 0.15) / 1.82
 		for v: Array in [[Vector3(0.25, 1.05, 3.6), Vector3(0, 0.95, 0), 32.0, 300, 0], [Vector3(-0.9, 1.15, -3.5), Vector3(0, 0.95, 0), 32.0, 300, 300], [tete + face * 0.75 + face.cross(Vector3.UP) * 0.25 + Vector3(0, 0.02, 0), tete + Vector3(0, -0.02, 0), 25.0, 400, 600]]:
-			vue.size = Vector2i(v[3], 700); cam.fov = v[2]; cam.look_at_from_position(v[0], v[1])
+			vue.size = Vector2i(v[3], 700); cam.fov = v[2]; cam.look_at_from_position(v[0] * (ech if v[2] > 30.0 else 1.0), v[1] * (ech if v[2] > 30.0 else 1.0))
 			var im := await prend(); im.convert(Image.FORMAT_RGBA8); out.blit_rect(im, Rect2i(0, 0, v[3], 700), Vector2i(v[4], y))
 		av.free(); y += 700
 	return out
@@ -57,11 +57,11 @@ func bandes(l: String, n: int, w: int, acts: PackedStringArray) -> Image:
 				"diag": av.move_velocity = (droite - avant).normalized() * float(p[1])
 				"air": av.mode = Avatar.Mode.AIR; av.move_velocity = Vector3(0, float(p[1]), 0)
 				"vol": av.mode = Avatar.Mode.FLY; av.move_velocity = avant * float(p[1]); av.boost = float(p[2]); av.bank = float(p[3]) if p.size() > 3 else 0.0; duree = 2.0
-			for k in 60: av.avance(1.0 / 60.0)
+			for k in 60: av.avance(1.0 / 60.0, true)
 			if av.has_action(p[0]): duree = av.play(p[0]) + (0.25 if av._act_boucle == false else 0.0)
 			if p.size() > 1 and p[0].begins_with("cast"): av.aim_weight = 1.0; av.aim_target = av.global_position + avant * 6 + Vector3(0, float(p[1]), 0)
 			var t := duree * i / float(n - 1)
-			while t > 0.0: av.avance(minf(t, 1.0 / 60.0)); t -= 1.0 / 60.0
+			while t > 0.0: av.avance(minf(t, 1.0 / 60.0), true); t -= 1.0 / 60.0
 		var im := await prend(); im.convert(Image.FORMAT_RGBA8); out.blit_rect(im, Rect2i(0, 0, n * w, h), Vector2i(0, y)); y += h
 		for av in avs: av.free()
 	return out

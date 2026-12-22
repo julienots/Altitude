@@ -6,7 +6,7 @@ const TAU_MIN := 0.03
 var os_mix: PackedInt32Array            # os inertialisés
 var hanches := -1; var colonne: PackedInt32Array; var cou := -1; var tete := -1
 var jambes: Array[PackedInt32Array] = [] # [cuisse, tibia, pied, orteils] gauche puis droite
-var l1 := 0.45; var l2 := 0.45; var balle := Vector3(0, 0.13, 0); var cheville := 0.08
+var l1 := 0.45; var l2 := 0.45; var balle := Vector3(0, 0.13, 0); var talon := Vector3.ZERO; var plante := Vector3.ZERO; var cheville := 0.08
 
 # --- entrées écrites par Avatar
 var torsion := 0.0                      # lacet des hanches par rapport au regard (rad)
@@ -26,8 +26,8 @@ var _dec: PackedVector3Array; var _vit: PackedVector3Array
 var _p0 := Vector3.ZERO; var _p1 := Vector3.ZERO; var _dp := Vector3.ZERO; var _vp := Vector3.ZERO
 var _dt0 := 0.0166; var _vu := false
 var saut_repere := Transform3D.IDENTITY # correction de repère au réveil d'un ragdoll
-var _verrou := [Vector3.ZERO, Vector3.ZERO]; var _tenu := [false, false]; var _ecart := [Vector3.ZERO, Vector3.ZERO]
-var _bassin := 0.0
+var _verrou := [Vector3.ZERO, Vector3.ZERO]; var _tenu := [false, false]; var _talon := [false, false]; var _ecart := [Vector3.ZERO, Vector3.ZERO]
+var _bassin := 0.0; var _creux := 0.0
 var glisse_max := 0.0
 
 func prepare(sk: Skeleton3D) -> void:
@@ -39,6 +39,9 @@ func prepare(sk: Skeleton3D) -> void:
 		if not sk.get_bone_name(i).begins_with("Cape"): os_mix.append(i)
 	l1 = sk.get_bone_rest(jambes[0][1]).origin.length(); l2 = sk.get_bone_rest(jambes[0][2]).origin.length()
 	balle = sk.get_bone_rest(jambes[0][3]).origin
+	# Points porteurs dans le repère du pied : talon et plante, au ras du sol.
+	var rp := sk.get_bone_global_rest(jambes[0][2]); var ro := sk.get_bone_global_rest(jambes[0][3]).origin; var av := Vector3(ro.x - rp.origin.x, 0, ro.z - rp.origin.z).normalized()
+	talon = rp.affine_inverse() * (Vector3(rp.origin.x, 0, rp.origin.z) - av * 0.055); plante = rp.affine_inverse() * Vector3(ro.x, 0, ro.z)
 	cheville = float(sk.get_meta(&"cheville", 0.08))
 	_q0.resize(os_mix.size()); _q1.resize(os_mix.size()); _dec.resize(os_mix.size()); _vit.resize(os_mix.size())
 
@@ -47,6 +50,11 @@ func transition(duree: float) -> void:
 	if not _vu: return
 	_declenche = true
 	_demi = maxf(duree * 0.42, TAU_MIN)
+
+## Repart de la pose du pantin : rotations locales et bassin exprimé dans le repère actuel du squelette.
+func reprend(sk: Skeleton3D, locales: Array[Quaternion], bassin: Transform3D) -> void:
+	for j in os_mix.size(): _q0[j] = locales[os_mix[j]]; _q1[j] = _q0[j]
+	_p0 = bassin.origin; _p1 = _p0; _vu = true
 
 func oublie() -> void:
 	_vu = false; _reste = 0.0; _declenche = false; _tenu = [false, false]; _ecart = [Vector3.ZERO, Vector3.ZERO]
@@ -124,7 +132,10 @@ func _pieds(sk: Skeleton3D, dt: float) -> void:
 	var cible: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var bas := 0.0
 	for k in 2:
-		var b := g[k] * balle
+		var bt := g[k] * talon; var bp := g[k] * plante
+		var sur_talon := bt.y < bp.y - 0.012
+		var b := bt if sur_talon else bp
+		if sur_talon != _talon[k]: _talon[k] = sur_talon; _tenu[k] = false   # le pied déroule : nouveau pivot, sans saut
 		var p := g[k].origin
 		if fige and appui[k]:
 			if not _tenu[k]:
@@ -142,10 +153,16 @@ func _pieds(sk: Skeleton3D, dt: float) -> void:
 		cible[k] = p
 		bas = minf(bas, sols[k])
 	_bassin = lerpf(_bassin, bas, 1.0 - exp(-dt * 12.0))
-	var haut := sk.get_bone_global_pose(hanches).origin
-	# Baisse encore le bassin si une jambe serait trop tendue.
+	# Le bassin descend juste assez pour qu'une jambe porteuse atteigne son appui.
+	var portee := (l1 + l2) * 0.994; var creux := 0.0
+	for k in 2:
+		if not _tenu[k]: continue
+		var h := sk.get_bone_global_pose(jambes[k][0]).origin; h.y += _bassin
+		var plan := Vector2(cible[k].x - h.x, cible[k].z - h.z).length()
+		creux = maxf(creux, h.y - cible[k].y - sqrt(maxf(portee * portee - plan * plan, 0.01)))
+	_creux = maxf(minf(creux, 0.12), _creux * exp(-dt * 14.0))
 	var racine := sk.get_bone_pose_position(hanches)
-	sk.set_bone_pose_position(hanches, racine + Vector3(0, _bassin, 0))
+	sk.set_bone_pose_position(hanches, racine + Vector3(0, _bassin - _creux, 0))
 	for k in 2:
 		_jambe(sk, jambes[k], cible[k], g[k].basis, pente_g if k == 0 else pente_d, clampf(1.0 - (g[k].origin.y - cheville) * 6.0, 0.0, 1.0))
 

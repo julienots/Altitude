@@ -1,19 +1,24 @@
 shader_type spatial;
 // Corps habillé : peau (sous-diffusion approchée), yeux, tissu, cuir, métal dans un seul matériau, donc un seul appel de dessin.
-// COLOR.r = peau, COLOR.g = œil, COLOR.b = métal chaud/givre selon le personnage, COLOR.a = occultation.
+// COLOR.r = peau, COLOR.g = œil, COLOR.b = cuir chevelu sous les cheveux, COLOR.a = occultation.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-uniform sampler2D albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D normale : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D orm : hint_default_white, filter_linear_mipmap, repeat_disable;
+uniform sampler2D texture_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D texture_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D texture_orm : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform float relief = 1.0;
+uniform vec3 lueur : source_color = vec3(0.0);   // antagonistes : le rouge de l'ORM porte 1 - lueur
+uniform float lueur_force = 0.0;
 varying float peau;
 void vertex() { peau = COLOR.r; }
 void fragment() {
-	vec3 o = texture(orm, UV).rgb;
-	ALBEDO = texture(albedo, UV).rgb;
-	NORMAL_MAP = texture(normale, UV).rgb;
+	vec3 o = texture(texture_orm, UV).rgb;
+	ALBEDO = texture(texture_albedo, UV).rgb * mix(1.0, 0.22, COLOR.b);
+	NORMAL_MAP = texture(texture_normal, UV).rgb;
 	NORMAL_MAP_DEPTH = relief;
-	AO = o.r * COLOR.a;
+	float feu = (1.0 - o.r) * step(0.001, lueur_force);
+	float pouls = 0.78 + 0.16 * sin(TIME * 2.3 + UV.x * 23.0) + 0.06 * sin(TIME * 9.1 + UV.y * 41.0);
+	EMISSION = lueur * feu * feu * lueur_force * pouls;
+	AO = mix(o.r, 1.0, step(0.001, lueur_force)) * COLOR.a;
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = mix(o.g, 0.06, COLOR.g);
 	METALLIC = o.b;

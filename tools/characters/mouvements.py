@@ -3,7 +3,7 @@ usage : python mouvements.py dossier_sortie [--planche image.png noms…]"""
 import json, os, sys
 import numpy as np
 from reciblage import *
-import humain as H
+import humain as H, squelette as S
 from maillage import Ecrivain
 P = os.environ.get('ALT_SOURCES', '/tmp/claude-0/s/270480241889/scratchpad/persos')
 M2M = P+'/m2mapp/static/assets/human/animations/'; CMUD = P+'/cmu-mocap/data/'
@@ -76,6 +76,8 @@ def surplace(m, garde=0.):
     m = m.copie(); d = m.hip-m.hip[0]; m.hip[:, 0] -= d[:, 0]*(1-garde); m.hip[:, 2] -= d[:, 2]*(1-garde); return m
 def au_sol(m, appui=True, libre=False):
     """recale la hauteur, verrouille les pieds en appui"""
+    ct = appuis(ref, m, vmax=.35, hmax=.09)
+    if appui: m = aplat(ref, m, ct, (.2, .8))
     b = sol(ref, m); m = m.copie(); m.hip[:, 1] -= np.percentile(b, 10)
     if appui: m = verrouille(ref, m, appuis(ref, m, vmax=.35, hmax=.05), fondu=.1)
     return m
@@ -90,8 +92,17 @@ def centre(m, f=None):
     """face à +Z et pieds de part et d'autre de l'origine (moyenne du clip, ou image f)"""
     c = np.median([cap(m, i) for i in range(0, m.n, 5)]) if f is None else cap(m, f); m = tourne(m, -c, np.zeros(3)); _, Q = ref.fk(m); q = Q[:, [IDX['LeftFoot'], IDX['RightFoot']]].mean(1); q = q.mean(0) if f is None else q[f]; m.hip = m.hip-q*[1, 0, 1]+[0, 0, .02]; return m
 CLIPS = {}
+def charnieres(m, coude=-4., genou=-2.):
+    """aucun coude ni genou au-delà de la ligne droite"""
+    m = m.copie()
+    for i, n in enumerate(NOMS):
+        g = n.endswith('LowerLeg')
+        if not g and not n.endswith('LowerArm'): continue
+        L = S.LR[i]; pl = qrot(qinv(S.GR[i]), np.array([0, 0, -1. if g else 1.])); d = qmul(np.broadcast_to(qinv(L), (m.n, 4)), m.lq[:, i]); v = qrot(d, np.broadcast_to([0, 1., 0], (m.n, 3))); s = v@pl; lim = np.sin(np.radians(genou if g else coude)); b = np.where(s < lim)[0]
+        for k in b: c = v[k]-pl*s[k]; c = c/max(np.linalg.norm(c), 1e-6)*np.sqrt(1-lim*lim)+pl*lim; m.lq[k, i] = qmul(L, qmul(S.qbetween(v[k], c), d[k]))
+    return m
 def clip(nom, m, boucle=False, **meta): 
-    m = lisse(m, 0); CLIPS[nom] = (m, boucle, meta)
+    m = charnieres(m); m = ferme(m) if boucle else m; CLIPS[nom] = (m, boucle, meta)
 def frappe(m, eff, axe=(0, .15, 1), dans=(.1, .8)):
     G, Q = ref.fk(m); x = (Q[:, IDX[eff]]-m.hip*[1, 0, 1])@np.array(axe); a, b = int(dans[0]*m.n), int(dans[1]*m.n); return float((a+np.argmax(x[a:b]))/m.fps)
 def action(nom, m, eff=None, haut=False, **k):
@@ -117,16 +128,18 @@ def tout():
         """relève le buste de d degrés sans toucher aux jambes"""
         for n, k in (('Spine', .4), ('Chest', .35), ('UpperChest', .25)): m = ajoute(m, n, [1, 0, 0], -d*k)
         return m
-    def tapis(nom, m, vit, duree=None, **k):
-        T = (m.n-1)/m.fps; r, meta = cycle(ref, m, tapis=vit*(duree or T)/T, duree=duree, **k); clip(nom, nivelle(redos(r, 11. if 'sprint' in nom else 0.), 3.), True, loco=True, **meta); print(nom, meta)
-    sp = coupe(m2m('sprint'), 0, .8, 60); G, Q = ref.fk(sp); tapis('sprint', sp, 8.0, .58); tapis('sprint_heros', sp, 12., .47)
-    tapis('marche_f', coupe(m2m('walk-female'), 0, 1.333, 60), 1.25)
-    tapis('recul', coupe(m2m('walk-backwards'), 0, .967, 60), -1.3)
+    def tapis(nom, m, duree, **k):
+        r, meta = cycle(ref, m, tapis=naturelle(m), duree=duree, **k); clip(nom, nivelle(redos(r, 11. if 'sprint' in nom else 0.), 3.), True, loco=True, **meta); print(nom, meta)
+    tapis('sprint', coupe(m2m('sprint'), 0, .8, 60), .58)
+    tapis('marche_f', coupe(m2m('walk-female'), 0, 1.333, 60), 1.12)
+    tapis('recul', coupe(m2m('walk-backwards'), 0, .933, 60), .80)
+    # --- fuite : haut du corps de la course, bras affolés, coup d'œil en arrière (calé sur la phase des jambes)
+    c, _, me = CLIPS['course']; f = amplifie(c, 1.3, c.lq.mean(0)/np.linalg.norm(c.lq.mean(0), axis=-1, keepdims=True)); f = ajoute(ajoute(f, 'Spine', [1, 0, 0], 7.), 'Neck', [0, 1, 0], 16*np.sin(np.linspace(0, 2*np.pi, c.n))); clip('flee', f, True, loco=True, haut=True)
     # --- repos
     clip('repos', nivelle(au_sol(boucle(centre(cmu('82_08', .2, 6.6, s=2.))))), True)
     clip('repos_2', nivelle(au_sol(boucle(centre(cmu('18_08', 2.5, 8.5, s=2.))))), True)
-    clip('repos_f', souffle(m2m('idle-subtle')), True)
-    clip('repos_heros', souffle(m2m('idle-a'), 1.4), True)
+    clip('repos_f', nivelle(souffle(m2m('idle-subtle'))), True)
+    clip('repos_heros', nivelle(souffle(m2m('idle-a'), 1.4), 1.), True)
     clip('repos_combat', m2m('fighting-idle'), True)
     clip('repos_regarde', nivelle(au_sol(boucle(centre(cmu('139_02', .1, 6.4, s=2.)))), 8.), True)
     # --- air et vol
@@ -159,9 +172,9 @@ def actions():
     hc = m2m('hit-chest'); hh = m2m('hit-head')
     action('hit_front', au_sol(amplifie(hc, 2.2))); action('hit_back', au_sol(amplifie(hc, -1.8))); action('hit_l', au_sol(amplifie(hh, 2.6))); action('hit_r', au_sol(amplifie(inverse(hh), 2.6)))
     action('hit_heavy', g('idle-shield-break', .05, 1.0, 1.1))
-    kb = m2m('hit-knockback', 0, .5); action('knockdown', au_sol(enchaine(kb, tenir(kb, -1, .35), .08), False), hit=.3)
+    kb = m2m('hit-knockback', 0, .5); gi = m2m('laytoidle', .05, .1); action('knockdown', au_sol(enchaine(enchaine(kb, tenir(gi, 0, .3), .18), tenir(gi, 0, .15), .05), False), hit=.3)
     action('getup_back', au_sol(m2m('laytoidle', .05, 1.55, 1.05)))
-    action('getup_front', au_sol(centre(cmu('140_01', .6, 3.6, 1.6, s=2.), -1)))
+    action('getup_front', au_sol(centre(cmu('140_01', .6, 5.2, 1.9, s=2.), -1)))
     action('death', au_sol(m2m('death-b', 0, 1.9)), fin='tient')
     clip('block_loop', au_sol(boucle(m2m('reject', 1.25, 1.9))), True)
     leg = m2m('fighting-idle'); se = m2m('spell-simple-idle', 0, 1.65); mir = inverse(se)

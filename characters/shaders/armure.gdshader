@@ -1,0 +1,41 @@
+shader_type spatial;
+// Armure de Noctis : palette par matière et relief fin projeté depuis la position de repos (CUSTOM0), sans dépliage.
+// texture_orm.r choisit le relief : 1 maille hexagonale, 0.66 cuir et velours, 0.33 métal brossé.
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+uniform sampler2D texture_albedo : source_color, filter_nearest, repeat_disable;
+uniform sampler2D texture_orm : hint_default_white, filter_nearest, repeat_disable;
+uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable;   // rg maille, ba cuir
+uniform vec3 lueur : source_color = vec3(0.62, 0.86, 1.0);
+uniform float lueur_force = 2.6;
+varying vec3 repos;
+void vertex() { repos = CUSTOM0.xyz; }
+vec3 incline(vec3 n, vec3 p, vec2 uv, vec2 pente) {
+	vec3 dx = dFdx(p), dy = dFdy(p);
+	vec2 ux = dFdx(uv), uy = dFdy(uv);
+	vec3 ay = cross(dy, n), ax = cross(n, dx);
+	vec3 t = ay * ux.x + ax * uy.x, b = ay * ux.y + ax * uy.y;
+	float m = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+	return normalize(n + (t * pente.x + b * pente.y) * m);
+}
+void fragment() {
+	vec4 c = texture(texture_albedo, UV);
+	vec3 o = texture(texture_orm, UV).rgb;
+	vec3 g = abs(cross(dFdx(repos), dFdy(repos)));
+	vec2 q = g.z >= g.x && g.z >= g.y ? repos.xy : (g.x >= g.y ? repos.zy : repos.xz);
+	float maille = step(0.8, o.r), cuir = step(0.5, o.r) * (1.0 - maille), metal = 1.0 - maille - cuir;
+	vec2 uv = q * (maille > 0.5 ? 11.0 : (cuir > 0.5 ? 7.0 : 5.0));
+	vec4 d = texture(detail, uv);
+	float px = max(length(dFdx(uv)), length(dFdy(uv))) * 40.0;
+	float pres = 1.0 - smoothstep(0.35, 1.6, px);
+	vec2 pente = maille > 0.5 ? d.rg - 0.5 : d.ba - 0.5;
+	NORMAL = incline(NORMAL, VERTEX, q, pente * (maille * 1.5 + cuir * 0.9 + metal * 0.12) * mix(0.25, 1.0, pres));
+	float bord = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	ALBEDO = c.rgb * (1.0 + (0.5 - length(pente) * 2.2) * 0.5 * pres * (1.0 - metal));
+	ALBEDO += c.rgb * pow(bord, 3.0) * cuir * 2.2;            // duvet du velours
+	ROUGHNESS = clamp(o.g + (length(pente) - 0.12) * 0.55 * (1.0 - metal) + metal * (d.b - 0.5) * 0.18, 0.12, 1.0);
+	METALLIC = o.b;
+	SPECULAR = 0.5;
+	AO = COLOR.a;
+	AO_LIGHT_AFFECT = 0.35;
+	EMISSION = lueur * lueur_force * (1.0 - c.a);
+}

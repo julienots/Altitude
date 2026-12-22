@@ -46,7 +46,7 @@ def simplifie(s, cible, verrou=None, err=1.0, poids_n=.35, poids_uv=.4):
     r = mo.simplify_with_attributes(out, ind, v, at, np.array([poids_n]*3+[poids_uv]*2, np.float32), vertex_lock=lk, target_index_count=cible*3, target_error=err)
     t = out[:int(r)].reshape(-1, 3).astype(int)
     if len(t) > cible*1.25:      # topologie trop morcelée : version libre
-        r = mo.simplify_with_attributes(out, ind, v, at, np.array([.05]*3+[.0]*2, np.float32), target_index_count=cible*3, target_error=1.0, options=8); t2 = out[:int(r)].reshape(-1, 3).astype(int)
+        r = mo.simplify_with_attributes(out, ind, v, at, np.array([.05]*3+[.0]*2, np.float32), target_index_count=cible*3, target_error=1.0, options=40); t2 = out[:int(r)].reshape(-1, 3).astype(int)
         if len(t2) > cible*.4: t = t2
     k = np.zeros(len(s.t), bool); q = Surf(s.v, s.n, s.uv, s.w, t, s.col, s.extra); return q.garde(np.arange(len(t)))
 
@@ -82,6 +82,7 @@ def atlas(L, taille, densites, marge=6, fusion=.012):
     boites = []
     for k, (s, tx) in enumerate(L):
         c = composantes(s.t, len(s.v)); uv = s.uv.copy(); uv[:, 1] = 1-uv[:, 1]; s._c = c; s._uv = uv
+        if getattr(tx, 'bloc', False): c[:] = 0      # palette : une seule case
         g = []
         for i in np.unique(c[s.t[:, 0]]):
             m = c == i; b = [*uv[m].min(0), *uv[m].max(0)]; g.append([b, [i]])
@@ -99,7 +100,7 @@ def atlas(L, taille, densites, marge=6, fusion=.012):
             boites.append([k, b, ids, d, np.array([(b[2]-b[0]), (b[3]-b[1])])*max(tx.a.shape[:2])*d])
     lo, hi = .02, 3.
     for _ in range(18):
-        e = (lo*hi)**.5; r = range_boites([(int(np.ceil(b[4][0]*e))+2*marge, int(np.ceil(b[4][1]*e))+2*marge) for b in boites], taille)
+        e = (lo*hi)**.5; r = range_boites([(max(int(np.ceil(b[4][0]*e)), 1)+2*marge, max(int(np.ceil(b[4][1]*e)), 1)+2*marge) for b in boites], taille)
         if r is None: hi = e
         else: lo = e; pos = r; ech = e
     A = np.zeros((taille, taille, 3), np.float32); N = np.tile(np.array([.5, .5, 1.], np.float32), (taille, taille, 1)); O = np.tile(np.array([1., .8, 0.], np.float32), (taille, taille, 1)); 
