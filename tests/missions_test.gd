@@ -110,7 +110,7 @@ func play(id: StringName) -> void:
 			var check: int = m.runner.checkpoint
 			p.take_hit(Hit.make(99999, &"punch", Vector3.FORWARD, p.global_position, 0.0, null))
 			await ticks(3)
-			if m.state != m.State.DEFEAT and p.state != p.FROZEN: await ticks(60)
+			if m.state != m.State.DEFEAT and p.state != p.State.FROZEN: await ticks(60)
 			ok(m.state == m.State.DEFEAT, "%s : la mort du héros mène à l'écran de défaite" % id)
 			ok(G.hud.menus.current == &"defaite" and String(G.hud.menus._args.raison).length() > 8, "%s : la raison est affichée" % id)
 			await ticks(5)
@@ -440,7 +440,8 @@ func test_world() -> void:
 	await ticks(30)
 	for k in m.world.EVENTS:
 		var won: int = m.progress.stats.delits
-		go(m.Terrain.point(&"place_centrale") + Vector3.UP * 0.1)
+		# Une charge de grue n'a de sens qu'à portée d'un chantier.
+		go(m.Terrain.point(&"chantier" if k == &"grue" else &"place_centrale") + Vector3.UP * 0.1)
 		await ticks(10)
 		var tries := 0
 		while not m.world.launch(k) and tries < 12: tries += 1; await ticks(10)

@@ -898,6 +898,7 @@ func _move_body(dt: float) -> void:
 	if state == State.DOWN and _limp(): return
 	if is_on_floor() and velocity.y <= 0.0: velocity.y = -1.0
 	else: velocity.y = maxf(velocity.y - GRAVITY * dt, -55.0)
+	if _flat(velocity).length() > 0.5 and velocity.y <= 0.1: Step.climb(self, dt)
 	move_and_slide()
 
 func _check_water() -> void:
