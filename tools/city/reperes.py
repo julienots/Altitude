@@ -57,12 +57,12 @@ class Rep(BA.Maker):
         elif roof=="tuile": s.roof_tiles(V)
         elif roof=="tole": s.roof_tiles(V,.16,"tole",.3)
         return V
-    def tour(s,C,nf,h0,he,seg,kw,tile="rideau",y=None,cap=True,rail=True,fins=True):
+    def tour(s,C,nf,h0,he,seg,kw,tile="rideau",y=None,cap=True,rail=True,fins=True,pile=.05,bandeau=.62):
         """Tour à plan variable : C(u) rend le contour (seg points) à la hauteur relative u."""
         y=s.y if y is None else y; ys=[y]+[y+h0+he*i for i in range(nf)]; H=ys[-1]-y; key=(tile,"etage",0); l=BA.tile(key,3.,3.8); s.cell+=seg+2; cb=s.cell; R_=[np.asarray(C((v-y)/H)) for v in ys]
         q=lambda P,yy:(P[0],yy,P[1])
         for f in range(nf):
-            A,B=R_[f],R_[f+1]; y0,y1=ys[f],ys[f+1]; sp=.62 if f else .8
+            A,B=R_[f],R_[f+1]; y0,y1=ys[f],ys[f+1]; sp=bandeau if f else .8
             for i in range(seg):
                 j=(i+1)%seg; a,b,a1,b1=A[i],A[j],B[i],B[j]; t=b-a; L=np.hypot(*t)
                 if L<.02: continue
@@ -71,7 +71,7 @@ class Rep(BA.Maker):
                 o=n*.07; s.d.quad([q(am+o,ym),q(bm+o,ym),q(b1+o,y1),q(a1+o,y1)],(n[0],0,n[1]),"peinture",P_VOLET)
                 s.d.quad([q(am,ym),q(bm,ym),q(bm+o,ym),q(am+o,ym)],(0,-1,0),"peinture",P_VOLET,.5)
                 if fins:
-                    g=n*fins*.22+n*.05; w=t*.05
+                    g=n*fins*.22+n*.05; w=t*pile
                     s.d.quad([q(a-w+g,y0),q(a+w+g,y0),q(a1+w+g,y1),q(a1-w+g,y1)],(n[0],0,n[1]),"peinture",P_TRIM)
                     for sg in(-1,1): s.d.quad([q(a+w*sg,y0),q(a+w*sg+g,y0),q(a1+w*sg+g,y1),q(a1+w*sg,y1)],(t[0]*sg,0,t[1]*sg),"peinture",P_TRIM,.8)
         # niveau 1 : panneaux de plusieurs étages
@@ -148,7 +148,10 @@ def lisse_coins(P,k):
     return np.array(out)
 def tour_lot(l,i):
     """Tour élancée du quartier d'affaires sur socle, dessinée dans la parcelle l."""
-    rg=l["rng"]; c=l["c"]; p=Polygon(c); st=rg.choice(["rideau","lames","rideau","lames"]); pl,vi,di=BA.make_pal("affaires",st,rg); r=Rep("Tour",st,"affaires",l["y"],pl,i,vi,di); r.b.id=i; r.b.gmin=l["gmin"]; y=l["y"]; nf=l["tour"]
+    rg=l["rng"]; c=l["c"]; p=Polygon(c); st=rg.choice(["rideau","lames","rideau","lames"]); pl,vi,di=BA.make_pal("affaires",st,rg); f_=rg.randrange(8)
+    # familles d'architecture : verre clair, bronze, pierre claire, noir, terre cuite, béton blanc, verre et inox
+    fam=[("rideau","d4d8da","56646e","c6ccd0",.05,.62,1.2),("lames","5a4636","4a3828","6b5138",.09,.8,1.9),("grille","dccdb2","cbbb9e","e2d5bd",.34,1.25,1.5),("rideau","2a2d31","1e2124","33373b",.06,.7,1.),("grille","b06a4a","94543a","b9775a",.24,1.1,1.9),("bande","e6e4dc","dedcd4","ece9e2",.05,1.65,.5),("lames","aeb6ba","7f8b92","d5dadd",.12,.62,2.2),("grille","a9a59c","8d8a83","b7b3aa",.28,1.15,1.6)][f_]
+    st=fam[0]; pl[0],pl[3],pl[1]=rgb(fam[1]),rgb(fam[2]),rgb(fam[3]); vi=int(np.argmin([sum((a-b)**2 for a,b in zip(c_,pl[3])) for c_ in BA.PALB])); r=Rep("Tour",st,"affaires",l["y"],pl,i,vi,di); r.b.id=i; r.b.gmin=l["gmin"]; y=l["y"]; nf=l["tour"]
     # socle de trois niveaux sur toute la parcelle
     V=BA.Vol(c,y,[(5.2,"rdc"),(3.8,"etage"),(3.8,"etage")],l["kinds"],[BA.B_[j]["top"] if j>=0 else 0. for j in l["nb"]])
     for e in range(len(c)): r.edge(V,e,.7)
@@ -156,14 +159,24 @@ def tour_lot(l,i):
     q=p.buffer(-2.2); g=q.minimum_rotated_rectangle; k=np.array(g.exterior.coords); e0,e1=k[1]-k[0],k[2]-k[1]; a0=math.atan2(e0[1],e0[0]); A_,B_=np.hypot(*e0)/2,np.hypot(*e1)/2; cc=np.array(p.representative_point().coords[0]) if not p.contains(p.centroid) else np.array(p.centroid.coords[0])
     if A_<B_: A_,B_=B_,A_; a0+=math.pi/2
     A_=min(A_,B_*1.7,21); f=rg.randrange(4); tw=rg.uniform(-14,14) if f<2 else 0; tp=rg.uniform(.05,.26); N=32
+    gr=rg.random()<.45; e1_,e2_=rg.uniform(.45,.62),rg.uniform(.74,.88)
     def C(u):
+        q=C_(u)
+        if gr: k=1-.13*(u>e1_)-.15*(u>e2_); q=cc+(np.asarray(q)-cc)*k
+        return q
+    def C_(u):
         if f==0: return superellipse(cc,A_*s_*(1-tp*u*u),B_*s_*(1-tp*u*u),N,a0+math.radians(tw*u),2.3)
         if f==1: return superellipse(cc,A_*s_*(1-tp*u),B_*s_*(1-tp*u*.6),N,a0+math.radians(tw*u),4.5)
         k_=.16+.5*abs(math.sin(u*2.2+tp*20)) if f==2 else .55; x,z=A_*s_,B_*s_*(1-tp*u); w=min(x,z)*k_; P=np.array([(x-w,-z),(x,-z+w*.6),(x,z-w),(x-w*.6,z),(-x+w,z),(-x,z-w*.6),(-x,-z+w),(-x+w*.6,-z)]); ca,sa=math.cos(a0),math.sin(a0); return lisse_coins(P@np.array([[ca,sa],[-sa,ca]])+cc,4)
     s_=1.
     while s_>.45 and not p.buffer(-1.2).contains(Polygon(C(0)).union(Polygon(C(.5)))): s_-=.03
-    top,R_=r.tour(C,nf,4.2,3.75,N,dict(pas=4),st,y=V.top,fins=rg.choice([.8,1.4,2.])); k_=rg.randrange(3); cm=R_.mean(0); h=np.full(N,top+rg.uniform(1.2,3.5)) if k_==0 else top+np.clip(4+((R_-cm)@R3(rg.uniform(0,6),1))*rg.uniform(.2,.5),1,14)
+    top,R_=r.tour(C,nf,4.2,3.75,N,dict(pas=4),st,y=V.top,fins=fam[6],pile=fam[4],bandeau=fam[5]); k_=rg.randrange(3); cm=R_.mean(0); h=np.full(N,top+rg.uniform(1.2,3.5)) if k_==0 else top+np.clip(4+((R_-cm)@R3(rg.uniform(0,6),1))*rg.uniform(.2,.5),1,14)
     r.parapet(R_,top,0,"peinture",P_TRIM,top=h); r.equipment(Polygon(R_).buffer(-1.6),top,1.4)
+    k_=rg.random()
+    if k_<.3:   # couronne ajourée : poteaux et lisse haute
+        hh=rg.uniform(5,9)
+        for i_ in range(0,N,2): a_,b_=R_[i_],R_[(i_+2)%N]; m_=cm+(a_-cm)*.97; m2=cm+(b_-cm)*.97; r.beam((m_[0],h[i_]-.2,m_[1]),(m_[0],top+hh,m_[1]),.35,.35,"peinture",P_TRIM,3); r.beam((m_[0],top+hh,m_[1]),(m2[0],top+hh,m2[1]),.4,.6,"peinture",P_TRIM,3)
+    elif k_<.5: V_=cm+(R_-cm)*.55; r.volume(V_[::2],top,[(5.5,"etage")],roof="plat",equip=False) if Polygon(V_[::2]).is_valid else None
     if rg.random()<.5: r.cyl(cm[0],cm[1],top,top+rg.uniform(9,22),.22,.05,"peinture",P_FER,6,3)
     b,m,_=r.fini(c,float(h.max())); return b,m
 # ------------------------------------------------------------------ hôpital
@@ -424,13 +437,14 @@ def phare(out,sid,ter):
     o=c+np.array([16.,-9.]); gg=float(ter([o])[0]); r.volume([o+(-5.5,-4),o+(5.5,-4),o+(5.5,4),o+(-5.5,4)],max(gg,g)+.2,[(3.1,"rdc"),(2.9,"etage")],roof="tuile")
     place("phare",-1172,24.14,548,-135,"Phare de la Lône"); out.append(r.fini([c+(-6,-6),c+(22,-14),c+(22,6),c+(-6,6)],yt+7))
 def villas(out,sid,P,H,ter):
-    R_=random.Random(21); E={e.name+e.a:e for e in P["E"]}; k=0
+    faites=[]; R_=random.Random(21); E={e.name+e.a:e for e in P["E"]}; k=0
     for e in P["E"]:
         if e.name not in("Quai des Villas","Chemin des Pins"): continue
         for s in np.arange(16,e.len-14,31.):
             i=int(np.argmin(np.abs(e.s-s))); t=e.pts[min(i+1,len(e.pts)-1)]-e.pts[max(i-1,0)]; t=t/np.hypot(*t); n=np.array([-t[1],t[0]])
             sd=1 if n[0]<0 else -1; n=n*sd; c=e.pts[i]+n*(e.half+e.walk+R_.uniform(13,16)); w,d=R_.uniform(12,16),R_.uniform(9,11.5); f=[c-t*w/2-n*d/2,c+t*w/2-n*d/2,c+t*w/2+n*d/2,c-t*w/2+n*d/2]; hs=ter(np.array(f)); y=float(max(hs.max(),e.y[i]+SW))+.25
-            if hs.max()-hs.min()>4.5: continue
+            if hs.max()-hs.min()>4.5 or any(np.hypot(*(c-o))<25 for o in faites): continue
+            faites.append(c)
             st=R_.choice(["provencal","provencal","moderne","artdeco"]); mur=R_.choice(["efe3cc","e6c9a0","f3efe6","e9d3bd","f0e6d2"]); r=Rep("Villa",st,"rive",y,pal(mur,"f0ebe0","f0ede4",R_.choice(["3f6a78","4a6b52","7d3f34","54708c"]),"3a3e42",toit="6a5a50"),sid(),vi=R_.randrange(16)); r.b.gmin=float(hs.min())-1
             key=(e.name=="Quai des Villas" and k==1); nom="Villa des Embruns" if key else "Villa"; r.b.meta["nom"]=nom; fl=[(3.3,"rdc"),(3.0,"porte_fen" if st=="artdeco" else ("balcon" if st=="moderne" else "etage"))]
             r.volume(f,y,fl,roof="tuile" if st=="provencal" else "plat")
@@ -446,6 +460,18 @@ def villas(out,sid,P,H,ter):
             if L>.3: r.box((b0+b1)/2,y-1.6,2.0,1.6,L+.2,math.atan2(t[1],t[0]),"dalles_beton",P_TRIM)
             if key: place("villa_quai",*(e.pts[i]+n*(e.half+1.4))[[0]],yr,(e.pts[i]+n*(e.half+1.4))[1],math.degrees(math.atan2(-n[0],-n[1])),"Villa du quai")
             k+=1; out.append(r.fini(f,y+9))
+def mas(out,sid,ter):
+    """Maisons isolées dans les collines, sur terrasses de pierre sèche."""
+    R_=random.Random(77); ok=[]
+    for (x0,z0,x1,z1),nb in(((-420,-1000,620,-700),13),((700,-620,1150,-260),8),((900,-150,1300,60),4),((-1330,60,-1010,360),5)):
+        n_=0
+        for _ in range(400):
+            if n_>=nb: break
+            c=np.array([R_.uniform(x0,x1),R_.uniform(z0,z1)]); a=R_.uniform(0,3.14); t=np.array([math.cos(a),math.sin(a)]); n=np.array([-t[1],t[0]]); w,d=R_.uniform(11,17),R_.uniform(8,10); f=np.array([c-t*w/2-n*d/2,c+t*w/2-n*d/2,c+t*w/2+n*d/2,c-t*w/2+n*d/2]); g=np.array([c+t*i*(w/2+4)+n*j*(d/2+5) for i in(-1,1) for j in(-1,1)]); hs=ter(np.vstack([f,g]))
+            if hs.min()<7 or hs.max()-hs.min()>5.5 or any(np.hypot(*(c-o))<60 for o in ok): continue
+            ok.append(c); n_+=1; y=float(hs.max())+.2; r=Rep("Mas",R_.choice(["provencal","provencal","moderne"]),"rive",y,pal(R_.choice(["e6cda4","ecdcc0","e0bf98","efe8da"]),"f0ebe0","f0ede4",R_.choice(["4f6b52","7d3f34","54708c"]),"3a3e42",toit="6a5a50"),sid(),vi=R_.randrange(16)); r.b.gmin=float(hs.min())-1; plat=r.b.style=="moderne"
+            r.volume(BA.orient(f),y,[(3.2,"rdc"),(2.9,"etage")],roof="plat" if plat else "tuile"); c2=c+t*(w/2+2.6)-n*.8; r.volume(BA.orient(np.array([c2-t*2.55-n*3,c2+t*2.55-n*3,c2+t*2.55+n*3,c2-t*2.55+n*3])),y,[(2.9,"rdc")],roof="plat" if plat else "tuile",equip=False)
+            r.box(c,y-6.,w+9,6.,d+10.,a,"moellon",P_SOCLE); r.box(c+n*(d/2+4.9),y,w+9,.5,.35,a,"moellon",P_SOCLE,hull=False); out.append(r.fini(np.vstack([f,g]),y+9))
 # ------------------------------------------------------------------ parc, métro, digue
 def kiosque(out,sid):
     c=np.array([-318.,138.]); y=G0; r=Rep("Kiosque à musique","haussmann","centre",y,pal("e6dfcc","efe9da","2c3a34","2f4a42","24352f",toit="4a6a62"),sid()); n=8; R0=5.2; a=np.arange(n)*2*np.pi/n+.39; V=np.array([R3(x,R0+.5) for x in a])+c
@@ -520,6 +546,6 @@ def lots(P,H):
     out=[]; n=[len(P["B"])-1]
     def sid(): n[0]+=1; return n[0]
     for f in(helion,hopital,labo,stade,chantier,port): f(out,sid)
-    pont(out,sid,P,H); phare(out,sid,ter); villas(out,sid,P,H,ter); kiosque(out,sid); metro(out,sid)
+    pont(out,sid,P,H); phare(out,sid,ter); villas(out,sid,P,H,ter); mas(out,sid,ter); kiosque(out,sid); metro(out,sid)
     place("place_centrale",0,6.16,15,0,"Place de l'Horloge"); json.dump(LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1)
     print("repères",len(out),"lieux",len(LIEUX),sorted(LIEUX)); return out

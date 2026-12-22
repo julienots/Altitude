@@ -56,3 +56,21 @@ class Pack:
         c=np.clip(np.round(A["c"]*255),0,255).astype("u1"); k=np.clip(np.round(A["k"]),0,255).astype("u1")
         s.idx.append(dict(g=group,n=name,o=[float(x) for x in origin],v=len(p),i=int(A["t"].size),p=s.w(p),nn=s.w(A["n"].astype("<f4")),uv=s.w(A["uv"].astype("<f4")),uv2=s.w(A["uv2"].astype("<f4")),c=s.w(c),k=s.w(k),t=s.w(A["t"].astype("<i4")),**meta))
     def close(s): s.f.close(); json.dump(s.idx,open(s.path+".json","w"))
+
+def scinde(a,seuil,couche=None):
+    """Sépare les petits triangles (détails invisibles de loin) du reste : renvoie (principal, menus)."""
+    if a is None: return None,None
+    q=a["p"][a["t"]]; ar=np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)/2; m=ar<seuil
+    if couche is not None: m=(m&(a["k"][a["t"][:,0],0]==couche))|(ar<.05)
+    def ex(k):
+        t=a["t"][k]
+        if not len(t): return None
+        u,i=np.unique(t.ravel(),return_inverse=True); return {n:(v[u] if n!="t" else i.reshape(-1,3)) for n,v in a.items() if v is not None}
+    return ex(~m),ex(m)
+
+def bois(p):
+    """Densité des bosquets sur les collines (0..1), partagée par le semis des arbres et la teinte du relief."""
+    from scipy.ndimage import gaussian_filter
+    def ch(e,g): z=gaussian_filter(np.random.default_rng(g).normal(size=(512,512)),e,mode="wrap"); return z/z.std()
+    def lu(z): x,y=p[:,0]/6%512,p[:,1]/6%512; i,j=x.astype(int),y.astype(int); u,v=x-i,y-j; a=lambda m,n:z[(j+n)%512,(i+m)%512]; return (a(0,0)*(1-u)+a(1,0)*u)*(1-v)+(a(0,1)*(1-u)+a(1,1)*u)*v
+    return np.clip(.62+.30*lu(ch(9,1))+.14*lu(ch(3,2)),0,1)

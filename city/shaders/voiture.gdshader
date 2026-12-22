@@ -11,9 +11,22 @@ void fragment() {
 	int m = int(k.x + 0.5); vec3 n = normalize(wn), v = normalize(CAMERA_POSITION_WORLD - w); float dist = length(CAMERA_POSITION_WORLD - w); vec4 mo = lire_monde(w + n); float ciel = ciel_visible(mo, w.y);
 	vec3 alb = vers_lineaire(teinte); float ru = 0.28, me = 0.0, ao = COLOR.a; vec3 em = vec3(0.0); float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
 	float sale = ic.w * smoothstep(0.75, 0.2, lp.y) * (0.5 + 0.5 * bruit(lp.zy * 7.0)); float joint = 0.0;
+	// optiques dessinées sur la carrosserie : contour lisse à toute distance
+	if (m == 0 && k.y > 1.0) {
+		float dl = k.y * 0.01, larg = k.w * 0.01, hy = k.z / 150.0; float av = lp.z + dl, ar = dl - lp.z; float ax = abs(lp.x); bool dev = av < ar; float zf = dev ? av : ar;
+		float t = (ax - larg * (dev ? 0.24 : 0.26)) + max(zf - 0.03, 0.0) * 0.95; float u = t / (dev ? 0.56 : 0.42); float haut = (dev ? 0.062 : 0.085) * smoothstep(0.0, 0.35, u) * (0.55 + 0.45 * smoothstep(1.05, 0.55, u)); float yc = hy + (dev ? 0.035 : 0.03) * u + (dev ? 0.0 : 0.09);
+		float sd = max(abs(lp.y - yc) - haut, abs(u - 0.5) - 0.5); float fw = fwidth(lp.y) + 0.002; float dedans = smoothstep(fw, -fw, sd) * step(zf, 0.62);
+		if (dedans > 0.01) {
+			float bord = smoothstep(-0.012, -0.004, sd); vec2 q = vec2(t - (dev ? 0.17 : 0.14), lp.y - yc); float o1 = length(q), o2 = length(q - vec2(0.17, 0.0)); float ph = smoothstep(0.052, 0.046, min(o1, o2)); vec3 l; float lr = 0.05, lm = 0.0; vec3 le = vec3(0.0);
+			if (dev) { l = mix(vec3(0.05), vec3(0.75, 0.8, 0.85), ph); lm = 0.6 * ph; le = vec3(1.0, 0.92, 0.78) * step(0.0, ic.y) * (ph * nuit * 9.0 + smoothstep(0.012, 0.004, abs(q.y + haut * 0.7)) * 1.2); }
+			else { l = vec3(0.16, 0.004, 0.003); le = vec3(0.9, 0.012, 0.004) * (step(0.0, ic.y) * nuit * 0.8 + max(ic.y, 0.0) * 2.6) * (0.35 + 0.65 * ph); }
+			le += vec3(1.0, 0.36, 0.02) * 3.5 * step(0.5, abs(ic.z)) * step(0.0, ic.z * lp.x) * smoothstep(0.55, 0.65, u); le *= step(ic.x, 0.6);
+			alb = mix(alb, l * (1.0 - 0.7 * bord), dedans); ru = mix(ru, lr, dedans); me = mix(me, lm, dedans); em += le * dedans * (1.0 - bord); m = dedans > 0.5 ? 99 : m;
+		}
+	}
 	if (m == 0) { // joints de portières et de capot
 		float z = lp.z; vec2 p = vec2(min(abs(z + 0.52), min(abs(z - 0.42), abs(z - 1.18))), lp.y); joint = smoothstep(0.012, 0.004, p.x) * step(0.36, lp.y) * step(abs(n.y), 0.6) * step(abs(n.z), 0.8) * smoothstep(35.0, 15.0, dist);
-		alb *= 1.0 - 0.8 * joint; alb = mix(alb, vec3(0.16, 0.14, 0.11), sale * 0.6); ru = mix(0.26, 0.8, sale); me = 0.12; float g = bruit(lp.xz * 9.0 + lp.y * 5.0); if (ic.x > 0.05) { float ra = smoothstep(0.62, 0.7, g) * ic.x; alb = mix(alb, vec3(0.12), ra); ru = mix(ru, 0.7, ra); } }
+		alb *= 1.0 - 0.8 * joint; alb = mix(alb, vec3(0.16, 0.14, 0.11), sale * 0.6); ru = mix(0.26, 0.8, sale); me = 0.10; alb *= 0.86; float g = bruit(lp.xz * 9.0 + lp.y * 5.0); if (ic.x > 0.05) { float ra = smoothstep(0.62, 0.7, g) * ic.x; alb = mix(alb, vec3(0.12), ra); ru = mix(ru, 0.7, ra); } }
 	else if (m == 1) { alb = vec3(0.012, 0.015, 0.017); ru = 0.05; if (ic.x > 0.35) { float c = abs(fract(h1(floor(lp.zy * 9.0)) + bruit(lp.zy * 26.0) * 2.0) - 0.5); alb = mix(alb, vec3(0.55, 0.6, 0.62), smoothstep(0.12, 0.02, c) * ic.x); ru = 0.4; } }
 	else if (m == 2 || m == 10) { alb = vec3(0.018); ru = 0.6; if (m == 10) ao *= 0.4; }
 	else if (m == 3) { alb = vec3(0.52); ru = 0.28; me = 0.85; }

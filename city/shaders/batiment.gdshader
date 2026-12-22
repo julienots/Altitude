@@ -68,12 +68,13 @@ void fragment() {
 		vec3 vt = vec3(dot(v, t), dot(v, b), dot(v, n)); float ec; vec2 cell = floor(uvg);
 		vec3 it = interieur(cell, fract(uvg), vt, room, k.z * 0.37, dist, ec);
 		float fr = pow(1.0 - clamp(-vt.z, 0.0, 1.0), 4.0);
-		float refl = (room == 1 ? 0.42 : 0.16);
+		float fa = h1(vec2(k.z, 3.7)); vec3 vt_ = fa < 0.34 ? vec3(0.72, 0.84, 0.92) : (fa < 0.52 ? vec3(0.86, 0.66, 0.44) : (fa < 0.68 ? vec3(0.62, 0.80, 0.72) : (fa < 0.84 ? vec3(0.42, 0.47, 0.52) : vec3(0.90, 0.92, 0.92)))); if (room != 1) vt_ = vec3(0.75, 0.82, 0.86);
+		float refl = (room == 1 ? 0.52 : 0.16); if (room == 1) it *= mix(vt_ * 0.45, vec3(1.0), ec * nuit);
 		emi = it * (1.0 - refl) * (1.0 - fr * 0.8) * mix(0.9, 1.0, ec * nuit) * vitre;
 		// léger gauchissement du vitrage : chaque vantail renvoie un autre morceau de ciel
 		vec2 ga = (vec2(h1(cell + 3.0), h1(cell + 5.0)) - 0.5) * 0.035;
 		n = normalize(n + t * ga.x + b * ga.y); alb = vec3(room == 1 ? vec3(0.42, 0.50, 0.55) : vec3(0.6)) * refl * 1.0; met = refl; ru = 0.07; ao = mix(0.35, 1.0, ciel);
-		alb = mix(vec3(0.03), vec3(0.75, 0.82, 0.86), refl);
+		alb = mix(vec3(0.02), vt_, refl);
 	} else { n = normalize(n + t * nt.x + b * nt.y); if (mode == 5) met = 0.8; }
 	ALBEDO = alb; ROUGHNESS = clamp(ru, 0.05, 1.0); METALLIC = met; SPECULAR = 0.5;
 	AO = clamp(ao * mix(0.25, 1.0, ciel), 0.0, 1.0); AO_LIGHT_AFFECT = 0.0;

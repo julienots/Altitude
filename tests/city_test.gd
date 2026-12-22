@@ -76,7 +76,7 @@ func immeubles() -> void:
 func coplanaires() -> void:
 	# triangles de même plan (à 1 mm) et de même orientation qui se recouvrent, dans les masses et les sols de quelques secteurs
 	var tot := 0; var faux := []; var cles: Array = city.sectors._masses.keys(); cles.shuffle()
-	for c in cles.slice(0, 14):
+	for c in cles.slice(0, 200 if OS.has_environment("VILLE_TOUT") else 14):
 		var par := {}
 		for cle in city.sectors._masses[c]:
 			var n: MeshInstance3D = city.sectors._masses[c][cle]
@@ -94,6 +94,10 @@ func coplanaires() -> void:
 					var s := 0.0
 					for q in Geometry2D.intersect_polygons(A, B): s += _aire(q)
 					if s > 0.04: faux.append([c, l[i][2], l[j][2], nn.snapped(Vector3.ONE * 0.1), l[i][0][0].snapped(Vector3.ONE * 0.1), snappedf(s, 0.01)])
+	if OS.has_environment("VILLE_TOUT"):
+		var par := {}
+		for f in faux: var k := str([f[1], f[2], f[3], snappedf(f[4].y, 1.0)]); par[k] = [par.get(k, [0])[0] + 1, f[0], f[4], f[5]]
+		for k in par: print("   ", k, " ", par[k])
 	ok(faux.is_empty(), "aucune face coplanaire sur %d triangles" % tot, "%d %s" % [faux.size(), str(faux.slice(0, 8))] if faux else "")
 
 func api() -> void:

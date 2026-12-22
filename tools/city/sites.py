@@ -30,7 +30,7 @@ def sol(kind,poly,surf,slab,f):
     if kind=="labo":
         r=unary_union([LineString([(605,120),(605,56)]).buffer(4),box(536,66,668,104)]).intersection(poly.buffer(-1)); S(r,"asphalte_fissure",(.5,.5,.5,1),mode=0); g=unary_union([box(530,108,598,120),box(612,108,664,120),box(524,-44,684,-20),box(668,-20,684,60)]).intersection(poly.buffer(-2)); S(g,"herbe",mode=21); b=affinity.scale(Point(611,22).buffer(20),1.25,1.).difference(r); S(b,"roche",(.33,.3,.28,1)); S(poly.difference(r).difference(g).difference(b),"beton_sol",(.5,.5,.49,1)); return
     if kind=="chantier":
-        t=poly.buffer(-3); S(poly.difference(t),"dalles_beton",(.5,.49,.46,1)); p=LineString([(462,-76),(456,-112),(420,-124),(410,-150)]).buffer(4).intersection(t); S(p,"gravillon",(.5,.48,.45,1)); S(t.difference(p),"garrigue",(.62,.5,.38,1)); return
+        t=poly.buffer(-3); S(poly.difference(t),"dalles_beton",(.5,.49,.46,1)); p=LineString([(462,-76),(456,-112),(420,-124),(410,-150)]).buffer(4).intersection(t); S(p,"gravillon",(.5,.48,.45,1)); S(t.difference(p),"stabilise",(.52,.48,.42,1)); return
 def plantes(put,lamp,P,R,H):
     """Arbres, bancs et lampadaires des grands îlots."""
     CH,BL=(1.,.78,.50),(1.,.93,.80); Y=6.14; ch=chemins(); S=P["special"]; parc=S["parc"]["poly"]; no=unary_union([ch.buffer(1.3),ETANG.buffer(2.2),box(-226,42,-198,60)])

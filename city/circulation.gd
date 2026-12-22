@@ -27,6 +27,8 @@ var nuit := 0.0
 var cible := 40
 var rayon := 330.0
 var focus := Vector3.ZERO
+var vue := Vector3.ZERO
+var _cap := Vector3.ZERO
 var actif := true
 var _res := PackedInt32Array()       # réservations par raccordement
 var _vers := PackedFloat32Array()    # longueur attendue dans la voie de sortie
@@ -58,9 +60,9 @@ func setup(d: Dictionary, sec: Node3D) -> void:
 	for k in ["fixe", "mobile"]:
 		for m in MODELES:
 			if m == "bus" and k == "fixe": continue
-			_mm[k + m + "0"] = _multi(p.m[m + "_0"], mat, 40 if k == "fixe" else 14); _mm[k + m + "1"] = _multi(p.m[m + "_1"], mat, 160 if k == "fixe" else 48)
+			_mm[k + m + "0"] = _multi(p.m[m + "_0"], mat, 40 if k == "fixe" else 14); _mm[k + m + "1"] = _multi(p.m[m + "_1"], mat, 60 if k == "fixe" else 24); _mm[k + m + "2"] = _multi(p.m[m + "_2"], mat, 160 if k == "fixe" else 48)
 		_mm[k + "roue0"] = _multi(p.m.roue_0, mat, 160 if k == "fixe" else 80); _mm[k + "roue1"] = _multi(p.m.roue_1, mat, 480 if k == "fixe" else 200)
-		var om := _multi(p.m.break_1, sec.mats.ombre, 160 if k == "fixe" else 60); om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _mm[k + "ombre"] = om
+		var om := _multi(p.m.break_2, sec.mats.ombre, 160 if k == "fixe" else 60); om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _mm[k + "ombre"] = om
 		var q := QuadMesh.new(); q.size = Vector2(1, 1); q.orientation = PlaneMesh.FACE_Y; _mm[k + "tache"] = _multi(q, sec.mats.tache, 160 if k == "fixe" else 60)
 	for i in 30: var c := Voiture.new(); c.process_mode = Node.PROCESS_MODE_DISABLED; c.position.y = -400.0 - i * 6.0; add_child(c); _corps.append(c)
 	for i in 3: var e := Node3D.new(); add_child(e); _emetteurs.append(e)
@@ -253,7 +255,7 @@ func update(p: Vector3, vel: Vector3, cam: Camera3D) -> void:
 		if ok: ajouter(v, s)
 	_maj -= 1.0
 	if _maj <= 0.0 or p.distance_to(_vu) > 9.0: _maj = 14.0; _vu = p; _attribuer(p + vel * 0.35); _dessiner_fixes(p)
-	elif _gares_sales: _dessiner_fixes(p)
+	elif _gares_sales or vue.dot(_cap) < 0.95: _dessiner_fixes(p)
 
 func _visible(cam: Camera3D, q: Vector3) -> bool: return cam != null and cam.is_position_in_frustum(q + Vector3.UP)
 
@@ -323,20 +325,22 @@ func _perso(a: Auto, mobile: bool) -> Color:
 func _dessiner(l: Array, k: String, mobile: bool, p: Vector3) -> void:
 	var n := {}
 	for a: Auto in l:
-		var d := a.xf.origin.distance_to(p); var pr := 0 if d < 32.0 else 1; var cle: String = k + a.modele + str(pr); var mm: MultiMesh = _mm[cle].multimesh; var i: int = n.get(cle, 0)
+		var e := a.xf.origin - p; var d := e.length()
+		if d > 26.0 and e.x * vue.x + e.z * vue.z < (0.42 if mobile else 0.2) * d and vue != Vector3.ZERO: continue
+		var pr := 0 if d < 17.0 else (1 if d < 48.0 else 2); var cle: String = k + a.modele + str(pr); var mm: MultiMesh = _mm[cle].multimesh; var i: int = n.get(cle, 0)
 		if i >= mm.instance_count: continue
 		var x := a.xf; var di: Dictionary = dims[a.modele]
 		if a.etat == ROULE: x.basis = x.basis * Basis(Vector3.RIGHT, a.tang) * Basis(Vector3.BACK, a.roulis)
 		var t := a.teinte * (0.12 if a.brule else 1.0); t.a = 1.0; var per := _perso(a, mobile and a.etat == ROULE)
 		mm.set_instance_transform(i, x); mm.set_instance_color(i, t); mm.set_instance_custom_data(i, per); n[cle] = i + 1
-		if d < 150.0:
-			var kr := k + "roue" + str(pr); var mr: MultiMesh = _mm[kr].multimesh; var j: int = n.get(kr, 0)
+		if d < 90.0:
+			var kr := k + "roue" + str(mini(pr, 1)); var mr: MultiMesh = _mm[kr].multimesh; var j: int = n.get(kr, 0)
 			for w in 4:
 				if j >= mr.instance_count: break
 				var s := 1.0 if w % 2 else -1.0; var av := w < 2; var r: float = di.r; var b := Basis(Vector3.UP, (a.braq if av else 0.0) + (0.0 if s > 0.0 else PI)) * Basis(Vector3.RIGHT, -a.roue * s)
 				mr.set_instance_transform(j, a.xf * Transform3D(b.scaled_local(Vector3(r * 0.95, r, r)), Vector3(s * di.voie, r, di.wb[0 if av else 1]))); mr.set_instance_color(j, Color.WHITE); mr.set_instance_custom_data(j, Color(0, 0, 0, a.poussiere)); j += 1
 			n[kr] = j
-		if d < 120.0:
+		if d < 80.0:
 			var ko := k + "ombre"; var kt := k + "tache"; var u: int = n.get(ko, 0)
 			if u < _mm[ko].multimesh.instance_count:
 				_mm[ko].multimesh.set_instance_transform(u, x * Transform3D(Basis.from_scale(Vector3(di.W / 1.86, di.H / 1.56, di.L / 4.68)), Vector3.ZERO)); n[ko] = u + 1
@@ -347,7 +351,7 @@ func _dessiner(l: Array, k: String, mobile: bool, p: Vector3) -> void:
 func _sol_sous(a: Auto) -> float: return a.xf.origin.y if a.corps == null or a.corps.get_contact_count() > 0 or a.corps.sleeping else -99.0
 
 func _dessiner_fixes(p: Vector3) -> void:
-	_gares_sales = false; var l := []; var r := 170.0
+	_gares_sales = false; _cap = vue; var l := []; var r := 145.0
 	for x in range(floori((p.x - r) / 40.0), floori((p.x + r) / 40.0) + 1):
 		for z in range(floori((p.z - r) / 40.0), floori((p.z + r) / 40.0) + 1): for a: Auto in _grille.get(Vector2i(x, z), []): if a.xf.origin.distance_squared_to(p) < r * r: l.append(a)
 	_dessiner(l, "fixe", false, p)

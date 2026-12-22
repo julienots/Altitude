@@ -43,15 +43,32 @@ for e in ROUL:
         for k in range(e.lanes):
             q=p+r*sd*voie_dec(e,sd,k); y=np.interp(ss,e.s,e.y); i=add("voie",np.c_[q[:,0],y,q[:,1]],VIT[e.cls],e=e.i,sd=sd,k=k,n=b,za=-1,zb=-1,cls=e.cls)
             ENT.setdefault(b,[]).append(i); SOR.setdefault(a,[]).append(i)
+RB=P["road"].buffer(.03); shapely.prepare(RB)
+def debord(ax,p0,t0):
+    """Surface balayée par la caisse hors de la chaussée (la roue arrière coupe le virage)."""
+    a=np.vstack([p0-t0*4,p0-t0*.05,ax[1:]]); s=np.r_[0,np.cumsum(np.hypot(*np.diff(a,axis=0).T))]; f=lambda t:np.array([np.interp(t,s,a[:,k]) for k in(0,1)]).T; t=np.arange(2.7,s[-1],.8); A,B=f(t),f(t-2.7)
+    g=shapely.union_all(shapely.buffer(shapely.linestrings(np.stack([A,B],1)),.95,cap_style="flat")); return g.difference(RB).area
+def rayon_min(ax):
+    a,b,c=ax[:-2],ax[1:-1],ax[2:]; u,v=b-a,c-b; cr=np.abs(u[:,0]*v[:,1]-u[:,1]*v[:,0]); L=np.linalg.norm(u,axis=1)*np.linalg.norm(v,axis=1)*np.linalg.norm(c-a,axis=1); return float((L/np.maximum(2*cr,1e-6)).min())
 def bez(p0,t0,p1,t1,k0=None,n=24):
-    d=np.linalg.norm(p1-p0); c=float(np.clip(t0@t1,-1,1)); k=d*(.36+.10*(1-c)) if k0 is None else k0; u=np.linspace(0,1,n)[:,None]; return (1-u)**3*p0+3*(1-u)**2*u*(p0+t0*k)+3*(1-u)*u*u*(p1-t1*k)+u**3*p1
+    if k0 is None:
+        d=np.linalg.norm(p1-p0); c=float(np.clip(t0@t1,-1,1)); k=d*(.36+.10*(1-c)); best=bez(p0,t0,p1,t1,(k,k),n); e=debord(best,p0,t0)
+        if e<.05: return best
+        cb=e*5+max(0,4-rayon_min(best))*4
+        for u in(.25,.45,.7,1.,1.35,1.8):
+            for v in(.25,.45,.7,1.,1.35,1.8):
+                q=bez(p0,t0,p1,t1,(d*u,d*v),n); cc=debord(q,p0,t0)*5+max(0,4-rayon_min(q))*4+.12*np.linalg.norm(np.diff(q,axis=0),axis=1).sum()
+                if cc<cb: cb,best=cc,q
+        return best
+    ka,kb=k0 if isinstance(k0,tuple) else (k0,k0); u=np.linspace(0,1,n)[:,None]; return (1-u)**3*p0+3*(1-u)**2*u*(p0+t0*ka)+3*(1-u)*u*u*(p1-t1*kb)+u**3*p1
 def bout(i,fin):
     q=CH[i]["p"]; a,b=(q[-2],q[-1]) if fin else (q[0],q[1]); t=(b-a)[[0,2]]; return (q[-1] if fin else q[0]),t/np.linalg.norm(t)
 def racc(i,j,n,**k):
     A,B=CH[i],CH[j]; p0,t0=bout(i,1); p1,t1=bout(j,0); 
     if k.get("demi"): ax=bez(p0[[0,2]],t0,p1[[0,2]],t1,9. if np.linalg.norm(p1-p0)<7 else 12.,30)
     else: ax=bez(p0[[0,2]],t0,p1[[0,2]],t1)
-    ys=np.linspace(p0[1],p1[1],len(ax)); c=add("racc",np.c_[ax[:,0],ys,ax[:,1]],min(VIT[A["cls"]],VIT[B["cls"]]) ,n=n,de=i,vers=j,tour=float(np.arctan2(t0[0]*t1[1]-t0[1]*t1[0],t0@t1)),za=A["e"]*2+(1 if A["sd"]>0 else 0),zb=B["e"]*2+(0 if B["sd"]>0 else 1)); A["suite"].append(c); CH[c]["suite"]=[j]; return c
+    if not k.get("demi") and k.pop("strict",False) and debord(ax,p0[[0,2]],t0)>1.2: return None
+    k.pop("strict",None); ys=np.linspace(p0[1],p1[1],len(ax)); c=add("racc",np.c_[ax[:,0],ys,ax[:,1]],min(VIT[A["cls"]],VIT[B["cls"]]) ,n=n,de=i,vers=j,tour=float(np.arctan2(t0[0]*t1[1]-t0[1]*t1[0],t0@t1)),za=A["e"]*2+(1 if A["sd"]>0 else 0),zb=B["e"]*2+(0 if B["sd"]>0 else 1)); A["suite"].append(c); CH[c]["suite"]=[j]; return c
 RR=27.
 # giratoire : chaque branche devient un petit carrefour sur l'anneau, parcouru dans le sens antihoraire vu du ciel
 arms=[]
@@ -88,7 +105,7 @@ for k in ENT:
                 if A["k"]==1 and an>.6 and len(opts)>1: continue
                 j=js[min(A["k"],len(js)-1)]
             else: j=js[0] if an>-.6 or len(js)==1 else js[-1]
-            racc(i,j,k); got+=1
+            got+=racc(i,j,k,strict=True) is not None
         if not got:
             an,js=min(opts,key=lambda o:abs(o[0])); racc(i,js[min(A["k"],len(js)-1)],k)
 # conflits entre raccordements d'un même carrefour

@@ -9,11 +9,11 @@ def bsp(P,u):
     return ((1-t)**3*g(i-1)+(3*t**3-6*t*t+4)*g(i)+(-3*t**3+3*t*t+3*t+1)*g(i+1)+t**3*g(i+2))/6
 # profils : L, l, garde, ceinture, stations (z relatif 0..1, haut capot/coffre/toit, largeur toit relative, 1 si habitacle), roues (z avant, arrière), rayon
 T={
- "citadine":dict(L=3.95,W=1.76,wb=(.80,3.28),r=.31,g=.19,st=[(0,.60,0),(.03,.70,0),(.10,.80,0),(.19,.90,0),(.255,.95,0),(.41,1.40,1),(.55,1.47,1),(.72,1.46,1),(.86,1.36,1),(.965,.96,0),(.99,.80,0),(1,.62,0)]),
- "berline":dict(L=4.65,W=1.83,wb=(.88,3.62),r=.33,g=.17,st=[(0,.56,0),(.025,.66,0),(.09,.76,0),(.20,.86,0),(.27,.91,0),(.42,1.36,1),(.54,1.43,1),(.66,1.41,1),(.80,1.12,1),(.86,1.0,0),(.965,.97,0),(.99,.84,0),(1,.62,0)]),
- "break":dict(L=4.62,W=1.82,wb=(.88,3.60),r=.33,g=.17,st=[(0,.56,0),(.025,.67,0),(.09,.78,0),(.19,.88,0),(.26,.93,0),(.40,1.39,1),(.54,1.47,1),(.72,1.47,1),(.88,1.42,1),(.975,1.0,0),(.992,.84,0),(1,.62,0)]),
- "suv":dict(L=4.48,W=1.88,wb=(.88,3.52),r=.36,g=.24,st=[(0,.70,0),(.025,.84,0),(.08,.97,0),(.17,1.04,0),(.24,1.08,0),(.37,1.56,1),(.52,1.66,1),(.72,1.65,1),(.88,1.56,1),(.975,1.12,0),(.992,.94,0),(1,.70,0)]),
- "utilitaire":dict(L=5.1,W=1.98,wb=(.92,4.10),r=.34,g=.22,st=[(0,.72,0),(.02,.90,0),(.06,1.05,0),(.11,1.16,0),(.15,1.24,0),(.255,1.86,1),(.36,2.06,1),(.60,2.10,1),(.90,2.08,1),(.975,2.02,1),(.992,1.5,0),(1,.8,0)]),
+ "citadine":dict(ph=0.7,L=3.95,W=1.76,wb=(.80,3.28),r=.31,g=.19,st=[(0,.60,0),(.03,.70,0),(.10,.80,0),(.19,.90,0),(.255,.95,0),(.41,1.40,1),(.55,1.47,1),(.72,1.46,1),(.86,1.36,1),(.965,.96,0),(.99,.80,0),(1,.62,0)]),
+ "berline":dict(ph=0.65,L=4.65,W=1.83,wb=(.88,3.62),r=.33,g=.17,st=[(0,.56,0),(.025,.66,0),(.09,.76,0),(.20,.86,0),(.27,.91,0),(.42,1.36,1),(.54,1.43,1),(.66,1.41,1),(.80,1.12,1),(.86,1.0,0),(.965,.97,0),(.99,.84,0),(1,.62,0)]),
+ "break":dict(ph=0.665,L=4.62,W=1.82,wb=(.88,3.60),r=.33,g=.17,st=[(0,.56,0),(.025,.67,0),(.09,.78,0),(.19,.88,0),(.26,.93,0),(.40,1.39,1),(.54,1.47,1),(.72,1.47,1),(.88,1.42,1),(.975,1.0,0),(.992,.84,0),(1,.62,0)]),
+ "suv":dict(ph=0.83,L=4.48,W=1.88,wb=(.88,3.52),r=.36,g=.24,st=[(0,.70,0),(.025,.84,0),(.08,.97,0),(.17,1.04,0),(.24,1.08,0),(.37,1.56,1),(.52,1.66,1),(.72,1.65,1),(.88,1.56,1),(.975,1.12,0),(.992,.94,0),(1,.70,0)]),
+ "utilitaire":dict(ph=0.9,L=5.1,W=1.98,wb=(.92,4.10),r=.34,g=.22,st=[(0,.72,0),(.02,.90,0),(.06,1.05,0),(.11,1.16,0),(.15,1.24,0),(.255,1.86,1),(.36,2.06,1),(.60,2.10,1),(.90,2.08,1),(.975,2.02,1),(.992,1.5,0),(1,.8,0)]),
 }
 def caisse(nom,c,du,dv):
     M=Mesh(); L,W,g=c["L"],c["W"],c["g"]; st=c["st"]; hw=W/2; S=[]; belt=max(h for u,h,k in st if not k)*.985 if nom!="utilitaire" else 1.16
@@ -42,15 +42,15 @@ def caisse(nom,c,du,dv):
     mat[(hc<c["g"]+.13)&(Vc[None]<3)]=PLAST
     # face avant et arrière : le bout est fermé par une calotte
     def bout(end):
-        i=0 if end==0 else du-1; sg=-1 if end==0 else 1; ring=G[i]; m=11; X=np.linspace(1,0,m); pts=np.stack([np.c_[ring[:,0]*x,ring[:,1],ring[:,2]+sg*.05*(1-x*x)] for x in X],1); return pts
+        i=0 if end==0 else du-1; sg=-1 if end==0 else 1; ring=G[i]; m=11 if dv>15 else 4; X=np.linspace(1,0,m); pts=np.stack([np.c_[ring[:,0]*x,ring[:,1],ring[:,2]+sg*.05*(1-x*x)] for x in X],1); return pts
     parts=[(G,mat)]
     for end in(0,1):
         B=bout(end); h=B[:,:,1]; hm=(h[:-1,:-1]+h[1:,1:])/2; xm=np.abs(B[:-1,:-1,0]+B[1:,1:,0])/2; top=B[...,1].max(); m=np.zeros(hm.shape,int); m[hm<g+.16]=PLAST; rel=(hm-g)/(top-g)
-        if end==0: m[(rel>.62)&(rel<.95)&(xm>hw*.50)]=PHARE; m[(rel>.30)&(rel<.55)&(xm<hw*.52)]=PLAST; m[(rel>.66)&(rel<.88)&(xm<hw*.40)]=PLAST; m[(rel>.36)&(rel<.5)&(xm<.24)]=PLAQUE
-        else: m[(rel>.58)&(rel<.97)&(xm>hw*.46)]=FEU; m[(rel>.60)&(rel<.8)&(xm<.26)]=PLAQUE
+        if end==0: m[(rel>.30)&(rel<.55)&(xm<hw*.52)]=PLAST; m[(rel>.66)&(rel<.88)&(xm<hw*.40)]=PLAST; m[(rel>.36)&(rel<.5)&(xm<.24)]=PLAQUE
+        else: m[(rel>.60)&(rel<.8)&(xm<.26)]=PLAQUE
         parts.append((B,m))
     # retour des phares et feux sur l'aile
-    z=zcn; fr=(z<-L/2+.30)&(hc>g+.62*(st[1][1]-g))&(hc<st[1][1]*1.0)&(Vc[None]<4.3)&(Vc[None]>1.6); ar=(z>L/2-.22)&(hc>g+.60*(st[-2][1]-g))&(hc<st[-2][1]*1.12)&(Vc[None]<4.3)&(Vc[None]>1.6); mat[fr&(mat==0)]=PHARE; mat[ar&(mat==0)]=FEU
+    z=zcn; fr=(z<-L/2+.30)&(hc>g+.62*(st[1][1]-g))&(hc<st[1][1]*1.0)&(Vc[None]<4.3)&(Vc[None]>1.6); ar=(z>L/2-.22)&(hc>g+.60*(st[-2][1]-g))&(hc<st[-2][1]*1.12)&(Vc[None]<4.3)&(Vc[None]>1.6); 
     dent={}
     for P,m in parts:
         du_,dv_=P.shape[:2]; tu=np.gradient(P,axis=0); tv=np.gradient(P,axis=1); N=np.cross(tv,tu); l=np.linalg.norm(N,axis=-1,keepdims=True); N=N/np.maximum(l,1e-9)
@@ -61,15 +61,19 @@ def caisse(nom,c,du,dv):
                 n=np.array([N[i,j],N[i,j+1],N[i+1,j+1],N[i+1,j]]); f=np.cross(q[1]-q[0],q[3]-q[0])+np.cross(q[3]-q[2],q[1]-q[2]); c_=q.mean(0)-np.array([0,.55,0]); f=f if f@(c_*[1,1,.6])>0 else -f; f/=np.linalg.norm(f)+1e-9; n=np.where((n@f)[:,None]<0,-n,n); k=int(m[i,j]); ao=np.clip(.45+(q[:,1]-g)*1.1,.35,1)
                 if k==VITRE: q=q-n*.012
                 for s in(1,-1):
-                    qq,nn=q*[s,1,1],n*[s,1,1]; M.add(qq,nn,qq[:,[2,1]],[[0,1,2],[0,2,3]],col=np.c_[np.full((4,3),.735),ao],cus=(k,0,0,0))
+                    qq,nn=q*[s,1,1],n*[s,1,1]; M.add(qq,nn,qq[:,[2,1]],[[0,1,2],[0,2,3]],col=np.c_[np.full((4,3),.735),ao],cus=(k,round(L*50),round(c["ph"]*150),round(W*100)))
     # bas de caisse, dessous sombre, puits de roue
     def bx(x0,x1,y0,y1,z0,z1,k,ao=1.):
         for ax,sg in((0,-1),(0,1),(1,-1),(1,1),(2,-1),(2,1)):
             lo,hi=np.array([x0,y0,z0]),np.array([x1,y1,z1]); o=[a for a in range(3) if a!=ax]; q=np.array([lo]*4,float); q[:,ax]=hi[ax] if sg>0 else lo[ax]; q[1,o[0]]=hi[o[0]]; q[2,o[0]]=hi[o[0]]; q[2,o[1]]=hi[o[1]]; q[3,o[1]]=hi[o[1]]; n=[0,0,0]; n[ax]=sg; M.add(q,n,q[:,[2,1]],[[0,1,2],[0,2,3]],col=(.735,.735,.735,ao),cus=(k,0,0,0))
     bx(-hw*.80,hw*.80,g+.02,.62,-L/2+.25,L/2-.25,NOIR,.3)
-    if dv>14:
+    def coque(x,y,z,a,b,d,k):   # rétroviseur ovoïde
+        th=np.linspace(0,2*np.pi,9); ph=np.linspace(-1.4,1.4,5); g_=np.array([[(x+a*math.cos(t)*math.cos(q)**.6,y+b*math.sin(t)*math.cos(q)**.6,z+d*math.sin(q)) for t in th] for q in ph]); n_=(g_-[x,y,z])/[a,b,d]**1 if False else (g_-np.array([x,y,z]))/np.array([a*a,b*b,d*d]); n_/=np.linalg.norm(n_,axis=-1,keepdims=True)+1e-9
+        for i in range(4):
+            for j in range(8): M.add([g_[i,j],g_[i,j+1],g_[i+1,j+1],g_[i+1,j]],[n_[i,j],n_[i,j+1],n_[i+1,j+1],n_[i+1,j]],[(0,0)]*4,[[0,1,2],[0,2,3]],col=(.735,.735,.735,1.),cus=(k,0,0,0))
+    if dv>15:
         for s in(-1,1):
-            zr=(st[ka-1][0]-.5)*L+.24*L/4.; yb=belt+.02; bx(*(sorted((s*hw*.96,s*(hw+.17)))),yb,yb+.13,zr,zr+.10,PEINT)
+            zr=(st[ka-1][0]-.5)*L+.24*L/4.; yb=belt+.02; bx(*(sorted((s*hw*.95,s*(hw+.03)))),yb+.03,yb+.06,zr+.02,zr+.07,PLAST); coque(s*(hw+.10),yb+.075,zr+.03,.085,.062,.055,PEINT)
             for zd in((.5,.70) if nom!="utilitaire" else (.33,)): zz=(zd-.5)*L; bx(*(sorted((s*hw*1.0,s*(hw*1.0+.022)))),belt-.13,belt-.10,zz,zz+.17,CHROME)
     return M
 def roue(n=18):
@@ -98,5 +102,5 @@ def bus(lod):
 if __name__=="__main__":
     pk=Pack(TMP+"/voitures"); D={}
     for n,c in T.items():
-        a,b=caisse(n,c,36,16),caisse(n,c,16,9); pk.add("voitures",n+"_0",a.arrays()); pk.add("voitures",n+"_1",b.arrays()); D[n]=dict(L=c["L"],W=c["W"],H=max(s[1] for s in c["st"])+.05,wb=[w-c["L"]/2 for w in c["wb"]],r=c["r"],voie=c["W"]/2-.13); print(n,a.tris,b.tris)
-    a=bus(0); pk.add("voitures","bus_0",a.arrays()); pk.add("voitures","bus_1",a.arrays()); D["bus"]=dict(L=11.9,W=2.5,H=3.05,wb=[-3.3,2.7],r=.48,voie=1.08); r=roue(); pk.add("voitures","roue_0",r.arrays()); r1=roue(8); pk.add("voitures","roue_1",r1.arrays()); pk.close(); json.dump(D,open(TMP+"/voitures_dim.json","w")); print("bus",a.tris,"roue",r.tris,r1.tris)
+        a,b,e=caisse(n,c,36,16),caisse(n,c,16,9),caisse(n,c,12,8); pk.add("voitures",n+"_0",a.arrays()); pk.add("voitures",n+"_2",e.arrays()); pk.add("voitures",n+"_1",b.arrays()); D[n]=dict(L=c["L"],W=c["W"],H=max(s[1] for s in c["st"])+.05,wb=[w-c["L"]/2 for w in c["wb"]],r=c["r"],voie=c["W"]/2-.13); print(n,a.tris,b.tris,e.tris)
+    a=bus(0); pk.add("voitures","bus_0",a.arrays()); pk.add("voitures","bus_1",a.arrays()); pk.add("voitures","bus_2",a.arrays()); D["bus"]=dict(L=11.9,W=2.5,H=3.05,wb=[-3.3,2.7],r=.48,voie=1.08); r=roue(); pk.add("voitures","roue_0",r.arrays()); r1=roue(8); pk.add("voitures","roue_1",r1.arrays()); pk.close(); json.dump(D,open(TMP+"/voitures_dim.json","w")); print("bus",a.tris,"roue",r.tris,r1.tris)

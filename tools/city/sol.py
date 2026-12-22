@@ -75,8 +75,8 @@ for e in E:
     if e.cls!="pont" or True:
         p,t,r=frame(e,np.linspace(s0,s1,max(2,int(L/3)+1))); z=zone(*p[len(p)//2]); wm,wc=WALKMAT[z]; s=np.linspace(s0,s1,len(p)); y=H(p)+SW
         for sd in(-1,1):
-            ua,ub=(e.half+CURB)*sd,(e.half+e.walk)*sd; A=p+r*ua; B=p+r*ub; poly=Polygon(list(map(tuple,A))+list(map(tuple,B[::-1]))).buffer(0)
-            if poly.geom_type!="Polygon" or poly.difference(corr.buffer(.05)).area>.5: continue
+            ua,ub=(e.half+CURB)*sd,(e.half+e.walk)*sd; A=p+r*ua; B=p+r*ub; poly=Polygon(list(map(tuple,A))+list(map(tuple,B[::-1])))
+            if not poly.is_valid or poly.difference(corr.buffer(.05)).area>.5 or poly.intersection(road).area>.02 or any(w_.intersects(poly) and w_.intersection(poly).area>.01 for w_ in walks): continue
             n=len(p); V=np.empty((2*n,3)); V[0::2]=np.c_[A[:,0],y,A[:,1]]; V[1::2]=np.c_[B[:,0],y,B[:,1]]
             T=[t for i in range(n-1) for t in([2*i,2*i+1,2*i+3],[2*i,2*i+3,2*i+2])]
             uv=np.empty((2*n,2)); uv[:,0]=np.repeat(s,2)/METRES[wm]; uv[0::2,1]=ua/METRES[wm]; uv[1::2,1]=ub/METRES[wm]
@@ -118,7 +118,7 @@ HT=cKDTree(H.P)
 for q in polys(walkrest):
     c=q.representative_point(); d,i=HT.query((c.x,c.y)); e=E[H.I[i]]; j=min(len(e.pts)-2,max(0,int(np.argmin(((e.pts-[c.x,c.y])**2).sum(1))))); t=e.pts[j+1]-e.pts[j]; wm,wc=WALKMAT[zone(c.x,c.y)]
     if e.cls in("pieton","ruelle"): wm,wc="paves",(.6,.57,.52,1)
-    surf(q,wm,y=SW,rot=math.atan2(t[1],t[0]),col=wc,mode=20,seg=4)
+    surf(q,wm,y=SW-.004,rot=math.atan2(t[1],t[0]),col=wc,mode=20,seg=4)
 # escaliers
 for e in E:
     if not hasattr(e,"stairs"): continue
@@ -235,11 +235,13 @@ e1=np.c_[Q[T[:,1]]-Q[T[:,0]],h[T[:,1]]-h[T[:,0]]]; e2=np.c_[Q[T[:,2]]-Q[T[:,0]],
 for k in range(3): np.add.at(nn,T[:,k],fn)
 nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; nn=nn[:,[0,2,1]]
 R=Mesh(); slope=1-nn[:,1]; sand=np.clip((2.6-h)/1.2,0,1)*(np.abs(dc)<60); rock=np.clip((slope-.10)/.14,0,1)*np.clip((h-.3)/1.,0,1)
-R.add(np.c_[Q[:,0],h,Q[:,1]],nn,Q/4.,T,col=np.c_[rock,np.clip(noise(Q[:,0],Q[:,1],21,.02)*.5+.5,0,1),sand,np.ones(len(Q))],cus=(0,0,0,0))
+R.add(np.c_[Q[:,0],h,Q[:,1]],nn,Q/4.,T,col=np.c_[rock,bois(Q),sand,np.ones(len(Q))],cus=(0,0,0,0))
 # --- écriture
 pk=Pack(TMP+"/sol")
 A=G.arrays(); secs=split_sectors(A)
-for k,a in sorted(secs.items()): pk.add("sol",f"{k[0]}_{k[1]}",a,((k[0]+.5)*CELL,6,(k[1]+.5)*CELL))
+for k,a in sorted(secs.items()):
+    for g,b in zip(("sol","solp"),scinde(a,1.,LAYER["granit"])):
+        if b is not None: pk.add(g,f"{k[0]}_{k[1]}",b,((k[0]+.5)*CELL,6,(k[1]+.5)*CELL))
 pk.add("relief","relief",R.arrays()); pk.close()
 # collision : mêmes triangles, bordures adoucies par une rampe pour ne pas arrêter un marcheur
 RP=Mesh()

@@ -10,6 +10,7 @@ uniform vec3 soleil_teinte = vec3(1.0);
 uniform float derive = 0.0;
 uniform float force = 1.0;
 uniform float etoiles = 0.0;
+uniform vec3 brume : source_color = vec3(0.6, 0.7, 0.8);
 vec3 lire(sampler2D t, vec2 uv) { vec3 v = textureLod(t, uv, 0.0).rgb; v *= v; return v / max(vec3(1.0) - v, vec3(0.03)); }
 float h1(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 void sky() {
@@ -27,5 +28,6 @@ void sky() {
 		c += l * etoiles * smoothstep(0.02, 0.35, EYEDIR.y) * vec3(0.8, 0.88, 1.0) * net;
 		vec3 lune = normalize(vec3(-0.45, 0.62, 0.55)); float m = dot(EYEDIR, lune); c += etoiles * net * vec3(0.95, 0.96, 0.9) * (smoothstep(0.99965, 0.99975, m) * 3.0 + pow(max(m, 0.0), 700.0) * 0.25);
 	}
-	COLOR = c * force;
+	// l'horizon fond dans la même brume que la mer et les collines
+	COLOR = mix(c * force, brume, smoothstep(0.085, -0.004, EYEDIR.y) * 0.92);
 }

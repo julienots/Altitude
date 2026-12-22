@@ -17,4 +17,5 @@ func run() -> void:
 		var s := RenderingServer
 		print("%s  appels %d  tri %d  objets %d  détail %d" % [n, s.get_rendering_info(s.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), s.get_rendering_info(s.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), s.get_rendering_info(s.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), city.sectors.shown_count()])
 		get_viewport().get_texture().get_image().save_png(out + "/" + n + ".png")
+	for z in city.passants.gens.slice(0, 6): print("passant ", z.pos)
 	get_tree().quit()

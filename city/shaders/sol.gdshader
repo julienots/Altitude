@@ -44,6 +44,10 @@ void fragment() {
 	}
 	vec3 t, b; if (plat) { vec3 dp1 = dFdx(w), dp2 = dFdy(w); vec2 d1 = dFdx(UV), d2 = dFdy(UV); float det = d1.x * d2.y - d1.y * d2.x; t = normalize((dp1 * d2.y - dp2 * d1.y) * sign(det) + vec3(1e-6, 0, 0)); b = -normalize((dp2 * d1.x - dp1 * d2.x) * sign(det) + vec3(0, 0, 1e-6)); } else { t = normalize(vec3(n.z, 0, -n.x)); b = cross(n, t); }
 	n = normalize(n + (t * nt.x + b * nt.y) * smoothstep(120.0, 20.0, dist));
+	if (mode == 22) { // bassins : eau calme, fond sombre, rides légères
+		vec2 q = w.xz; nt = (vec2(bruit(q * 1.6 + temps * 0.35), bruit(q * 1.6 - temps * 0.3 + 20.0)) - 0.5) * 0.10 + (vec2(bruit(q * 5.0 + temps * 0.8), bruit(q * 5.0 - temps * 0.7 + 9.0)) - 0.5) * 0.05 * smoothstep(60.0, 8.0, dist);
+		n = normalize(vec3(nt.x, 1.0, nt.y)); alb = mix(vec3(0.010, 0.022, 0.018), vec3(0.030, 0.045, 0.028), gros) * 1.2; ru = 0.05; fl = 0.6;
+	}
 	ALBEDO = alb; ROUGHNESS = clamp(ru, 0.03, 1.0); SPECULAR = 0.5; AO = clamp(COLOR.a * mix(1.0, e.a, 0.7) * mix(0.18, 1.0, ciel), 0.0, 1.0); AO_LIGHT_AFFECT = 0.0;
 	EMISSION = alb * (lampes(w, n) + rebond * rebond_force * (1.0 - ciel * 0.6)); 
 	if (nuit > 0.01 && mouille > 0.01) EMISSION += lampes(w, n) * (0.05 + 0.25 * fl) * mouille;

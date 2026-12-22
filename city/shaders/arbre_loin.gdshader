@@ -19,7 +19,7 @@ void fragment() {
 	if (f < 0.99 && 1.0 - trame(FRAGCOORD.xy) > f) discard;
 	vec4 c = texture(atlas, uvv); if (c.a < 0.38) discard;
 	vec3 n = normalize(wn); vec4 m = lire_monde(w); float ciel = ciel_visible(m, w.y); float dist = length(CAMERA_POSITION_WORLD - w);
-	ALBEDO = c.rgb * tv * 1.35; ROUGHNESS = 0.9; SPECULAR = 0.15; AO = mix(0.35, 1.0, ciel) * (haut > 0.5 ? 1.0 : 0.72); AO_LIGHT_AFFECT = 0.0; EMISSION = ALBEDO * lampes(w, vec3(0.0)) * 0.6;
+	vec3 al = mix(c.rgb, vec3(dot(c.rgb, vec3(0.3, 0.6, 0.1))), 0.2); ALBEDO = al * tv * 1.25; ROUGHNESS = 0.9; SPECULAR = 0.15; AO = mix(0.35, 1.0, ciel) * (haut > 0.5 ? 1.0 : 0.72); AO_LIGHT_AFFECT = 0.0; EMISSION = ALBEDO * lampes(w, vec3(0.0)) * 0.6;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); vec2 u = abs(w.xz); lit_loin = max(u.x, u.y) < 880.0 ? soleil_lointain(w + vec3(0, hh * 0.35, 0), n, dist) : 1.0;
 }
 void light() { float nl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit_loin : 1.0) * clamp(nl * 0.8 + 0.2, 0.0, 1.0) / PI; }

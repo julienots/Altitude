@@ -20,12 +20,12 @@ void fragment() {
 	vec4 c = texture(feuillage, vec3(UV, k.x)); float feuille = k.w; if (feuille > 0.5 && c.a < 0.36) discard;
 	vec3 n = normalize(wn); vec3 v = normalize(CAMERA_POSITION_WORLD - w); if (feuille < 0.5 && !FRONT_FACING) n = -n;
 	vec4 m = lire_monde(w); float ciel = ciel_visible(m, w.y); float dist = length(CAMERA_POSITION_WORLD - w);
-	ALBEDO = c.rgb * 2.0 * vers_lineaire(COLOR.rgb) * mix(1.0, 1.5, feuille) * (1.0 - 0.25 * mouille); ROUGHNESS = mix(0.95, 0.62, feuille); SPECULAR = 0.25;
+	vec3 al = c.rgb * 2.0 * vers_lineaire(COLOR.rgb); al = mix(al, vec3(dot(al, vec3(0.3, 0.6, 0.1))), feuille > 0.5 ? 0.22 : 0.35) * (feuille > 0.5 ? vec3(0.92, 1.0, 1.02) : vec3(1.05)); ALBEDO = al * mix(1.15, 1.32, feuille) * (1.0 - 0.25 * mouille); ROUGHNESS = mix(0.95, 0.62, feuille); SPECULAR = 0.25;
 	AO = COLOR.a * mix(0.35, 1.0, ciel); AO_LIGHT_AFFECT = 0.0; EMISSION = ALBEDO * lampes(w, vec3(0.0, 0.3, 0.0)) * 0.8;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); lit_loin = soleil_lointain(w + vec3(0, 1.5, 0), n, dist) * mix(1.0, COLOR.a, 0.7);
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT); float a = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit_loin : 1.0);
-	float dos = pow(clamp(dot(-LIGHT, VIEW), 0.0, 1.0), 3.0) * 0.55 * k.w;
+	float dos = pow(clamp(dot(-LIGHT, VIEW), 0.0, 1.0), 3.0) * 0.30 * k.w;
 	DIFFUSE_LIGHT += LIGHT_COLOR * a * (clamp(nl * 0.75 + 0.25 * k.w, 0.0, 1.0) + dos) / PI;
 }

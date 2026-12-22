@@ -6,6 +6,7 @@ var mats := {}                 # nom -> ShaderMaterial
 var info: Array = []           # fiches des bâtiments
 var origin := {}               # secteur -> infos de chargement
 var detail_radius := 85.0
+var portee_ombre := 78.0
 var fade: Array[Dictionary] = []
 var _vis := Image.create(64, 64, false, Image.FORMAT_R8)
 var _vis_tex: ImageTexture
@@ -38,7 +39,7 @@ func setup(teintes: PackedVector3Array) -> void:
 func common(monde: Texture2D, lampes: Texture2D, ombre: Texture2D) -> Array[ShaderMaterial]:
 	var l: Array[ShaderMaterial] = []
 	for k in mats:
-		var m: ShaderMaterial = mats[k]; m.set_shader_parameter(&"carte_monde", monde); m.set_shader_parameter(&"carte_lampes", lampes); m.set_shader_parameter(&"carte_ombre", ombre); l.append(m)
+		var m: ShaderMaterial = mats[k]; m.set_shader_parameter(&"carte_monde", monde); m.set_shader_parameter(&"carte_lampes", lampes); m.set_shader_parameter(&"carte_ombre", ombre); m.set_shader_parameter(&"ombre_debut", portee_ombre * 0.62); m.set_shader_parameter(&"ombre_fin", portee_ombre * 0.92); m.set_shader_parameter(&"passage", Vector2(42.0, 50.0)); l.append(m)
 	return l
 
 func _mesh(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) -> MeshInstance3D:
@@ -61,9 +62,11 @@ func load_base(files: PackedStringArray) -> void:
 func _add_base(key: String, r: Dictionary) -> void:
 	var m: Dictionary = r.m; var o: Dictionary = r.o; var d := {}
 	if m.has("sol"): d.sol = _mesh(self, m.sol, mats.sol, o.sol)
+	if m.has("solp"): d.solp = _mesh(self, m.solp, mats.sol, o.solp); d.solp.visibility_range_end = 260.0
+	if m.has("mp"): d.mp = _mesh(self, m.mp, mats.masse, o.mp); d.mp.visibility_range_end = 360.0
 	if m.has("m"):
 		d.m = _mesh(self, m.m, mats.masse, o.m)
-		_mesh(self, m.m, mats.ombre, o.m, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY).visibility_range_end = 330.0
+		_mesh(self, m.m, mats.ombre, o.m, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY).visibility_range_end = 210.0
 	if m.has("ma"): d.ma = _mesh(self, m.ma, mats.ajoure_masse, o.ma); d.ma.visibility_range_end = 320.0
 	_masses[key] = d
 
@@ -128,3 +131,20 @@ func _fade_step(dt: float) -> void:
 	if changed: _vis_tex.update(_vis)
 
 func shown_count() -> int: return _shown.size()
+
+## Occlusion : boîtes pleines, légèrement rentrées, posées dans les immeubles. Une grille par secteur.
+func occlusion() -> void:
+	var par := {}
+	for b in info:
+		if b.top - b.y < 7.0 or b.nom != "": continue
+		for h in b.hulls:
+			if not h.has("c") or h.y1 - h.y0 < 7.0: continue
+			var c := PackedVector2Array(); for v in h.c: c.append(Vector2(v[0], v[1]))
+			var g := Geometry2D.offset_polygon(c, -0.6)
+			if g.is_empty() or g[0].size() < 3: continue
+			var l: Array = par.get_or_add(b.s, [PackedVector3Array(), PackedInt32Array()]); var p: PackedVector2Array = g[0]; var o: int = l[0].size(); var n := p.size()
+			for q in p: l[0].append(Vector3(q.x, h.y0 + 0.2, q.y)); l[0].append(Vector3(q.x, h.y1 - 0.6, q.y))
+			for i in n: var j := (i + 1) % n; l[1].append_array([o + i * 2, o + j * 2, o + j * 2 + 1, o + i * 2, o + j * 2 + 1, o + i * 2 + 1])
+			for i in range(1, n - 1): l[1].append_array([o + 1, o + i * 2 + 1, o + i * 2 + 3])
+	for k in par:
+		var a := ArrayOccluder3D.new(); a.set_arrays(par[k][0], par[k][1]); var n := OccluderInstance3D.new(); n.occluder = a; add_child(n)

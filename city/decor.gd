@@ -10,10 +10,12 @@ const AMPOULES := {"lampadaire": [[Vector3(1.9, 8.40, 0)], Color(1, 0.80, 0.52),
 var portee := 1.0
 var trafic: Node3D
 var focus := Vector3.ZERO
+var vue := Vector3.ZERO      # direction de la caméra à plat ; nulle = tout garder
 var _t := {}               # type -> {x: Array[Transform3D], c: cases, o: mm, a: mm, r: portée}
 var _ordre: Array = []
 var _i := 0
 var _vu := {}
+var _cap := {}
 var _arbres := {}
 var _feux: Array = []
 var _lent: MultiMesh
@@ -42,7 +44,7 @@ func setup(d: Dictionary, sec: Node3D, circ: Node3D) -> void:
 	var f: PackedFloat32Array = d.foret
 	for i in range(0, f.size(), 6):
 		var e := int(f[i + 3]); var k := ESPECES[e]; var x := Transform3D(Basis(Vector3.UP, f[i + 5]).scaled(Vector3.ONE * f[i + 4]), Vector3(f[i], f[i + 1], f[i + 2])); loin.append([x.origin, e, f[i + 4], f[i + 5]]); _arbres[k].append(x)
-	for k in _arbres: _t[k] = {"x": _arbres[k], "c": _cases(_arbres[k]), "r": 62.0, "o": _multi(pa.m[k], sec.mats.arbre, 150, true), "a": null}; _ordre.append(k)
+	for k in _arbres: _t[k] = {"x": _arbres[k], "c": _cases(_arbres[k]), "r": 54.0, "o": _multi(pa.m[k], sec.mats.arbre, 150, true), "a": null}; _ordre.append(k)
 	_silhouettes(loin, sec, d.arbres_dim)
 	_collisions(o)
 	_halos(sec)
@@ -109,12 +111,14 @@ func _oiseaux(m: Mesh, mat: Material) -> void:
 
 func _remplir(k: String, p: Vector3) -> void:
 	var t: Dictionary = _t[k]; var r: float = t.r * portee; var n := 0; var mm: MultiMesh = t.o.multimesh; var ma: MultiMesh = t.a.multimesh if t.a else null
-	var q := p; if k in ESPECES: r = 62.0
+	var q := p; var coupe := not k in ESPECES and vue != Vector3.ZERO
+	if not coupe and k in ESPECES: r = 54.0
 	for x in range(floori((q.x - r) / CASE), floori((q.x + r) / CASE) + 1):
 		for z in range(floori((q.z - r) / CASE), floori((q.z + r) / CASE) + 1):
 			for i in t.c.get(Vector2i(x, z), PackedInt32Array()):
 				var tr: Transform3D = t.x[i]
-				if n >= mm.instance_count or tr.origin.distance_squared_to(p) > r * r: continue
+				var e := tr.origin - p; var d2 := e.length_squared()
+				if n >= mm.instance_count or d2 > r * r or (coupe and d2 > 1200.0 and e.x * vue.x + e.z * vue.z < 0.12 * sqrt(d2)): continue
 				mm.set_instance_transform(n, tr); mm.set_instance_color(n, Color.WHITE)
 				if ma: ma.set_instance_transform(n, tr); ma.set_instance_color(n, Color.WHITE)
 				n += 1
@@ -124,9 +128,9 @@ func _remplir(k: String, p: Vector3) -> void:
 func update(p: Vector3, vel: Vector3, dt: float, nuit: float, wet: float, now := false) -> void:
 	focus = p; var q := p + vel * 0.4
 	if now: for k in _ordre: _remplir(k, q); _vu[k] = q
-	for _j in 3:
+	for _j in 4:
 		_i = (_i + 1) % _ordre.size(); var k: String = _ordre[_i]
-		if _vu.get(k, Vector3.INF).distance_squared_to(q) > (9.0 if k in ESPECES else 36.0): _remplir(k, q); _vu[k] = q
+		if _vu.get(k, Vector3.INF).distance_squared_to(q) > (9.0 if k in ESPECES else 36.0) or (vue.dot(_cap.get(k, Vector3.ZERO)) < 0.94 and not k in ESPECES): _remplir(k, q); _vu[k] = q; _cap[k] = vue
 	_lent_t -= dt
 	if _lent_t <= 0.0 or now: _lent_t = 0.25; _lentilles(p)
 	_pluie.visible = wet > 0.04

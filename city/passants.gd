@@ -24,7 +24,7 @@ var _tic := 0
 func setup(res, circ: Node3D, sec: Node3D) -> void:
 	reseau = res; trafic = circ; var p: Dictionary = Paquet.lire(load("res://city/data/objets.res"))
 	_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D; _mm.use_colors = true; _mm.use_custom_data = true; _mm.mesh = p.m.silhouette; _mm.instance_count = 110; _mm.visible_instance_count = 0
-	var i := MultiMeshInstance3D.new(); i.multimesh = _mm; i.material_override = sec.mats.foule; i.layers = 2; i.custom_aabb = AABB(Vector3(-2000, -20, -2000), Vector3(4000, 300, 4000)); i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(i)
+	var i := MultiMeshInstance3D.new(); i.multimesh = _mm; i.material_override = sec.mats.foule; i.layers = 2; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-2000, -20, -2000), Vector3(4000, 300, 4000)); i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(i)
 	_avatars = ResourceLoader.exists("res://characters/avatar.gd"); var scr: GDScript = load("res://characters/avatar.gd") if _avatars else null
 	for k in max_avatars:
 		var c := Corps.new(); c.groupe = self; c.position.y = -300.0 - k * 4.0; add_child(c); _corps.append(c)
@@ -160,7 +160,7 @@ func _physics_process(dt: float) -> void:
 		if p.corps:
 			p.corps.global_transform = Transform3D(Basis(Vector3.UP, atan2(-p.dir.x, -p.dir.z)), p.pos + lat)
 			if p.corps.avatar: p.corps.avatar.move_velocity = p.dir * p.v; continue
-		if n < _mm.instance_count and (not loin or _tic % 2 == 0 or true):
+		if n < _mm.instance_count and (not loin or (p.pos - focus).dot(trafic.vue) > 0.0 or trafic.vue == Vector3.ZERO):
 			_mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, atan2(-p.dir.x, -p.dir.z)) * Basis.from_scale(Vector3.ONE * (0.93 + 0.12 * p.perso.b)), p.pos + lat)); _mm.set_instance_color(n, p.haut); _mm.set_instance_custom_data(n, Color(p.perso.r, p.v, p.perso.b, p.perso.a)); n += 1
 	_mm.visible_instance_count = n
 	for a in trafic.libres: ob.append([a.xf.origin, 1.7])

@@ -42,6 +42,6 @@ func build(f: FileAccess, e: Dictionary) -> ArrayMesh:
 	f.seek(int(e.k)); var k := f.get_buffer(n * 4)
 	f.seek(int(e.t)); var t := f.get_buffer(int(e.i) * 4).to_int32_array()
 	a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = nr; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_CUSTOM0] = k; a[Mesh.ARRAY_INDEX] = t
-	if e.g in ["sol", "m", "ma"] or e.has("deux"): a[Mesh.ARRAY_TEX_UV2] = uv2
+	if e.g in ["sol", "solp", "m", "mp", "ma"] or e.has("deux"): a[Mesh.ARRAY_TEX_UV2] = uv2
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, FLAGS)
 	return m

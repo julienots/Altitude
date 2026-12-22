@@ -181,7 +181,7 @@ class Maker:
     def cap(s,c,y,mat,pal,ao=1.,lv=3):
         V,T=tri(Polygon(c)); 
         for bit,o in((1,s.d),(2,s.f)):
-            if lv&bit: o.caps=getattr(o,"caps",[]); o.caps.append((np.c_[V[:,0],np.full(len(V),y),V[:,1]],T,mat,o.pal[pal],ao))
+            if lv&bit: o.caps=getattr(o,"caps",[]); o.caps.append((np.c_[V[:,0],np.full(len(V),y),V[:,1]],T,mat,o.pal[pal] if isinstance(pal,int) else pal,ao))
     def bx(s,cx,cz,y,sx,sy,sz,ang,mat,pal,lv=1,faces="nsewt",ao=1.,col=None):
         ca,sa=math.cos(ang),math.sin(ang); ax,az=np.array([ca,sa])*sx/2,np.array([-sa,ca])*sz/2; C=np.array([cx,cz]); P=[C-ax-az,C+ax-az,C+ax+az,C-ax+az]; q=lambda p,yy:(p[0],yy,p[1])
         for bit,o in((1,s.d),(2,s.f)):
@@ -211,7 +211,10 @@ class Maker:
             if L<.05: continue
             nr=(-d[1]/L,0,d[0]/L)
             for o in(s.d,s.f): o.quad([(a[0],V.top,a[1]),(b[0],V.top,b[1]),(b[0],V.top+par,b[1]),(a[0],V.top+par,a[1])],nr,mp,pp,[.55,.55,.9,.9])
-        s.cap(i,V.top,mat,P_SOCLE,.92); s.b.roofs.append((Polygon(c),V.top))
+        if mat=="gravillon":   # revêtements de toiture variés : gravier, étanchéité sombre, membrane claire, dalles, toiture plantée
+            mat,ct=s.b.rng.choice([("gravillon",[.60,.58,.54]),("gravillon",[.44,.44,.45]),("beton_use",[.34,.35,.37]),("beton_use",[.40,.36,.34]),("enduit_vieux",[.80,.80,.78]),("dalles_beton",[.66,.62,.56]),("dalles",[.72,.56,.44]),("herbe",[.62,.66,.50])])
+        else: ct=P_SOCLE
+        s.cap(i,V.top,mat,ct,.92); s.b.roofs.append((Polygon(c),V.top))
         if equip: s.equipment(Polygon(i),V.top)
     def equipment(s,poly,y,dens=1.):
         r=s.b.rng; free=poly.buffer(-1.0); 
@@ -222,6 +225,14 @@ class Maker:
                 x0,z0,x1,z1=free.bounds; p=(r.uniform(x0,x1),r.uniform(z0,z1)); q=shapely.affinity.rotate(box(p[0]-w/2-m,p[1]-d/2-m,p[0]+w/2+m,p[1]+d/2+m),ang,use_radians=True)
                 if free.contains(q) and not any(q.intersects(u) for u in used): used.append(q); return p
         A=free.area
+        if A>90:   # bacs plantés, chemins techniques et pergolas : lisibles du ciel
+            for _ in range(1+int(A>260)+int(A>600)):
+                w_,d_=r.uniform(4,8),r.uniform(2.4,4.6); p=spot(w_,d_)
+                if not p: continue
+                g=r.random()
+                if g<.45: s.bx(*p,y,w_,.45,d_,ang,"beton_banche",P_TRIM,3); s.bx(*p,y+.45,w_-.3,.10,d_-.3,ang,"garrigue" if r.random()<.5 else "herbe",P_NEUTRE,3,"t")
+                elif g<.75: s.bx(*p,y,w_,.10,d_,ang,"bois",P_BOIS,3); [s.bx(p[0]+math.cos(ang)*u,p[1]+math.sin(ang)*u,y+2.35,.09,.12,d_,ang,"peinture",P_FER,3) for u in np.linspace(-w_/2+.1,w_/2-.1,6)]; [s.bx(p[0]+math.cos(ang)*u-math.sin(ang)*v,p[1]+math.sin(ang)*u+math.cos(ang)*v,y+.1,.1,2.25,.1,ang,"peinture",P_FER,1) for u in(-w_/2+.1,w_/2-.1) for v in(-d_/2+.1,d_/2-.1)]
+                else: s.bx(*p,y+.3,w_,1.5,d_,ang,"tole",P_NEUTRE,3); s.bx(*p,y+1.8,w_*.8,.12,d_*.8,ang,"rideau",P_FER,3)
         p=spot(3.2,4.4)
         if p:   # édicule d'escalier et sa porte
             s.bx(*p,y,2.6,2.6,3.8,ang,"enduit_vieux",P_MUR,3); s.bx(*p,y+2.6,2.9,.12,4.1,ang,"beton_banche",P_SOCLE,3); q=np.array(p)+np.array([-math.sin(ang),math.cos(ang)])*1.92; s.bx(q[0],q[1],y,.9,2.05,.06,ang,"peinture",P_VOLET,1); s.b.boxes.append((p,y,2.6,2.7,3.8,ang))
@@ -229,7 +240,7 @@ class Maker:
             p=spot(1.2,.6)
             if not p: break
             nn=r.choice([1,1,2,3]); s.bx(*p,y,1.05,.12,.5,ang,"peinture",P_FER,1)
-            for j in range(1): s.bx(p[0],p[1],y+.12,1.0,.85*(1+.0*nn),.42,ang,"peinture",P_TRIM,1); q=np.array(p)+np.array([-math.sin(ang),math.cos(ang)])*.215; s.bx(q[0],q[1],y+.2,.66,.66,.02,ang,"rideau",P_FER,1)
+            for j in range(1): s.bx(p[0],p[1],y+.12,1.0,.85*(1+.0*nn),.42,ang,"peinture",P_TRIM,3); q=np.array(p)+np.array([-math.sin(ang),math.cos(ang)])*.215; s.bx(q[0],q[1],y+.2,.66,.66,.02,ang,"rideau",P_FER,1)
         if A>120:
             p=spot(5,1.2)
             if p:   # gaine de ventilation coudée
@@ -481,6 +492,8 @@ if __name__=="__main__":
     def emit(i,b,meshes,c):
         global tot,mx
         D,F,AD,AF=meshes; o=np.array([float(np.mean(c[:,0])),b.y0,float(np.mean(c[:,1]))]); sec=sector(o[0],o[2]); g=f"{sec[0]}_{sec[1]}"; dA,fA,aA,aF=D.arrays(),F.arrays(),AD.arrays(),AF.arrays()
+        for A in(dA,fA):    # seuils et marches au ras du trottoir : relevés de 12 mm pour ne jamais partager son plan
+            if A is not None: q=(np.abs(A["p"][:,1]-b.y0)<.008)&(A["n"][:,1]>.99); A["p"]=A["p"].copy(); A["p"][q,1]+=.012
         t=len(dA["t"])+(len(aA["t"]) if aA else 0); tot+=t; mx=max(mx,t); pk.add("d_"+g,f"{i}_o",dA,o); pk.add("d_"+g,f"{i}_a",aA,o)
         for M,A in((F1,fA),(A1,aF)):
             if A is None: continue
@@ -499,7 +512,9 @@ if __name__=="__main__":
         if i%200==0: print(i,round(time.time()-T0,1),flush=True)
     for k,(b,ms,c) in enumerate(extra): emit(len(B_)+k,b,ms,c)
     for M,g in((F1,"m"),(A1,"ma")):
-        for sec,m in M.items(): pk.add(g,f"{sec[0]}_{sec[1]}",m.arrays(),((sec[0]+.5)*CELL,6,(sec[1]+.5)*CELL))
+        for sec,m in M.items():
+            for h,a in zip((g,g+"p"),scinde(m.arrays(),1.05) if g=="m" else (m.arrays(),None)):
+                if a is not None: pk.add(h,f"{sec[0]}_{sec[1]}",a,((sec[0]+.5)*CELL,6,(sec[1]+.5)*CELL))
     import reperes; json.dump(reperes.LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1)
     pk.close(); json.dump(info,open(TMP+"/bat_info.json","w")); json.dump([[float(x) for x in lin(np.array(c))] for c in PALB],open(TMP+"/teintes.json","w")); pickle.dump(dict(TILES=TILES,PALB=PALB),open(TMP+"/tuiles.pkl","wb"))
     print("bâtiments",len(info),"tri niveau 0",tot,"max",mx,"tri niveau 1",sum(m.tris for m in F1.values()),"+",sum(m.tris for m in A1.values()),"tuiles",len(TILES),round(time.time()-T0,1),"s")
