@@ -89,6 +89,7 @@ func play(id: StringName) -> void:
 	var guard := 0
 	var last := -1
 	var at_step := 0
+	var surprises := 0
 	# Échec volontaire dès la première étape de reprise jouable : écran, raison, relance au bon endroit.
 	while m.current_id == id:
 		guard += 1
@@ -96,6 +97,7 @@ func play(id: StringName) -> void:
 		if m.runner.index != last:
 			last = m.runner.index
 			at_step = 0
+			G.input.set_held(&"interact", false)
 			if OS.get_environment("DETAIL") != "": print("    ", id, " étape ", last, " ", m.runner.def.etapes[last].type)
 		at_step += 1
 		if at_step > 60 * 75:
@@ -118,6 +120,8 @@ func play(id: StringName) -> void:
 			last = -1
 			continue
 		if m.state == m.State.DEFEAT:
+			surprises += 1
+			if surprises > 5: ok(false, "trop d'échecs : %s" % id); m.abandon(); return
 			ok(false, "%s : échec inattendu à l'étape %d, « %s »" % [id, last, G.hud.menus._args.get("raison", "?")])
 			if OS.get_environment("STRICT") != "" or guard > 60 * 60 * 6: m.abandon(); return
 			G.hud.menus.close()
@@ -125,6 +129,7 @@ func play(id: StringName) -> void:
 			last = -1
 		await act(at_step)
 		max_tokens = maxi(max_tokens, _squad.count())
+	G.input.release_all()
 	ok(m.progress.done.has(id), "%s terminée en %.0f s simulées" % [id, guard / 60.0])
 	print("  %s : jouée, %.0f s simulées, %.1f s réelles" % [id, guard / 60.0, (Time.get_ticks_msec() - t0) / 1000.0])
 	await ticks(5)
@@ -203,19 +208,25 @@ func strike() -> void:
 
 func work(n: int, sneak := false) -> void:
 	if n % 30 != 10: return
-	for k in m.interactions:
+	for k in m.interactions.keys():
 		var i: Dictionary = m.interactions[k]
 		if i.owner != m.runner: continue
 		var at: Vector3 = i.node.global_position if i.has("node") else i.pos
 		if sneak:
-			# Passer quand personne ne regarde ce côté.
+			# Passer quand tous les gardes proches viennent de lui tourner le dos ; sinon attendre loin de là.
+			var clear := true
 			for g in m.runner.step.guards:
-				if is_instance_valid(g) and g.global_position.distance_to(at) < 18.0 and Vector3.FORWARD.rotated(Vector3.UP, g._heading).dot((at - g.global_position).normalized()) > 0.1: return
-		go(m.Terrain.free_spot(at + Vector3(0, 0, 1.3), 0.4, at.y) + Vector3.UP * 0.05)
+				if not is_instance_valid(g) or g.global_position.distance_to(at) > 19.0: continue
+				if Vector3.FORWARD.rotated(Vector3.UP, g._heading).dot((at - g.global_position).normalized()) > -0.15 or g.global_position.distance_to(g.patrol[g._patrol_i]) < 5.0: clear = false
+			if not clear: continue
+		var high: bool = at.y - m.Terrain.ground(at).y > 4.0 and not m.Terrain.ray(at + Vector3.UP, at + Vector3.DOWN * 1.5, 1)
+		if high: p.suited = true; go(at + Vector3(0, 0, 1.6)); p._take_off(); p.velocity = Vector3.ZERO
+		else: go(m.Terrain.free_spot(at + Vector3(0, 0, 1.3), 0.4, at.y) + Vector3.UP * 0.05)
 		await ticks(4)
 		if m.current.is_empty(): continue
 		G.input.set_held(&"interact", true)
 		await ticks(int(float(i.hold) * 60) + 6)
+		if sneak: go(m.Terrain.point([&"tour_helion_parvis", Vector3(0, 0, 40)]))
 		G.input.set_held(&"interact", false)
 		await ticks(2)
 		return
@@ -326,12 +337,12 @@ func test_tokens() -> void:
 		if near:
 			var d: Vector3 = near.global_position - p.global_position
 			G.camera.yaw = atan2(-d.x, -d.z)
-			G.input.move = Vector2(0, -1) if Vector2(d.x, d.z).length() > 2.0 else Vector2.ZERO
+			G.input.touch_stick = Vector2(0, -1) if Vector2(d.x, d.z).length() > 2.0 else Vector2.ZERO
 		if t % 24 == 0: G.input.set_held(&"attack", true)
 		if t % 24 == 3: G.input.set_held(&"attack", false)
 		t += 1
 		await ticks(1)
-	G.input.move = Vector2.ZERO
+	G.input.touch_stick = Vector2.ZERO
 	G.input.release_all()
 	ok(alive.call() == 0, "le héros les met hors combat avec les boutons (%.0f s, reste %d)" % [t / 60.0, alive.call()])
 	for e in gang: if is_instance_valid(e): e.queue_free()
@@ -346,6 +357,7 @@ func test_world() -> void:
 	go(m.Terrain.point(&"place_centrale") + Vector3.UP * 0.1)
 	await ticks(30)
 	for k in m.world.EVENTS:
+		var won: int = m.progress.stats.delits
 		m.world.launch(k)
 		await ticks(4)
 		ok(m.world.event.active, "délit %s lancé" % k)
@@ -357,7 +369,7 @@ func test_world() -> void:
 			await act(n % 4000 + 1)
 			m.runner = keep
 		m.runner = keep
-		ok(n < 60 * 120, "délit %s réglé (%.0f s)" % [k, n / 60.0])
+		ok(m.progress.stats.delits == won + 1, "délit %s réglé (%.0f s)" % [k, n / 60.0])
 		if n >= 60 * 120: m.world.stop_event()
 		await ticks(5)
 	ok(m.progress.stats.delits >= 4, "délits comptés : %d" % m.progress.stats.delits)

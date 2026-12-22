@@ -320,7 +320,7 @@ func _sense(dt: float) -> void:
 		_since_seen = 0.0
 		if not alerted:
 			# On reconnaît une silhouette d'autant plus vite qu'elle est proche, en face, et qu'elle bouge.
-			var rate := lerpf(2.6, 0.45, clampf(d / float(spec.vue), 0.0, 1.0)) * lerpf(0.6, 1.0, clampf(ahead, 0.0, 1.0))
+			var rate := lerpf(2.0, 0.35, clampf(d / float(spec.vue), 0.0, 1.0)) * lerpf(0.6, 1.0, clampf(ahead, 0.0, 1.0))
 			if target == Game.player and Game.player.speed > 6.0: rate *= 1.6
 			awareness = minf(1.0, awareness + rate * step)
 			if awareness >= 1.0: alert(_seen_at)
