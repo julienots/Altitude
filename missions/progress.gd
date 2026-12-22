@@ -19,10 +19,10 @@ const SKILLS := {
 	&"reprise": {"branche": "Pouvoirs", "nom": "Reprise", "texte": "Chaque adversaire neutralisé rend 12 points d'énergie.", "avant": &"resonance", "icone": "bolt"},
 }
 const TINTS := {
-	&"nuit": {"nom": "Nuit", "couleur": Color(1, 1, 1), "apercu": Color("3b4657"), "texte": "La teinte d'origine."},
-	&"cuivre": {"nom": "Cuivre brûlé", "couleur": Color(1.0, 0.62, 0.45), "apercu": Color("a5573a"), "texte": "Termine l'acte I."},
-	&"ivoire": {"nom": "Ivoire", "couleur": Color(1.0, 0.94, 0.80), "apercu": Color("e5dcc6"), "texte": "Réunis les 12 fragments d'armure."},
-	&"abysse": {"nom": "Abysse", "couleur": Color(0.38, 0.82, 1.0), "apercu": Color("1f7f99"), "texte": "Termine l'histoire."},
+	&"nuit": {"nom": "Nuit", "armure": Color(1, 1, 1, 0), "couleur": Color(1, 1, 1), "apercu": Color("3b4657"), "texte": "La teinte d'origine."},
+	&"cuivre": {"nom": "Cuivre brûlé", "armure": Color(0.46, 0.17, 0.07, 0.9), "couleur": Color(1.0, 0.62, 0.45), "apercu": Color("a5573a"), "texte": "Termine l'acte I."},
+	&"ivoire": {"nom": "Ivoire", "armure": Color(0.80, 0.76, 0.66, 0.9), "couleur": Color(1.0, 0.94, 0.80), "apercu": Color("e5dcc6"), "texte": "Réunis les 12 fragments d'armure."},
+	&"abysse": {"nom": "Abysse", "armure": Color(0.03, 0.30, 0.40, 0.9), "couleur": Color(0.38, 0.82, 1.0), "apercu": Color("1f7f99"), "texte": "Termine l'histoire."},
 }
 const RANKS := [[0, "Inconnu"], [15, "Rumeur"], [40, "Silhouette"], [80, "Protecteur"], [140, "Gardien de Port Azur"]]
 const DIFFICULTIES := [

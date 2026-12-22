@@ -14,6 +14,7 @@ func _ready() -> void:
 	Game.hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(Game.hud)
 	await get_tree().process_frame
+	Avatar.precharge()      # les personnages se chargent dans un fil pendant que la ville se construit
 	Game.city = City.new()
 	Game.city.name = "Ville"
 	_pausable(Game.city)
@@ -34,6 +35,7 @@ func _ready() -> void:
 	Game.player.teleport(Game.city.spawn_point)
 	cam.make_current()
 	await get_tree().physics_frame
+	while not Avatar.precharge(): await get_tree().process_frame
 	await Game.fx.warm_up()
 	add_child(preload("res://core/frame_budget.gd").new())
 	Game.missions = Missions.new()

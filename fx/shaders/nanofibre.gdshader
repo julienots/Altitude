@@ -9,6 +9,8 @@ uniform sampler2D tex_couleur : source_color, filter_linear_mipmap_anisotropic, 
 uniform bool teinte_sommet = false;
 uniform bool sommet_srgb = false;
 uniform float decoupe = 0.0;
+uniform vec4 teinte_armure : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+uniform vec3 lueur_armure = vec3(0.0);
 uniform vec3 echelle_uv = vec3(1.0);
 uniform vec3 decalage_uv = vec3(0.0);
 uniform sampler2D tex_normale : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -47,6 +49,13 @@ void vertex() {
 		if (piece == 0) VERTEX += NORMAL * 0.007 * smoothstep(-0.01, 0.02, t) * (1.0 - smoothstep(0.03, 0.13, t));
 	}
 }
+vec3 teinter(vec3 c, vec4 t, float metal) {
+	// La cape, seule matière saturée, prend une nuance profonde ; les pièces sombres restent presque noires.
+	float haut = max(c.r, max(c.g, c.b)), sature = smoothstep(0.35, 0.65, (haut - min(c.r, min(c.g, c.b))) / max(haut, 0.001)) * smoothstep(0.02, 0.06, haut);
+	float clarte = sqrt(dot(c, vec3(0.2126, 0.7152, 0.0722)));
+	vec3 n = t.rgb * clamp(0.18 + clarte * 2.6, 0.0, 1.3);
+	return mix(c, n * mix(1.0, 0.42, sature), t.a * (1.0 - 0.75 * metal));
+}
 void fragment() {
 	vec3 nr = normalize(cross(dFdx(repos), dFdy(repos)) + vec3(1e-9));
 	float t = front - ordre;
@@ -55,6 +64,8 @@ void fragment() {
 	if (base.a < decoupe) discard;
 	float ru = rugosite * dot(texture(tex_rugosite, UV), voie_rugosite), me = metallique * dot(texture(tex_metal, UV), voie_metal);
 	vec3 lum = lumiere * texture(tex_lumiere, UV).rgb;
+	if (teinte_armure.a > 0.0) base.rgb = mix(base.rgb, teinter(base.rgb, teinte_armure, me), base.a);
+	lum += lueur_armure * (1.0 - base.a);
 	vec3 chaud = vec3(0.0);
 	NORMAL_MAP = texture(tex_normale, UV).xyz;
 	NORMAL_MAP_DEPTH = relief;

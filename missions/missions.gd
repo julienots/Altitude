@@ -556,20 +556,7 @@ func on_foe_down(e: Enemy, how: StringName) -> void:
 
 func _on_settings() -> void: pass
 
-## La teinte multiplie la matière de l'armure sans toucher au front de transformation.
+## Teinte d'armure débloquée ; Transformation relit les matières à chaque passage.
 func _apply_tint() -> void:
 	var a := Game.player.avatar if Game.player else null
-	if a == null: return
-	var c: Color = Progress.TINTS[progress.tint].couleur
-	for m in a.suit_meshes:
-		if not is_instance_valid(m) or m.mesh == null: continue
-		for i in m.mesh.get_surface_count():
-			var mat: Material = m.get_surface_override_material(i)
-			if mat == null: mat = m.material_override if m.material_override else m.mesh.surface_get_material(i)
-			if mat == null: continue
-			# Sur place, jamais sur une copie : Transformation garde ainsi la main sur les mêmes matières.
-			if not mat.has_meta(&"teinte_base"): mat.set_meta(&"teinte_base", mat.albedo_color if mat is BaseMaterial3D else Color.WHITE)
-			if mat is BaseMaterial3D: mat.albedo_color = mat.get_meta(&"teinte_base") * c
-			elif mat is ShaderMaterial:
-				for u in [&"teinte", &"tint", &"couleur_armure"]:
-					if mat.shader and mat.shader.get_shader_uniform_list().any(func(x: Dictionary) -> bool: return x.name == u): mat.set_shader_parameter(u, c)
+	if a: a.teinte_armure(Progress.TINTS[progress.tint].armure)

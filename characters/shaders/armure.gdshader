@@ -19,11 +19,17 @@ vec3 incline(vec3 n, vec3 p, vec2 uv, vec2 pente) {
 	float m = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
 	return normalize(n + (t * pente.x + b * pente.y) * m);
 }
+vec3 teinter(vec3 c, vec4 t, float metal) {
+	// La cape, seule matière saturée, prend une nuance profonde ; les pièces sombres restent presque noires.
+	float haut = max(c.r, max(c.g, c.b)), sature = smoothstep(0.35, 0.65, (haut - min(c.r, min(c.g, c.b))) / max(haut, 0.001)) * smoothstep(0.02, 0.06, haut);
+	float clarte = sqrt(dot(c, vec3(0.2126, 0.7152, 0.0722)));
+	vec3 n = t.rgb * clamp(0.18 + clarte * 2.6, 0.0, 1.3);
+	return mix(c, n * mix(1.0, 0.42, sature), t.a * (1.0 - 0.75 * metal));
+}
 void fragment() {
 	vec4 c = texture(texture_albedo, UV);
 	vec3 o = texture(texture_orm, UV).rgb;
-	float clarte = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-	c.rgb = mix(c.rgb, teinte.rgb * clamp(0.55 + sqrt(clarte) * 1.6, 0.0, 1.3), teinte.a * (1.0 - 0.6 * o.b) * c.a);
+	c.rgb = mix(c.rgb, teinter(c.rgb, teinte, o.b), c.a);
 	vec3 g = abs(cross(dFdx(repos), dFdy(repos)));
 	vec2 q = g.z >= g.x && g.z >= g.y ? repos.xy : (g.x >= g.y ? repos.zy : repos.xz);
 	float maille = step(0.8, o.r), cuir = step(0.5, o.r) * (1.0 - maille), metal = 1.0 - maille - cuir;

@@ -319,6 +319,17 @@ func _copier(src: Material, k: ShaderMaterial) -> void:
 						k.set_shader_parameter(&"voie_metal", _voie(2))
 						k.set_shader_parameter(&"metallique", 1.0)
 					break
+		# Armure : teinte débloquée et lueurs ; cheveux : découpe. Le film doit se confondre avec la matière finale.
+		if s.shader.resource_path.ends_with("armure.gdshader"):
+			var t = s.get_shader_parameter(&"teinte")
+			var l = s.get_shader_parameter(&"lueur")
+			var f = s.get_shader_parameter(&"lueur_force")
+			k.set_shader_parameter(&"teinte_armure", t if t is Color else Color(1, 1, 1, 0))
+			k.set_shader_parameter(&"lueur_armure", (Vector3(l.r, l.g, l.b) if l is Color else Vector3(0.62, 0.86, 1.0)) * (f if f is float else 2.6))
+			return
+		if s.shader.resource_path.ends_with("cheveux.gdshader"):
+			var seuil = s.get_shader_parameter(&"seuil")
+			k.set_shader_parameter(&"decoupe", seuil if seuil is float else 0.42)
 		for couple in [["couleur", ["albedo", "albedo_color", "tint", "teinte"]], ["rugosite", ["roughness", "rough"]], ["metallique", ["metallic", "metal"]]]:
 			for n: String in couple[1]:
 				var v = s.get_shader_parameter(n)
