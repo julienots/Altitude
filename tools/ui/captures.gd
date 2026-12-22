@@ -63,7 +63,7 @@ func run() -> void:
 	for i in 4:
 		if want("reglages%d" % i): menus._tab = i; menus.open(&"reglages"); await settle(0.8); await shot("reglages%d" % i); menus.close()
 	if want("boutons"): menus.open(&"boutons"); await settle(1.2); await shot("boutons"); menus.close()
-	if want("choix"): m.ask("Inès tient à peine debout. La police arrive.", load("res://missions/story.gd").chaleur().etapes[5].options, func(_x): pass); await settle(0.8); await shot("choix"); menus.close(); m._choice = Callable()
+	if want("choix"): m.ask("Inès tient à peine debout. La police arrive.", load("res://missions/story.gd").chaleur().etapes.filter(func(e): return e.type == &"choix")[0].options, func(_x): pass); await settle(0.8); await shot("choix"); menus.close(); m._choice = Callable()
 	if want("combat"):
 		var c: Vector3 = G.player.global_position
 		var f := Vector3.FORWARD.rotated(Vector3.UP, G.player.heading)
@@ -90,7 +90,7 @@ func run() -> void:
 		m.start_mission(&"fourgon", 2); await settle(2.0); await shot("mission")
 		m.abandon()
 	if want("boss"):
-		m.start_mission(&"chaleur", 3); await ticks(140); await shot("boss"); m.abandon()
+		m.start_mission(&"chaleur", 4); await ticks(140); await shot("boss"); m.abandon()
 	if want("neige"):
 		m.start_mission(&"zero", 2); await ticks(120); await shot("neige"); m.abandon()
 	if want("feu"):

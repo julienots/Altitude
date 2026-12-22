@@ -50,7 +50,7 @@ func place(snap := false) -> void:
 	var c := Vector2(w - 124 * k, h - 134 * k)
 	var spots := {&"attack": [Vector2.ZERO, 56.0], &"up": [Vector2(10, -126), 40.0], &"heavy": [Vector2(-90, -92), 40.0], &"dodge": [Vector2(-130, 4), 40.0], &"block": [Vector2(-98, 92), 35.0], &"down": [Vector2(-98, 92), 35.0],
 		&"boost": [Vector2(-90, -92), 40.0]}
-	if combat and Game.player and Game.player.suited: spots[&"boost"] = [Vector2(-224, 42), 34.0]
+	if editing or (combat and Game.player and Game.player.suited): spots[&"boost"] = [Vector2(-224, 42), 34.0]
 	elif Game.player and Game.player.flying: spots[&"boost"] = [Vector2(-90, -92), 46.0]
 	for i in POWERS.size():
 		var a := deg_to_rad(168.0 - i * 20.0)
@@ -64,6 +64,7 @@ func place(snap := false) -> void:
 	_fix(&"pause", Vector2(w - 34, 34), 22)
 	_fix(&"map", Vector2(w - 92, 34), 22)
 	var moves: Dictionary = hud.option("positions")
+	if moves.has("block"): moves = moves.merged({"down": moves.block})
 	for a in buttons:
 		var m = moves.get(String(a))
 		if m is Array and m.size() == 2: buttons[a].goal += Vector2(m[0], m[1])
@@ -84,7 +85,7 @@ func _fix(a: StringName, at: Vector2, r: float) -> void:
 func _wanted() -> Array:
 	var p := Game.player
 	var m := Game.missions
-	if editing: return ICONS.keys()
+	if editing: return ICONS.keys().filter(func(a: StringName) -> bool: return a != &"down")
 	if p == null or m == null or not m.playing() or m.in_cinema or m.choosing() or hud.menu_open(): return []
 	var l: Array = [&"pause", &"map", &"boost", &"up"]
 	if not m.current.is_empty(): l.append(&"interact")
@@ -137,7 +138,8 @@ func _process(dt: float) -> void:
 			b.accent = S.GOLD
 			b.charge = Game.missions.hold_ratio if not c.is_empty() and float(c.hold) > 0.0 and float(c.hold) < 1000.0 else -1.0
 		elif a in POWERS and p and p.powers: _power_state(b, a, p.powers)
-		if a not in [&"interact", &"pause", &"map"]: b.tag = NAMES[a] if editing or (int(tapped.get(a, 0)) < 2 and a in [&"suit"] and not carrying) else ""
+		if a == &"interact" and editing: b.tag = NAMES[a] if b.pressed else ""
+		if a not in [&"interact", &"pause", &"map"]: b.tag = NAMES[a] if (editing and b.pressed) or (int(tapped.get(a, 0)) < 2 and a in [&"suit"] and not carrying) else ""
 		b.animate(real)
 	stick.visible = not want.is_empty()
 	stick.animate(real)

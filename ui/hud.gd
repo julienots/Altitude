@@ -294,6 +294,7 @@ func toast(title: String, text: String, icon: String) -> void:
 	t.tween_callback(row.queue_free)
 
 func tip(text: String) -> void:
+	if text == "": _tip_t = 0.0; return
 	_tip.text = text
 	_tip_t = 4.0 + text.length() * 0.05
 

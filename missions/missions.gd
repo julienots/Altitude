@@ -333,6 +333,7 @@ func skip_all() -> void:
 	if runner.step is Runner.Steps.Scene: runner.step.done = true
 
 func hush() -> void:
+	tip_shown.emit("")
 	_queue.clear()
 	_saying = false
 	_line_left = 0.0

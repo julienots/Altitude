@@ -122,6 +122,7 @@ func _draw() -> void:
 	else: _grid(r)
 	# Bords fondus : la carte sort de l'ombre au lieu de s'arrêter net.
 	_hits.clear()
+	var used: Array[Rect2] = []
 	for p in places():
 		var at := _to_screen(Game.city.world_to_map(p.world))
 		if not Rect2(-40, -40, size.x + 80, size.y + 80).has_point(at): continue
@@ -129,8 +130,14 @@ func _draw() -> void:
 		draw_circle(at, 17, Color(S.INK, 0.72 * _a), true, -1.0, true)
 		S.diamond(self, at, 21, Color(st[1], _a))
 		if st[0] != "": S.draw_icon(self, st[0], at, 19, Color(st[1], _a))
-		if zoom > 2.0 or p.kind == &"histoire": S.write(self, at + Vector2(0, 41), p.nom, 17, Color(S.PAPER, _a), &"gras", HORIZONTAL_ALIGNMENT_CENTER)
-		if p.has("note") and zoom > 2.0: S.write(self, at + Vector2(0, 60), p.note, 15, Color(S.PAPER, 0.65 * _a), &"texte", HORIZONTAL_ALIGNMENT_CENTER)
+		if zoom > 2.0 or p.kind == &"histoire":
+			# Un nom qui en recouvrirait un autre attend que l'on zoome.
+			var w := S.font(&"gras").get_string_size(p.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var box := Rect2(at.x - w * 0.5 - 6, at.y + 24, w + 12, 40.0 if p.has("note") else 22.0)
+			if not used.any(func(q: Rect2) -> bool: return q.intersects(box)):
+				used.append(box)
+				S.write(self, at + Vector2(0, 41), p.nom, 17, Color(S.PAPER, _a), &"gras", HORIZONTAL_ALIGNMENT_CENTER)
+				if p.has("note"): S.write(self, at + Vector2(0, 60), p.note, 15, Color(S.PAPER, 0.65 * _a), &"texte", HORIZONTAL_ALIGNMENT_CENTER)
 		_hits.append(p.merged({"at": at}))
 	if Game.missions.waypoint.is_finite():
 		var at := _to_screen(Game.city.world_to_map(Game.missions.waypoint))

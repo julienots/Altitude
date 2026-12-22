@@ -369,7 +369,7 @@ func _layout_editor(root: Control) -> void:
 	c.position = Vector2(margins.x + 46, margins.y + 34)
 	c.add_theme_constant_override(&"separation", 8)
 	c.add_child(S.label("Position des boutons", 34, &"titre"))
-	c.add_child(S.label("Fais glisser un bouton où tombe ton pouce.", 21, &"texte", S.SOFT))
+	c.add_child(S.label("Fais glisser un bouton où tombe ton pouce. Parer et descendre partagent la même place.", 21, &"texte", S.SOFT))
 	_entry(c, "C'est bon", back, 28)
 	_entry(c, "Remettre en place", func() -> void: hud.set_option("positions", {}), 22)
 
@@ -385,7 +385,8 @@ func _skills(pad: Control) -> void:
 	h.add_child(pts)
 	var body := _row(c, 34)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var tree := _col(body, 2)
+	var tree := _col(body, clampi(int((size.y - 600.0) * 0.12), 8, 30))
+	tree.alignment = BoxContainer.ALIGNMENT_CENTER
 	var nodes := {}
 	for branch in ["Vol", "Combat", "Pouvoirs"]:
 		var r := _row(tree, 0)

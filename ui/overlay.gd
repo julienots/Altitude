@@ -124,10 +124,16 @@ func project(at: Vector3, margin := 62.0) -> Dictionary:
 
 func _draw_markers() -> void:
 	var p := Game.player.global_position
+	# Un seul départ de défi à la fois dans le champ : le plus proche. La carte montre les autres.
+	var near_race := 160.0
+	for k in Game.missions.markers:
+		var e: Dictionary = Game.missions.markers[k]
+		if e.kind == &"defi": near_race = minf(near_race, p.distance_to(Game.missions.marker_pos(e)) + 0.1)
 	for k in Game.missions.markers:
 		var e: Dictionary = Game.missions.markers[k]
 		var at: Vector3 = Game.missions.marker_pos(e)
 		if not at.is_finite(): continue
+		if e.kind == &"defi" and p.distance_to(at) > near_race: continue
 		var style: Array = KINDS.get(e.kind, KINDS[&"but"])
 		var d := p.distance_to(at)
 		var r := project(at)
