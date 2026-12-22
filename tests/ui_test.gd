@@ -85,7 +85,42 @@ func test_buttons() -> void:
 	await use(&"suit", seen)
 	await ticks(200)
 	ok(p.suited, "le masque appelle l'armure")
-	for a in [&"up", &"boost", &"attack", &"dodge", &"solaire", &"onde", &"metal", &"arcane", &"eveil"]:
+	await frames(10)
+	for a in [&"solaire", &"onde", &"metal", &"arcane", &"eveil"]:
+		p.powers.energy = 100.0
+		ok(not c.buttons[a].shown, "« %s » rangé dans l'éventail" % a)
+		touch(0, where(&"eventail"), true); await frames(1); touch(0, where(&"eventail"), false)
+		await frames(20)
+		if c.arc: seen[&"eventail"] = true
+		await use(a, seen)
+		ok(c.last_power == a and not c.arc, "« %s » passe en accès direct et l'éventail se referme" % a)
+		await ticks(30)
+	# Accès direct : un appui relance le dernier pouvoir, un maintien le tient.
+	log_in.clear()
+	touch(0, where(&"pouvoir"), true); await frames(14)
+	ok(G.input.held.get(&"eveil", false), "maintenir le bouton tient le pouvoir")
+	touch(0, where(&"pouvoir"), false); await frames(2)
+	ok(not G.input.held.get(&"eveil", false), "le lâcher l'arrête")
+	log_in.clear()
+	touch(0, where(&"pouvoir"), true); await frames(1); touch(0, where(&"pouvoir"), false); await frames(8)
+	ok(&"eveil" in log_in and not G.input.held.get(&"eveil", false), "un appui bref le lance une fois")
+	if &"eveil" in log_in: seen[&"pouvoir"] = true
+	# Glisser : l'éventail s'ouvre sous le pouce, lâcher choisit.
+	log_in.clear()
+	var from := where(&"pouvoir")
+	touch(0, from, true); drag(0, from + Vector2(-30, -10), Vector2(-30, -10)); await frames(20)
+	ok(c.arc and log_in.is_empty(), "glisser ouvre l'éventail sans rien lancer")
+	var there := where(&"onde")
+	drag(0, there, there - from); await frames(2); touch(0, there, false); await frames(8)
+	ok(log_in == [&"onde"] and c.last_power == &"onde" and not c.arc, "lâcher sur l'onde la lance (%s)" % [log_in])
+	log_in.clear()
+	touch(0, from, true); drag(0, from + Vector2(-30, -10), Vector2(-30, -10)); await frames(20)
+	there = where(&"solaire")
+	drag(0, there, there - from); await frames(16)
+	ok(G.input.held.get(&"solaire", false), "s'attarder sur le rayon le maintient")
+	touch(0, there, false); await frames(3)
+	ok(not G.input.held.get(&"solaire", false), "et le lâcher l'arrête")
+	for a in [&"up", &"boost", &"attack", &"dodge"]:
 		p.powers.energy = 100.0
 		await use(a, seen)
 		await ticks(30)
@@ -126,12 +161,14 @@ func test_buttons() -> void:
 	h.menus.close(); await frames(5)
 	for a in c.buttons: ok(seen.has(a), "bouton « %s » actionné" % a)
 	# Aucun recouvrement entre boutons visibles, à pied, en vol et en combat.
-	for mode in ["sol", "vol", "combat"]:
+	for mode in ["sol", "vol", "combat", "éventail"]:
 		await free_play()
 		if mode == "vol": p._take_off()
-		c.combat = mode == "combat"
-		c._combat_left = 9.0 if mode == "combat" else 0.0
+		c.combat = mode in ["combat", "éventail"]
+		c._combat_left = 9.0 if mode in ["combat", "éventail"] else 0.0
+		if mode == "éventail": c._open_arc(true)
 		await frames(20)
+		if mode == "combat": print("  boutons en combat : ", c.buttons.values().filter(func(b): return b.shown).size())
 		var on := []
 		for a in c.buttons: if c.buttons[a].shown: on.append(c.buttons[a])
 		var bad := ""
@@ -165,9 +202,10 @@ func test_multitouch() -> void:
 	log_in.clear()
 	touch(2, where(&"attack"), true); await frames(2)
 	ok(&"attack" in log_in and G.input.touch_stick.y < -0.5, "coup au doigt 2, le joystick tient")
-	touch(3, where(&"onde"), true); await frames(1)
+	c._remember(&"onde")
+	touch(3, where(&"pouvoir"), true); await frames(12)
 	ok(&"onde" in log_in, "pouvoir au doigt 3")
-	touch(1, eye, false); touch(3, where(&"onde"), false); await frames(1)
+	touch(1, eye, false); touch(3, where(&"pouvoir"), false); await frames(1)
 	ok(G.input.held.get(&"attack", false) and G.input.touch_stick.y < -0.5, "lever un doigt ne lâche pas les autres")
 	drag(2, where(&"attack") + Vector2(-300, -100), Vector2(-300, -100)); await frames(1)
 	ok(G.input.held.get(&"attack", false), "un doigt posé sur un bouton le garde en glissant")

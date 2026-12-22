@@ -4,7 +4,7 @@ const S := preload("res://ui/style.gd")
 const Controls := preload("res://ui/controls.gd")
 const Overlay := preload("res://ui/overlay.gd")
 const Menus := preload("res://ui/menus.gd")
-const DEFAULTS := {"taille_boutons": 1.0, "opacite_boutons": 1.0, "positions": {}, "course_joystick": true, "inverser_x": false, "taille_textes": 1, "sous_titres": true, "ambiance": 0.8, "interface": 0.8}
+const DEFAULTS := {"taille_boutons": 1.0, "opacite_boutons": 1.0, "positions": {}, "dernier_pouvoir": "solaire", "course_joystick": true, "inverser_x": false, "taille_textes": 1, "sous_titres": true, "ambiance": 0.8, "interface": 0.8}
 
 var controls := Controls.new()
 var overlay := Overlay.new()
@@ -22,6 +22,7 @@ var _toasts: VBoxContainer
 var _tip: Label
 var _tip_t := 0.0
 var _timer: Label
+var _shades: Array[NinePatchRect] = []
 var _vignette: ColorRect
 var _flash: ColorRect
 var _bars := 0.0
@@ -148,6 +149,14 @@ func _layout() -> void:
 	controls.place(true)
 
 func _build_texts() -> void:
+	for i in 2:
+		var n := NinePatchRect.new()
+		n.texture = S.shade()
+		n.patch_margin_left = 60; n.patch_margin_right = 60; n.patch_margin_top = 28; n.patch_margin_bottom = 28
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.visible = false
+		safe.add_child(n)
+		_shades.append(n)
 	_line = VBoxContainer.new()
 	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_line.add_theme_constant_override(&"separation", 0)
@@ -214,9 +223,30 @@ func _process(dt: float) -> void:
 	_tip_t = maxf(0.0, _tip_t - real)
 	_tip.modulate.a = move_toward(_tip.modulate.a, 1.0 if _tip_t > 0.0 and overlay.alpha > 0.5 else 0.0, real * 4.0)
 	_tip.position.y = 146.0 if _timer.visible else 112.0
+	_toasts.visible = not menu_open()
+	_shade(real)
 	_toasts.position = Vector2(safe.size.x - _toasts.size.x - 12, 74)
 	if _vig_t > 0.0: _vig_t -= real
 	else: _vignette.visible = false
+
+## Ombre douce sous les textes : lisibles sur la neige comme en plein ciel, sans cadre.
+func _shade(_dt: float) -> void:
+	var r := Rect2()
+	for l in [_objective, _timer if _timer.visible else null, _tip if _tip.modulate.a > 0.02 else null]:
+		if l == null or l.modulate.a < 0.02 or l.size.x < 4.0: continue
+		var b := Rect2(l.position, l.size)
+		r = b if r.size == Vector2.ZERO else r.merge(b)
+	_shades[0].visible = r.size.x > 24.0 and _objective_key != "" or _tip.modulate.a > 0.02
+	r = r.grow_individual(70, 30, 70, 30)
+	_shades[0].position = r.position
+	_shades[0].size = r.size
+	_shades[0].modulate.a = maxf(_objective.modulate.a, _tip.modulate.a)
+	_shades[1].visible = _line_a > 0.01 and _bars < 0.6
+	var w := minf(_line.size.x, S.font(&"texte").get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _text.get_theme_font_size(&"font_size")).x)
+	var q := Rect2(_line.position.x + (_line.size.x - w) * 0.5, _line.position.y, w, _line.size.y).grow_individual(80, 30, 80, 32)
+	_shades[1].position = q.position
+	_shades[1].size = q.size
+	_shades[1].modulate.a = _line_a
 
 func _objective_tick(dt: float) -> void:
 	var m := Game.missions
@@ -298,7 +328,7 @@ func tip(text: String) -> void:
 	_tip.text = text
 	_tip_t = 4.0 + text.length() * 0.05
 
-func _on_mission_started(d: Dictionary) -> void: menus.card(d)
+func _on_mission_started(d: Dictionary) -> void: menus.card.call_deferred(d)
 
 func _on_found(kind: StringName, title: String, text: String) -> void:
 	if kind == &"fragment": toast(title, text, "fragment")

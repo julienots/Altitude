@@ -92,6 +92,9 @@ func _draw() -> void:
 	if Game.player == null or Game.camera == null: return
 	_draw_barks()
 	if alpha <= 0.01: return
+	if hud.menus.announcing():
+		_draw_vitals()
+		return
 	_draw_low()
 	_draw_markers()
 	_draw_threats()

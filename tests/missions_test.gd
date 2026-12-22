@@ -39,6 +39,7 @@ func run() -> void:
 	if want.is_empty() or "jetons" in want: await test_tokens()
 	if want.is_empty() or "duels" in want: await test_duels()
 	if want.is_empty() or "monde" in want: await test_world()
+	if want.is_empty() or "defis" in want: await test_races()
 	if want.is_empty() or "fuites" in want: await test_leaks()
 	save.erase()
 	print("missions : %d vérifications, %d échec(s)" % [checks, fails])
@@ -449,6 +450,45 @@ func test_world() -> void:
 		go(i.pos)
 		await ticks(8)
 	ok(m.progress.found.size() > before, "objets ramassés en passant dessus")
+
+## Un parcours en anneaux volé pour de vrai : cap sur l'anneau, accélération tenue.
+func test_races() -> void:
+	print("Défis de vol")
+	if m.state == m.State.TITLE: m.new_game(1); m.abandon()
+	m.progress.done[&"prologue"] = 1
+	m.world.stop_event()
+	m.world._next = 9999.0
+	p.set_suited(true)
+	await ticks(20)
+	for r in m.World.Lore.RACES:
+		go(m.world._races[r[0]] + Vector3.UP * 0.1)
+		await ticks(20)
+		await press(&"interact", 3)
+		ok(m.world.event_id == r[0], "défi %s lancé par son bouton" % r[1])
+		await press(&"up", 30)
+		var t := 0
+		while m.world.event_id == r[0] and t < 60 * 150:
+			t += 1
+			var s = m.world.event.step
+			if s and s.i < s.rings.size():
+				var d: Vector3 = s.rings[s.i].global_position - p.global_position - Vector3.UP
+				# Viser derrière l'anneau quand on est tout près, pour le traverser.
+				if d.length() < 9.0: d = -s.rings[s.i].global_basis.z * 10.0 + d
+				G.camera.yaw = atan2(-d.x, -d.z)
+				G.camera.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+				G.input.touch_stick = Vector2(0, -1)
+				if OS.get_environment("TRACE") != "" and t % 60 == 0: print(s.i, " ", d.snapped(Vector3.ONE), " vol ", p.flying, " v ", snappedf(p.speed, 1), " pos ", p.global_position.snapped(Vector3.ONE))
+				var fast: bool = p.flying and d.length() > 26.0
+				G.input.set_held(&"boost", fast)
+				G.input.set_held(&"up", t % 40 < 25 if not p.flying else (not fast and d.y > 1.5))
+				G.input.set_held(&"down", p.flying and not fast and d.y < -1.5)
+			await ticks(1)
+		G.input.touch_stick = Vector2.ZERO
+		G.input.release_all()
+		var got = m.progress.medals.get(r[0])
+		ok(got != null, "défi %s terminé en volant" % r[1])
+		if got != null: print("  %s : %.1f s, médaille « %s », seuils %s" % [r[1], got, m.World.medal(r, got), m.World.times(r).map(func(x): return snappedf(x, 0.1))])
+		await ticks(20)
 
 func test_leaks() -> void:
 	print("Nœuds")

@@ -37,10 +37,10 @@ const SPOTS := [
 ]
 ## [identifiant, titre, départ, passages, temps or / argent / bronze]
 const RACES := [
-	[&"defi_parc", "Au ras des arbres", &"parc_kiosque", [&"place_centrale", &"banque"], [16.0, 24.0, 40.0]],
-	[&"defi_port", "La ronde des grues", &"port_grues", [&"entrepot", &"phare"], [17.0, 26.0, 42.0]],
-	[&"defi_tour", "Plein ciel", &"tour_helion_parvis", [&"tour_helion_toit", &"stade_toit"], [19.0, 28.0, 45.0]],
-	[&"defi_pont", "Sous le vent du pont", &"pont_milieu", [&"villa_quai", &"phare"], [19.0, 28.0, 46.0]],
-	[&"defi_ville", "Traversée", &"hopital", [&"commissariat", &"chantier", &"caserne"], [26.0, 38.0, 60.0]],
+	[&"defi_parc", "Au ras des arbres", &"parc_kiosque", [&"place_centrale", &"banque"]],
+	[&"defi_port", "La ronde des grues", &"port_grues", [&"entrepot", &"phare"]],
+	[&"defi_tour", "Plein ciel", &"tour_helion_parvis", [&"tour_helion_toit", &"stade_toit"]],
+	[&"defi_pont", "Sous le vent du pont", &"pont_milieu", [&"villa_quai", &"phare"]],
+	[&"defi_ville", "Traversée", &"hopital", [&"commissariat", &"chantier", &"caserne"]],
 ]
 const THANKS := ["Hé, merci !", "C'est lui ! C'est vraiment lui !", "Ma mère va jamais me croire.", "On vous doit un café !", "Et la cape, elle vient d'où ?", "Restez dans le quartier !", "Merci. Vraiment."]

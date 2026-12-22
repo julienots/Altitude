@@ -134,7 +134,10 @@ func _show(n: StringName, quiet := false) -> void:
 func _process(dt: float) -> void:
 	var real := minf(dt / maxf(Engine.time_scale, 0.05), 0.1)
 	var on := current != &"" and current != &"bilan" and current != &"carte"
-	if is_instance_valid(_card): _card.visible = current == &""
+	if is_instance_valid(_card):
+		_card.visible = current == &""
+		# Un écran ou un combat chasse l'annonce, il ne la recouvre pas.
+		if current != &"" or (_card.has_meta(&"titre") and _fighting()): _card.queue_free(); _card = null
 	_veil.modulate.a = move_toward(_veil.modulate.a, 1.0 if on else 0.0, real * (4.0 if current != &"chargement" else 99.0))
 	_veil.visible = _veil.modulate.a > 0.01
 	if current == &"chargement" and is_instance_valid(_screen):
@@ -611,7 +614,7 @@ func _float_card(seconds: float, build: Callable) -> void:
 	add_child(c)
 	build.call(c)
 	c.reset_size()
-	c.position = Vector2((size.x - c.size.x) * 0.5, size.y * 0.27)
+	c.position = Vector2((size.x - c.size.x) * 0.5, maxf(size.y * 0.12, 74.0))
 	c.modulate.a = 0.0
 	var t := c.create_tween()
 	t.tween_property(c, "modulate:a", 1.0, 0.5)
@@ -625,8 +628,18 @@ func _centered(c: Node, text: String, size_px: int, kind: StringName, color: Col
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)
 
+## L'annonce est à l'écran : boussole, repères et viseur s'effacent.
+func announcing() -> bool: return is_instance_valid(_card) and _card.visible and _card.modulate.a > 0.05
+
+func _fighting() -> bool:
+	var st = Game.missions.runner.step
+	return hud.controls.combat or Game.missions.boss != null or (st != null and st.def.type in [&"combat", &"boss", &"defendre", &"poursuite", &"soutenir", &"detruire"])
+
 func card(d: Dictionary) -> void:
+	# La mission reprend en plein combat : le titre attendra le carnet.
+	if _fighting(): return
 	_float_card(3.2, func(c: Node) -> void:
+		c.set_meta(&"titre", true)
 		_centered(c, d.acte, 21, &"nom", S.GOLD)
 		_centered(c, d.titre, 58, &"titre", S.PAPER))
 

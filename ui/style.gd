@@ -56,6 +56,19 @@ static func outlined(l: Label, width := 6, strength := 0.55) -> Label:
 	l.add_theme_color_override(&"font_outline_color", Color(INK, strength))
 	return l
 
+## Rectangle d'ombre aux bords fondus, étiré par NinePatchRect.
+static var _shade: Texture2D
+static func shade() -> Texture2D:
+	if _shade: return _shade
+	var img := Image.create(128, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 128:
+			var u := smoothstep(0.0, 60.0, minf(x + 0.5, 127.5 - x))
+			var v := smoothstep(0.0, 28.0, minf(y + 0.5, 63.5 - y))
+			img.set_pixel(x, y, Color(INK, 0.5 * u * v))
+	_shade = ImageTexture.create_from_image(img)
+	return _shade
+
 static func write(c: CanvasItem, at: Vector2, text: String, size: int, color: Color, kind: StringName = &"texte", align := HORIZONTAL_ALIGNMENT_LEFT, outline := 5) -> void:
 	var f := font(kind)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

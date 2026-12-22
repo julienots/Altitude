@@ -341,13 +341,26 @@ func start_race(r: Array) -> void:
 			l.append_array(Story.arc(from, to, clampi(int(from.distance_to(to) / 60.0), 3, 6), 16.0))
 			from = l[-1]
 		return l
+	var goal := times(r)
 	event.start({"id": r[0], "titre": r[1], "xp": 30, "reputation": 1, "etapes": [
-		{"type": &"anneaux", "texte": r[1], "points": pts, "rayon": 6.5, "limite": r[4][2] * 1.5, "trop_tard": "Plus de temps. Recommence quand tu veux."}]})
-	missions.toast.emit(r[1], "Or %s · argent %s · bronze %s" % [clock(r[4][0]), clock(r[4][1]), clock(r[4][2])], "anneau")
+		{"type": &"anneaux", "texte": r[1], "points": pts, "rayon": 6.5, "limite": goal[2] * 1.5, "trop_tard": "Plus de temps. Recommence quand tu veux."}]})
+	missions.toast.emit(r[1], "Or %s · argent %s · bronze %s" % [clock(goal[0]), clock(goal[1]), clock(goal[2])], "anneau")
 
-static func clock(t: float) -> String: return "%d:%04.1f" % [int(t / 60.0), fmod(t, 60.0)] if t >= 60.0 else "%.1f s" % t
+static func clock(t: float) -> String: return ("%d:%04.1f" % [int(t / 60.0), fmod(t, 60.0)] if t >= 60.0 else "%.1f s" % t).replace(".", ",")
 
-static func medal(r: Array, t: float) -> String: return "or" if t <= r[4][0] else ("argent" if t <= r[4][1] else ("bronze" if t <= r[4][2] else ""))
+## Temps des médailles, tirés de la longueur réelle du parcours : ils restent justes si la ville bouge.
+static func times(r: Array) -> Array:
+	var from := Terrain.place(r[2]).origin
+	var length := 14.0
+	for w in r[3]:
+		var to := Terrain.place(w).origin + Vector3.UP * 16.0
+		length += from.distance_to(to) * 1.06
+		from = to
+	return [4.0 + length / 44.0, 6.0 + length / 30.0, 9.0 + length / 18.0]
+
+static func medal(r: Array, t: float) -> String:
+	var goal := times(r)
+	return "or" if t <= goal[0] else ("argent" if t <= goal[1] else ("bronze" if t <= goal[2] else ""))
 
 func _race_done() -> void:
 	var r := race
