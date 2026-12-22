@@ -11,7 +11,8 @@ uniform vec4 teinte : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 lueur : source_color = vec3(0.62, 0.86, 1.0);
 uniform float lueur_force = 2.6;
 varying vec3 repos;
-void vertex() { repos = CUSTOM0.xyz; }
+varying flat vec2 pal;                                    // une teinte par triangle : figée, elle ne déborde pas sur sa voisine aux arêtes
+void vertex() { repos = CUSTOM0.xyz; pal = UV; }
 vec3 incline(vec3 n, vec3 p, vec2 uv, vec2 pente) {
 	vec3 dx = dFdx(p), dy = dFdy(p);
 	vec2 ux = dFdx(uv), uy = dFdy(uv);
@@ -28,8 +29,8 @@ vec3 teinter(vec3 c, vec4 t, float metal) {
 	return mix(c, n * mix(1.0, 0.42, sature), t.a * (1.0 - 0.75 * metal));
 }
 void fragment() {
-	vec4 c = texture(texture_albedo, UV);
-	vec3 o = texture(texture_orm, UV).rgb;
+	vec4 c = texture(texture_albedo, pal);
+	vec3 o = texture(texture_orm, pal).rgb;
 	c.rgb = mix(c.rgb, teinter(c.rgb, teinte, o.b), c.a);
 	vec3 g = abs(cross(dFdx(repos), dFdy(repos)));
 	vec2 q = g.z >= g.x && g.z >= g.y ? repos.xy : (g.x >= g.y ? repos.zy : repos.xz);
@@ -40,12 +41,17 @@ void fragment() {
 	float pres = 1.0 - smoothstep(0.35, 1.6, px);
 	vec2 pente = maille > 0.5 ? d.rg - 0.5 : d.ba - 0.5;
 	NORMAL = incline(NORMAL, VERTEX, q, pente * (maille * 1.5 + cuir * 0.9 + metal * 0.12) * mix(0.25, 1.0, pres));
+	// Aux plis rasants, la normale interpolée passe derrière l'horizon et reflète tout le ciel d'un coup : on la redresse.
+	NORMAL = normalize(NORMAL + VIEW * max(0.0, 0.16 - dot(NORMAL, VIEW)));
 	float bord = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	ALBEDO = c.rgb * (1.0 + (0.5 - length(pente) * 2.2) * 0.5 * pres * (1.0 - metal));
 	ALBEDO += c.rgb * pow(bord, 3.0) * cuir * 2.2;            // duvet du velours
 	ROUGHNESS = clamp(o.g + (length(pente) - 0.12) * 0.55 * (1.0 - metal) + metal * (d.b - 0.5) * 0.18, 0.12, 1.0);
+	// Un pli plus fin qu'un pixel ne peut pas briller proprement : plus la courbure est serrée à l'écran, plus la matière devient mate.
+	vec3 nx = dFdx(NORMAL), ny = dFdy(NORMAL);
+	ROUGHNESS = sqrt(clamp(ROUGHNESS * ROUGHNESS + min(dot(nx, nx) + dot(ny, ny), 0.6), 0.0, 1.0));
 	METALLIC = o.b;
-	SPECULAR = 0.5;
+	SPECULAR = mix(0.5, 0.22, cuir);
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = lueur * lueur_force * (1.0 - c.a);

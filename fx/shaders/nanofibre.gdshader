@@ -31,9 +31,11 @@ uniform float claque = 9.0;                    // temps écoulé depuis la fin d
 varying vec3 repos;
 varying float ordre;
 
+varying flat vec2 pal;
 void vertex() {
 	repos = CUSTOM0.xyz;
 	UV = UV * echelle_uv.xy + decalage_uv.xy;
+	pal = UV;
 	if (piece == 2) {
 		float bas = clamp((os[1].y - repos.y) / (os[1].y - 0.05), 0.0, 1.0);
 		ordre = 0.50 + 0.40 * bas;
@@ -58,13 +60,14 @@ vec3 teinter(vec3 c, vec4 t, float metal) {
 	return mix(c, n * mix(1.0, 0.42, sature), t.a * (1.0 - 0.75 * metal));
 }
 void fragment() {
+	vec2 uvp = piece == 1 ? UV : pal;                       // palette de l'armure et de la cape : une teinte par triangle
 	vec3 nr = normalize(cross(dFdx(repos), dFdy(repos)) + vec3(1e-9));
 	float t = front - ordre;
-	vec4 base = texture(tex_couleur, UV) * couleur;
+	vec4 base = texture(tex_couleur, uvp) * couleur;
 	if (teinte_sommet) base.rgb *= sommet_srgb ? pow(COLOR.rgb, vec3(2.2)) : COLOR.rgb;
 	if (base.a < decoupe) discard;
-	float ru = rugosite * dot(texture(tex_rugosite, UV), voie_rugosite), me = metallique * dot(texture(tex_metal, UV), voie_metal);
-	vec3 lum = lumiere * texture(tex_lumiere, UV).rgb;
+	float ru = rugosite * dot(texture(tex_rugosite, uvp), voie_rugosite), me = metallique * dot(texture(tex_metal, uvp), voie_metal);
+	vec3 lum = lumiere * texture(tex_lumiere, uvp).rgb;
 	if (teinte_armure.a > 0.0) base.rgb = mix(base.rgb, teinter(base.rgb, teinte_armure, me), base.a);
 	lum += lueur_armure * (1.0 - base.a);
 	vec3 chaud = vec3(0.0);
