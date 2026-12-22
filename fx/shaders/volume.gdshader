@@ -1,7 +1,7 @@
 shader_type spatial;
 // Fumées et feux volumiques cuits : planche 8x8 éclairable, images reliées par vecteurs de mouvement.
 // La matrice d'instance ne place rien : elle transporte l'état de naissance (voir fx/lot.gd).
-render_mode blend_premul_alpha, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, specular_disabled;
+render_mode blend_premul_alpha, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, specular_disabled, fog_disabled;
 #include "commun.gdshaderinc"
 uniform sampler2D planche_a : filter_linear_mipmap, repeat_disable;
 uniform sampler2D planche_b : filter_linear, repeat_disable;
@@ -13,11 +13,16 @@ uniform float hate = 1.0;                // < 1 : la planche défile vite au dé
 uniform vec3 vent = vec3(0.35, 0.0, 0.2);
 uniform vec4 lueur = vec4(0.0);          // position et puissance de la flamme la plus proche
 uniform vec3 lueur_teinte = vec3(1.0, 0.5, 0.2);
+// Le brouillard du moteur s'ajoute sans tenir compte de l'opacité en alpha prémultiplié (carrés clairs) :
+// il est coupé et refait ici, pondéré par l'opacité. Réglé par FX._suivre_brume().
+uniform vec3 brume : source_color = vec3(0.7);
+uniform vec4 brume_loi = vec4(0.0);      // densité, début, fin, courbe (fin <= début : loi exponentielle)
 varying flat vec4 etat;                  // image A, image B, mélange, émission
 varying flat vec4 repere;                // axes de la vignette en espace vue
 varying vec4 teinte;
 varying flat vec4 local;                 // éclairage par la flamme : direction dans la vignette, intensité
 varying float sol_f;
+varying flat float voile;                // part de brouillard
 varying vec4 cote;                       // lumière droite, gauche, haut, devant (fragment -> light)
 
 void vertex() {
@@ -53,6 +58,9 @@ void vertex() {
 		float dl = dot(l, l);
 		vec3 lv = mat3(VIEW_MATRIX) * (l / sqrt(dl + 0.01));
 		local = vec4(dot(lv.xy, repere.xy), dot(lv.xy, repere.zw), lv.z, lueur.w / (1.0 + dl * 0.12));
+		float dist = length(q);
+		float br = brume_loi.z > brume_loi.y ? pow(smoothstep(brume_loi.y, brume_loi.z, dist), brume_loi.w) * brume_loi.x : 1.0 - exp(-dist * brume_loi.x);
+		voile = clamp(br, 0.0, 1.0);
 		VERTEX = q;
 		NORMAL = normalize(mat3(VIEW_MATRIX) * vec3(0.0, 0.8, 0.0) + vec3(0.0, 0.0, 0.6));
 	}
@@ -74,9 +82,10 @@ void fragment() {
 	float op = a.a * teinte.a * doux;
 	if (op < 0.004 && e < 0.02) discard;
 	cote = vec4(a.rgb, a.a);
-	ALBEDO = teinte.rgb * op;
+	ALBEDO = teinte.rgb * op * (1.0 - voile);
 	AO = 0.45 + 0.55 * a.b;
 	EMISSION = incandescence(e * e * 4.0 * feu * etat.w) * doux * min(teinte.a * 1.6, 1.0) + teinte.rgb * op * lueur_teinte * local.w * direct(cote, local.xyz);
+	EMISSION = EMISSION * (1.0 - voile) + brume * (op * voile);
 	ALPHA = op;
 	ROUGHNESS = 1.0;
 }

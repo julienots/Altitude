@@ -141,6 +141,9 @@ func _process(dt: float) -> void:
 		var u := (_lampe_fin[i] - clock) / _lampe_vie[i]
 		if u <= 0.0: _lampes[i].visible = false
 		else: _lampes[i].light_energy = _lampe_e[i] * u * u * (0.88 + 0.12 * sin(clock * 71.0 + i))
+	if clock > _brume_t:
+		_brume_t = clock + 0.5
+		_suivre_brume()
 	for n in [&"fumee", &"explosion"]:
 		if lots[n].visible:
 			var m: ShaderMaterial = lots[n].material_override
@@ -288,6 +291,10 @@ func onde(p: Vector3, r0: float, r1: float, vie: float, force: float, vapeur := 
 	ondes[k].visible = true
 	_onde_etat[k] = {"t": 0.0, "vie": vie, "r0": r0, "r1": r1, "force": force, "vapeur": vapeur}
 
+## Gouttes arrachées à un corps mouillé ou à une flaque.
+func gouttes(p: Vector3, elan: Vector3, nb := 6) -> void:
+	gravats(p, elan.normalized() + Vector3.UP * 0.2, nb, elan.length() * 0.5 + 1.0, 0.022, Color(0.66, 0.77, 0.83), &"verre", 0.0, 0.5)
+
 ## Rouleau de poussière continu : une seule surface au ras du sol, sans boules isolées.
 func nappe(p: Vector3, r0: float, r1: float, h: float, vie: float, c: Color, regulier := false) -> void:
 	var k := 0
@@ -413,6 +420,12 @@ func impact(kind: StringName, point: Vector3, normal: Vector3, strength := 1.0) 
 			volute(point, n, 0.2, 1.2 * s, 0.7, Color(0.85, 0.88, 0.9, 0.18), 2.5)
 			trace(Trace.VERRE, point, n, 1.5 * s, 25.0, 0.0, 0.0, 0.8)
 			Sound.at(&"verre_bris", point)
+		&"water":
+			# gerbe : couronne de gouttes, colonne centrale, embruns
+			gravats(point, Vector3.UP * 0.9, int(46 * s), 5.5 * s, 0.045, Color(0.62, 0.74, 0.80), &"verre", 0.0, 0.8)
+			gravats(point, Vector3.UP, int(18 * s), 8.5 * s, 0.07, Color(0.70, 0.80, 0.85), &"verre", 0.0, 0.18)
+			for i in _nb(int(7 * s)): volute(point + _dans_disque(0.35 * s), _autour(Vector3.UP, 0.45) * _g.randf_range(2.5, 6.0) * s, 0.3, 1.5 * s, _g.randf_range(0.6, 1.2), Color(0.85, 0.90, 0.94, 0.34), 2.2, 0.8)
+			nappe(point, 0.2, 2.6 * s, 0.35 * s, 0.9, Color(0.82, 0.88, 0.92, 0.6))
 		_: impact(&"concrete", point, n, s)
 
 func explosion(point: Vector3, radius: float, power: float) -> void:
@@ -537,7 +550,7 @@ func speed_effects(avatar: Avatar, velocity: Vector3) -> void:
 		shake.emit(0.45, avatar.global_position)
 		Sound.at(&"mur_du_son", avatar.global_position)
 	elif v < MUR_SON * 0.8: _sonique = false
-	if _cone.visible: _cone.global_transform = Transform3D(_base_vers(velocity.normalized()).scaled_local(Vector3.ONE * (0.75 + _cone_t * 1.3)), avatar.get_global_transform_interpolated().origin + Vector3.UP * 0.9 + velocity.normalized() * 0.3)
+	if _cone.visible and v > 1.0: _cone.global_transform = Transform3D(_base_vers(velocity.normalized()).scaled_local(Vector3.ONE * (0.75 + _cone_t * 1.3)), avatar.get_global_transform_interpolated().origin + Vector3.UP * 0.9 + velocity.normalized() * 0.3)
 	if v > 26.0 and clock > _rase:
 		# rase-mottes : le sillage soulève poussière, papiers et feuilles
 		_rase = clock + 0.07
@@ -554,7 +567,24 @@ func _suivre_ruban(_dt: float) -> void:
 	_ruban.visible = _ruban_force > 0.01
 	if _ruban.visible: (_ruban.material_override as ShaderMaterial).set_shader_parameter(&"pts", _pts)
 
+var _brume_t := 0.0
+## Recopie la loi du brouillard de la scène dans les volutes, qui le mélangent selon leur propre opacité.
+func _suivre_brume() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var e: Environment = cam.environment if cam and cam.environment else get_world_3d().environment
+	var loi := Vector4.ZERO
+	var c := Color.BLACK
+	if e and e.fog_enabled:
+		c = e.fog_light_color * e.fog_light_energy
+		loi.x = e.fog_density
+		if e.fog_mode == Environment.FOG_MODE_DEPTH: loi = Vector4(e.fog_density, e.fog_depth_begin, e.fog_depth_end, e.fog_depth_curve)
+	for n in [&"fumee", &"explosion", &"boule", &"feu"]:
+		var m: ShaderMaterial = lots[n].material_override
+		m.set_shader_parameter(&"brume_loi", loi)
+		m.set_shader_parameter(&"brume", c)
+
 func _base_vers(d: Vector3) -> Basis:
+	if d.length_squared() < 0.0001: return Basis.IDENTITY      # arrêt net pendant l'effet
 	return Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.97 else Vector3.RIGHT)
 
 # --- Rayons et boucliers, tenus par les pouvoirs ---------------------------------------------------------------------

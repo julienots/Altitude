@@ -296,26 +296,66 @@ func essai_explosion() -> void:
 	cadre(Vector3(3.5, 2.6, 7.5), Vector3(0, 2.2, -5), 60)
 	await bande("explosion", [0.05, 0.12, 0.25, 0.5, 0.9, 1.6, 2.4, 3.6, 5.0], func(): fx.explosion(Vector3(0, 1.0, -5), 3.0, 1.4))
 
-func _ms(quoi: String) -> void:
-	await get_tree().process_frame
-	var t := Time.get_ticks_msec()
-	for i in 3: await get_tree().process_frame
-	print("mesure bande %s : %d ms par image, %d dessins, %d k sommets" % [quoi, (Time.get_ticks_msec() - t) / 3, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+## Couches transparentes par pixel (vignettes entières, sans tenir compte des pixels rejetés) et particules vivantes.
+func _charge() -> Vector2:
+	var total := 0.0
+	var vivantes := 0
+	var h := 2.0 * tan(deg_to_rad(cam.fov * 0.5))
+	var ecran := h * h * 16.0 / 9.0
+	for n in fx.lots:
+		var l = fx.lots[n]
+		if not l.visible: continue
+		for i in l.nombre:
+			var t: Transform3D = l.multimesh.get_instance_transform(i)
+			var age: float = fx.clock - t.basis.y.x
+			var vie: float = t.basis.y.y if n not in [&"traces", &"glace"] else l.multimesh.get_instance_custom_data(i).g if n == &"traces" else t.basis.y.y
+			if vie <= 0.0 or age < 0.0 or age > vie: continue
+			vivantes += 1
+			if n in [&"gravats", &"verre", &"feuilles", &"arcs", &"etincelles", &"glace", &"traces"]: continue
+			var u := age / vie
+			var k: float = maxf(t.basis.y.z, 0.01)
+			var p := t.origin + t.basis.x * (1.0 - exp(-k * age)) / k
+			var z := -(cam.global_transform.affine_inverse() * p).z
+			if z < 0.3: continue
+			var c: float = lerpf(t.basis.z.x, t.basis.z.y, 1.0 - pow(1.0 - u, 2.2))
+			# part visible de la vignette, bornée à l'écran
+			total += minf(c * c / (z * z), ecran) / ecran * (0.0 if cam.is_position_behind(p) else 1.0)
+	return Vector2(total, vivantes)
 
 func essai_mesure() -> void:
-	vider()
-	cadre(Vector3(0.9, 1.5, -2.35), Vector3(0, 1.02, 0), 50)
-	await _ms("repos armure")
-	await _ms("repos armure 2")
-	for m in av.suit_meshes: m.visible = false
-	await _ms("sans avatar")
-	fx.volute(Vector3(0, 1, 0), Vector3.ZERO, 2.0, 2.0, 9.0, Color.WHITE)
-	await _ms("une volute")
-	transfo.instant(false)
-	transfo.toggle(true)
-	for i in 6: await get_tree().process_frame
-	await _ms("transfo")
-	await _ms("transfo 2")
+	RenderingServer.render_loop_enabled = false
+	var gestes := {
+		"repos": func(): pass,
+		"explosion r=3 a 12 m": func(): fx.explosion(Vector3(0, 1, -5), 3.0, 1.4),
+		"trois explosions": func(): for i in 3: fx.explosion(Vector3(i * 4 - 4, 1, -6), 2.5, 1.0),
+		"onde": func(): pouvoirs.energy = 100; pouvoirs.cooldowns[&"onde"] = 0; pouvoirs.press(&"onde", true),
+		"solaire": func(): pouvoirs.energy = 100; pouvoirs.cooldowns[&"solaire"] = 0; pouvoirs.press(&"solaire", true),
+		"transformation": func(): transfo.instant(false); transfo.toggle(true),
+	}
+	for nom in gestes:
+		vider()
+		corps.position = Vector3.ZERO
+		cadre(Vector3(0.8, 2.2, 6.5), Vector3(0, 1.4, -4), 65)
+		await attendre(0.1)
+		gestes[nom].call()
+		var pire := Vector2.ZERO
+		var somme := 0.0
+		var dessins := 0
+		for i in 24:
+			for k in 3:
+				_tirer(Vector3(0, 1.4, -15)).call()
+				await get_tree().process_frame
+			var c := _charge()
+			pire = pire.max(c)
+			somme += c.x
+			if i in [3, 9]:
+				RenderingServer.render_loop_enabled = true
+				await RenderingServer.frame_post_draw
+				RenderingServer.render_loop_enabled = false
+				dessins = maxi(dessins, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		pouvoirs.press(&"solaire", false)
+		print("bande mesure %-22s couches max %.2f moyenne %.2f  particules %d  dessins %d" % [nom, pire.x, somme / 24.0, pire.y, dessins])
+	RenderingServer.render_loop_enabled = true
 
 func essai_solaire_pres() -> void:
 	vider()
@@ -480,3 +520,21 @@ func essai_transfo_retour() -> void:
 	await attendre(0.2)
 	await bande("transfo_retour", [0.3, 0.6, 0.9, 1.2, 1.3, 1.4, 1.5, 1.6, 1.9], func(): transfo.toggle(false))
 	transfo.instant(true)
+
+func essai_eau() -> void:
+	vider()
+	cadre(Vector3(1.6, 1.5, 4.0), Vector3(0, 0.7, 0), 58)
+	corps.position.x = -3.0
+	await bande("eau", [0.08, 0.25, 0.6], func(): fx.impact(&"water", Vector3.ZERO, Vector3.UP, 1.3))
+
+func essai_brume() -> void:
+	vider()
+	var e: Environment = get_world_3d().environment
+	e.fog_enabled = true; e.fog_density = 0.035; e.fog_light_color = Color(0.80, 0.84, 0.88)
+	cadre(Vector3(3.5, 2.6, 16.5), Vector3(0, 2.2, -5), 60)
+	await attendre(0.6)
+	await bande("brume", [0.3, 1.2, 2.4], func():
+		fx.explosion(Vector3(4.5, 1.0, -5), 3.0, 1.0)
+		for i in 5: fx.volute(Vector3(-6 + i * 1.5, 1.2, 6 - i * 7), Vector3.UP * 0.3, 1.5, 3.5, 4.0, Color(0.5, 0.47, 0.43, 0.4)))
+	e.fog_enabled = false
+	await attendre(0.6)

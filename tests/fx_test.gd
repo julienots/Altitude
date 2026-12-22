@@ -311,7 +311,8 @@ func _boss() -> void:
 		await tours(0.2)
 
 func _generiques() -> void:
-	for k in [&"punch", &"beam", &"shock", &"metal", &"fire", &"ice", &"bullet", &"landing", &"glass", &"concrete", &"inconnu"]: fx.impact(k, Vector3(3, 1, 0), Vector3.UP, 1.0)
+	for k in [&"punch", &"beam", &"shock", &"metal", &"fire", &"ice", &"bullet", &"landing", &"glass", &"concrete", &"water", &"inconnu"]: fx.impact(k, Vector3(3, 1, 0), Vector3.UP, 1.0)
+	fx.gouttes(Vector3(0, 1, 0), Vector3(0, 0, -20))
 	fx.explosion(Vector3(4, 1, 0), 3.0, 1.0)
 	fx.crack(Vector3.ZERO, Vector3.UP, 4.0)
 	fx.debris(Vector3(0, 1, 5), Vector3.UP, 10, &"metal")
@@ -322,6 +323,14 @@ func _generiques() -> void:
 	ok(fx._ruban_force > 0.5 and fx._sonique, "traînées et mur du son")
 	for i in 60: fx.speed_effects(av, Vector3.ZERO); await get_tree().process_frame
 	ok(fx._ruban_force < 0.05, "traînées éteintes")
+	# arrêt net pendant le mur du son : jamais de base construite sur un vecteur nul
+	fx._sonique = false
+	fx.speed_effects(av, Vector3(0, 0, -130))
+	ok(fx._cone.visible, "cône de condensation visible")
+	fx.speed_effects(av, Vector3.ZERO)
+	ok(fx._cone.global_basis.is_finite() and fx._base_vers(Vector3.ZERO) == Basis.IDENTITY, "vitesse nulle pendant le mur du son")
+	for d in [Vector3.UP, Vector3.DOWN, Vector3.FORWARD]: ok(fx._base_vers(d).is_finite() and absf(fx._base_vers(d).determinant()) > 0.9, "base vers %s" % d)
+	_brouillard()
 	await tours(1.0)
 	var posee := false
 	for d in fx._debris: if not d.freeze and d.position.y < 1.0: posee = true
@@ -346,3 +355,22 @@ func _fuites() -> void:
 	ok(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) <= orph, "aucun nœud orphelin après 200 activations")
 	var n2 := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	ok(n2 <= nds, "aucun nœud ajouté (%d -> %d)" % [nds, n2])
+
+## Additif ou prémultiplié : le brouillard du moteur y dessinerait des carrés clairs ; il doit y être coupé.
+func _brouillard() -> void:
+	for f in DirAccess.get_files_at("res://fx/shaders"):
+		if not f.ends_with(".gdshader"): continue
+		var code := FileAccess.get_file_as_string("res://fx/shaders/" + f)
+		var modes := code.get_slice("render_mode", 1).get_slice(";", 0)
+		if modes.contains("blend_add") or modes.contains("premul"): ok(modes.contains("fog_disabled"), "%s : brouillard du moteur coupé" % f)
+	var e := Environment.new()
+	e.fog_enabled = true
+	e.fog_density = 0.02
+	var avant := get_world_3d().environment
+	get_world_3d().environment = e
+	fx._suivre_brume()
+	var m: ShaderMaterial = fx.lots[&"fumee"].material_override
+	ok(is_equal_approx(m.get_shader_parameter(&"brume_loi").x, 0.02), "les volutes suivent le brouillard de la scène")
+	get_world_3d().environment = avant
+	fx._suivre_brume()
+	ok(m.get_shader_parameter(&"brume_loi").x == 0.0, "brouillard levé")

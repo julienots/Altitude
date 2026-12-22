@@ -4,7 +4,7 @@
 
 ## API du contrat
 ```gdscript
-fx.impact(kind, point, normal, strength)   # punch beam shock metal fire ice bullet landing glass concrete ; inconnu -> concrete
+fx.impact(kind, point, normal, strength)   # punch beam shock metal fire ice bullet landing glass concrete water ; inconnu -> concrete
 fx.explosion(point, radius, strength)      # visuel, son, secousse et poussée des RigidBody ; AUCUN dégât : l'appelant envoie ses Hit
 fx.debris(point, normal, count, &"beton")  # ou &"metal" : corps physiques recyclés
 fx.crack(point, normal, size)
@@ -12,7 +12,7 @@ fx.speed_effects(avatar, velocity)         # chaque image : filets, condensation
 await fx.warm_up()                         # compile chaque matière devant la caméra ; à faire sous l'écran de chargement
 signal shake(amount, point) ; signal slowmo(scale, time)
 ```
-En plus : `fx.trace_pneu(a, b)` (freinage, un appel par segment roulé), `fx.foyer(point, rayon, durée)` (petit incendie), `fx.feuilles(point, rayon, élan, nombre)`, `fx.nappe(...)` (rouleau de poussière), `fx.volute`, `fx.etincelles`, `fx.arc`, `fx.lumiere`.
+En plus : `fx.trace_pneu(a, b)` (freinage, un appel par segment roulé), `fx.foyer(point, rayon, durée)` (petit incendie), `fx.feuilles(point, rayon, élan, nombre)`, `fx.gouttes(point, élan, nombre)`, `fx.nappe(...)` (rouleau de poussière), `fx.volute`, `fx.etincelles`, `fx.arc`, `fx.lumiere`.
 
 `Transformation` : `setup(avatar)`, `toggle(to_suit)` (réversible en plein milieu), `instant(to_suit)`, `busy`, `finished(suited)`. La cape est reconnue au mot « cape » dans le nom du maillage. Les positions au repos viennent de CUSTOM0 ; à défaut elles sont reconstruites.
 

@@ -530,11 +530,11 @@ func _debut_seisme(_cible: Vector3) -> float:
 	Sound.at(&"alerte_attaque", p)
 	var fx := FX.courant
 	if fx:
-		fx.trace(FX.Trace.FISSURES, p, Vector3.UP, 6.0, 40.0, 0.0, 0.6, 2.5)
+		fx.trace(FX.Trace.FISSURES, p, Vector3.UP, 6.0, 40.0, 0.0, 0.6, 1.5)
 		for i in 12:
 			var an := i * TAU / 6.0 + (0.5 if i > 5 else 0.0) + _g.randf_range(-0.2, 0.2)
 			var r := 4.2 if i < 6 else 8.6
-			fx.trace(FX.Trace.FISSURES, p + Vector3(cos(an) * r, 0.0006 * i, sin(an) * r), Vector3.UP, _g.randf_range(4.6, 6.0), 40.0, 0.0, 0.7 + r * 0.05, 2.5)
+			fx.trace(FX.Trace.FISSURES, p + Vector3(cos(an) * r, 0.0006 * i, sin(an) * r), Vector3.UP, _g.randf_range(4.6, 6.0), 40.0, 0.0, 0.7 + r * 0.05, 1.4)
 		fx.shake.emit(0.15, p)
 	_acte(&"_seisme", {"p": p, "r": 1.0, "pas": 0.0})
 	return 2.2
