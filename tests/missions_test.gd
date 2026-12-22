@@ -364,6 +364,8 @@ func test_duels() -> void:
 	m.progress.from_dict({"difficulte": 1})
 	m.progress.done[&"prologue"] = 1
 	m._apply_progress()
+	var blows := {}
+	p.damaged.connect(func(h: Hit) -> void: blows[h.kind] = blows.get(h.kind, 0.0) + h.amount)
 	for d in [[&"chaleur", &"braise"], [&"quai9", &"contremaitre"], [&"zero", &"givre"], [&"aiguilleur", &"aiguilleur"]]:
 		var def: Dictionary = m.Story.find(d[0])
 		var at := 0
@@ -373,11 +375,14 @@ func test_duels() -> void:
 		var t := 0
 		var lost := 0
 		var taken := 0.0
+		var foe := [0, 0.0, 0.0]
 		var health := p.health
 		while m.runner.active and m.runner.index == at and t < 60 * 300 or m.state == m.State.DEFEAT:
 			t += 1
 			if m.state == m.State.DEFEAT:
 				lost += 1
+				if OS.get_environment("DETAIL") != "": print("    défaite à %.0f s, phase %d, vie %.0f, armure %.0f, « %s », altitude %.0f, coups %s" % [t / 60.0, foe[0], foe[1], foe[2], G.hud.menus._args.get("raison", ""), p.global_position.y, blows])
+				blows.clear()
 				G.hud.menus.close()
 				if lost > 6: break
 				m.retry()
@@ -386,6 +391,7 @@ func test_duels() -> void:
 				continue
 			var b = m.boss
 			if b and is_instance_valid(b):
+				foe = [b.phase, b.health, b.armor]
 				var gap: Vector3 = b.global_position - p.global_position
 				G.camera.yaw = atan2(-gap.x, -gap.z)
 				var flat := Vector2(gap.x, gap.z).length()

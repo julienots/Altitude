@@ -4,7 +4,7 @@ signal phase_changed(boss: Enemy, phase: int)
 signal hint(text: String)
 
 const BOSSES := {
-	&"braise": {"nom": "Braise", "looks": [&"braise"], "vie": 620.0, "vitesse": 6.4, "courage": 99.0, "cadence": 1.7, "xp": 120, "vue": 90.0, "esquive": 0.22, "aplomb": 60.0, "taille": 1.0,
+	&"braise": {"nom": "Braise", "looks": [&"braise"], "vie": 900.0, "vitesse": 6.4, "courage": 99.0, "cadence": 1.7, "xp": 120, "vue": 90.0, "esquive": 0.22, "aplomb": 60.0, "taille": 1.0,
 		"coups": [{"action": &"punch_2", "degats": 11.0, "allonge": 1.6, "annonce": 0.4, "force": 5.0}, {"action": &"kick_2", "degats": 14.0, "allonge": 1.9, "annonce": 0.5, "force": 8.0}],
 		"phases": [
 			{"attaques": {&"boules": 3, &"jet": 2}, "tempo": 1.0},
@@ -12,7 +12,7 @@ const BOSSES := {
 			{"attaques": {&"pluie": 3, &"nova": 3, &"jet": 2, &"boules": 1}, "tempo": 0.65}],
 		"faible": {&"nova": 2.6, &"pluie": 1.6}, "armure": 0.0, "perce": [], "repli": &"boules", "ideal": 9.0,
 		"astuce": "Elle surchauffe après sa nova. Frappe à ce moment-là."},
-	&"givre": {"nom": "Givre", "looks": [&"givre"], "vie": 700.0, "vitesse": 5.2, "courage": 99.0, "cadence": 1.8, "xp": 180, "vue": 90.0, "esquive": 0.1, "aplomb": 80.0, "taille": 1.0,
+	&"givre": {"nom": "Givre", "looks": [&"givre"], "vie": 900.0, "vitesse": 5.2, "courage": 99.0, "cadence": 1.8, "xp": 180, "vue": 90.0, "esquive": 0.1, "aplomb": 80.0, "taille": 1.0,
 		"coups": [{"action": &"punch_4", "degats": 15.0, "allonge": 1.7, "annonce": 0.5, "force": 8.0}, {"action": &"ground_slam", "degats": 18.0, "allonge": 2.4, "annonce": 0.9, "force": 11.0, "lourd": true, "zone": 3.6}],
 		"phases": [
 			{"attaques": {&"pics": 3, &"souffle": 2}, "tempo": 1.0},
@@ -29,11 +29,11 @@ const BOSSES := {
 		"faible": {&"seisme": 2.4, &"impulsion": 1.5}, "armure": 120.0, "perce": [&"shock", &"metal", &"throw"], "repli": &"metal", "ideal": 11.0,
 		"astuce": "Son champ magnétique dévie les coups. Une onde de choc le brise."},
 	# Second face-à-face avec Braise, plus court.
-	&"braise_tour": {"nom": "Braise", "base": &"braise", "vie": 480.0, "phases": [
+	&"braise_tour": {"nom": "Braise", "base": &"braise", "vie": 620.0, "phases": [
 			{"attaques": {&"jet": 3, &"nova": 2, &"boules": 2}, "tempo": 0.8},
 			{"attaques": {&"pluie": 3, &"nova": 3, &"jet": 2}, "tempo": 0.62}]},
 	# Chef de quai : sans pouvoirs, mais en exosquelette lourd.
-	&"contremaitre": {"nom": "Vidal, chef de quai", "looks": [&"voyou_3"], "vie": 420.0, "vitesse": 4.6, "courage": 99.0, "cadence": 1.7, "xp": 90, "vue": 70.0, "esquive": 0.05, "aplomb": 70.0, "taille": 1.22, "exo": true, "charge": true,
+	&"contremaitre": {"nom": "Vidal, chef de quai", "looks": [&"voyou_3"], "vie": 720.0, "vitesse": 4.6, "courage": 99.0, "cadence": 1.7, "xp": 90, "vue": 70.0, "esquive": 0.05, "aplomb": 70.0, "taille": 1.22, "exo": true, "charge": true,
 		"coups": [{"action": &"punch_3", "degats": 20.0, "allonge": 2.1, "annonce": 0.65, "force": 10.0, "lourd": true}, {"action": &"ground_slam", "degats": 22.0, "allonge": 2.6, "annonce": 0.95, "force": 11.0, "lourd": true, "zone": 3.8},
 			{"action": &"kick_2", "degats": 14.0, "allonge": 2.0, "annonce": 0.5, "force": 8.0}],
 		"phases": [{"attaques": {}, "tempo": 1.0}, {"attaques": {}, "tempo": 0.7}], "faible": {}, "armure": 0.0, "perce": [], "repli": &"", "ideal": 4.0,
@@ -149,6 +149,11 @@ func _fight(dt: float) -> void:
 func _interrupt() -> void:
 	if powers and _casting != &"" and powers.has_method(&"annuler"): powers.call(&"annuler")
 	super._interrupt()
+
+## Un boss ébranlé retrouve aussitôt son aplomb : impossible de le bloquer dans un coin sans fin.
+func _stagger(hit: Hit) -> void:
+	super._stagger(hit)
+	_poise = spec.aplomb
 
 func _choose(dist: float) -> StringName:
 	var pool: Dictionary = spec.phases[phase].attaques
