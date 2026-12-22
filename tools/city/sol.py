@@ -89,7 +89,7 @@ for q in polys(rest):
     m="paves" if cl<={"ruelle","pieton"} else ("beton_sol" if cl<={"dock"} else "asphalte")
     if q.contains(Point(0,0)): q=q.difference(isl)
     surf(q,m,col=MATTINT["ruelle" if m=="paves" else ("dock" if m=="beton_sol" else "av")],seg=4)
-surf(road.difference(rin),"paves",col=(.42,.42,.42,.8),seg=3)
+surf(road.difference(rin).difference(SU),"paves",col=(.42,.42,.42,.8),seg=3)
 surf(rout.difference(road),"granit",y=SW,col=(.42,.42,.41,1),seg=3)
 def wall(line,y0,y1,mat,col=(.5,.5,.5,1),side=1,cus1=20,aobas=.55,uvh=None):
     """Mur vertical le long d'une polyligne ; side=1 : face à droite du sens de parcours. y0,y1 : fonctions ou constantes."""
@@ -160,13 +160,13 @@ def grid_split(q,step):
         for j in range(int(y0//step),int(y1//step)+1):
             g=q.intersection(box(i*step,j*step,(i+1)*step,(j+1)*step)); out+=polys(g)
     return out
-FOOT=unary_union([b["poly"].buffer(-.6) for b in P["B"]])
+WK=unary_union(walks); FOOT=unary_union([b["poly"].buffer(-.6) for b in P["B"]])
 rng=random.Random(5)
 for ci,c in enumerate(P["courts"]):
     q=c.get("q") or c["poly"]; f,rg=court_height(c["poly"]); c["rng"]=rg
     if c["kind"] in("parc","stade","helion","labo","chantier","hopital"): sites.sol(c["kind"],c["poly"],surf,slab,f); continue
-    if c["kind"]=="place": surf(q.buffer(.0),"dalles",y=0,col=(.55,.53,.48,1),hf=f,mode=20,seg=5); continue
-    z=c["zone"]; vis=q.difference(FOOT)
+    if c["kind"]=="place": surf(q.difference(unary_union([WK,walkrest,rout])),"dalles",y=0,col=(.55,.53,.48,1),hf=f,mode=20,seg=5); continue
+    z=c["zone"]; vis=q.difference(FOOT).difference(WK)
     if z=="docks": parts=[(vis,"beton_sol",(.45,.44,.43,1))]
     else:
         d={"centre":4.5,"butte":3.0,"residence":5.5,"affaires":999,"maritime":5.}[z]

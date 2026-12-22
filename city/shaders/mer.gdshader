@@ -21,10 +21,10 @@ void fragment() {
 	g += (vec2(bruit(p * 1.9 + temps * 0.7), bruit(p * 1.9 - temps * 0.6 + 40.0)) - 0.5) * 0.16 * smoothstep(90.0, 5.0, dist);
 	g += (vec2(bruit(p * 0.012 + temps * 0.02), bruit(p * 0.012 + 80.0)) - 0.5) * 0.05;
 	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
-	vec3 clair = vec3(0.095, 0.205, 0.195), large = vec3(0.012, 0.042, 0.062); vec3 eau = mix(clair, large, 1.0 - exp(-prof * 0.32)); eau = mix(vec3(0.26, 0.235, 0.17), eau, smoothstep(0.0, 2.4, prof));
-	eau += vec3(0.02, 0.07, 0.06) * smoothstep(0.1, 0.6, crete);
+	vec3 clair = vec3(0.075, 0.140, 0.138), large = vec3(0.012, 0.036, 0.052); vec3 eau = mix(clair, large, 1.0 - exp(-prof * 0.32)); eau = mix(vec3(0.26, 0.235, 0.17), eau, smoothstep(0.0, 2.4, prof));
+	eau += vec3(0.006, 0.020, 0.019) * smoothstep(0.1, 0.6, crete);
 	float e = bruit(p * 0.55 + temps * 0.15) * 0.6 + bruit(p * 1.7 - temps * 0.2) * 0.4; float ph = sin(prof * 3.4 + temps * 0.9 + bruit(p * 0.08) * 5.0) * 0.5 + 0.5;
-	float ecume = smoothstep(1.5, 0.05, prof) * smoothstep(0.32, 0.72, e + ph * 0.38) + smoothstep(0.34, 0.6, crete) * smoothstep(0.62, 0.8, e) * 0.5; ecume = clamp(ecume, 0.0, 1.0) * (dedans ? 1.0 : 0.3);
+	float ecume = smoothstep(1.5, 0.05, prof) * smoothstep(0.32, 0.72, e + ph * 0.38) + smoothstep(0.40, 0.66, crete) * smoothstep(0.62, 0.8, e) * 0.4; ecume = clamp(ecume, 0.0, 1.0) * (dedans ? 1.0 : 0.3);
 	ALBEDO = mix(eau, vec3(0.82), ecume); ROUGHNESS = mix(0.07 + 0.16 * smoothstep(50.0, 900.0, dist), 0.8, ecume); SPECULAR = 0.5; METALLIC = 0.0; AO_LIGHT_AFFECT = 0.0; AO = 1.0;
 	EMISSION = eau * 0.24 * ciel_teinte * jour + lampes(w, vec3(0, 1, 0)) * 0.10 * smoothstep(0.55, 0.9, bruit(p * vec2(0.9, 0.35) + temps * 0.6)) ;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); vec2 u = abs(w.xz); lit_loin = max(u.x, u.y) < 880.0 ? soleil_lointain(w, n, dist) : 1.0;

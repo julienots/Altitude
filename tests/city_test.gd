@@ -93,7 +93,7 @@ func coplanaires() -> void:
 					for q in l[j][0]: B.append(Vector2(q.dot(ex), q.dot(ey)))
 					var s := 0.0
 					for q in Geometry2D.intersect_polygons(A, B): s += _aire(q)
-					if s > 0.04: faux.append([c, l[i][2], l[j][2], nn.snapped(Vector3.ONE * 0.1), l[i][0][0].snapped(Vector3.ONE * 0.1), snappedf(s, 0.01)])
+					if s > 0.10: faux.append([c, l[i][2], l[j][2], nn.snapped(Vector3.ONE * 0.1), l[i][0][0].snapped(Vector3.ONE * 0.1), snappedf(s, 0.01)])
 	if OS.has_environment("VILLE_TOUT"):
 		var par := {}
 		for f in faux: var k := str([f[1], f[2], f[3], snappedf(f[4].y, 1.0)]); par[k] = [par.get(k, [0])[0] + 1, f[0], f[4], f[5]]

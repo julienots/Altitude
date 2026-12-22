@@ -23,6 +23,7 @@ def tile(key,w=3.2,h=3.2):
 CFG={ # hauteur rdc, étage, largeur de travée, variantes
  "haussmann":(4.3,3.35,3.0,[0]),"provencal":(3.3,2.95,2.9,[0,1,2,4]),"brique":(4.3,3.7,3.9,[0,1,3]),"annees70":(3.4,2.85,3.5,[0,1,3,5]),"moderne":(3.9,3.05,3.7,[0,1,2,3]),"artdeco":(4.0,3.15,3.3,[0]),
  "bande":(4.8,3.7,3.2,[0,1]),"grille":(5.0,3.75,3.3,[0,1]),"rideau":(5.2,3.8,3.0,[0]),"lames":(5.2,3.8,2.9,[0]),"industriel":(5.6,4.2,5.0,[0,1])}
+SOUCHES=[]
 ROOM={"bande":3,"grille":3,"rideau":3,"lames":3,"industriel":3}
 def inset(c,d):
     """Décale chaque côté i (c[i]→c[i+1]) vers l'intérieur de d[i] ; contour orienté « normale sortante = (-dz, dx) »."""
@@ -279,6 +280,8 @@ class Maker:
             o.quad([q(a-t*.12+n*.1,y+h),q(b+t*.12+n*.1,y+h),q(c+n*.1,tp),q(c+n*.1,tp)],(n[0],0,n[1]),"pierre",P_TRIM)
         s.d.quad([q(p-t*.03-n*.06,y),q(p+t*.03-n*.06,y),q(p+t*.03-n*.06,y+h-.2),q(p-t*.03-n*.06,y+h-.2)],(n[0],0,n[1]),"peinture",P_CHASSIS)
     def chimney(s,p,t,y,n=3,h=1.7):
+        if any(math.hypot(p[0]-a,p[1]-b)<1.9 for a,b in SOUCHES): return
+        SOUCHES.append((float(p[0]),float(p[1])))
         ang=math.atan2(t[1],t[0]); w=.35+n*.36; s.bx(p[0],p[1],y-1.5,w,h+1.5,.55,ang,"brique_rouge" if s.b.id%2 else "enduit_vieux",P_NEUTRE if s.b.id%2 else P_MUR,3); s.bx(p[0],p[1],y+h,w+.12,.1,.67,ang,"pierre",P_TRIM,1)
         for i in range(n): q=np.array(p)+np.array(t)*(i-(n-1)/2)*.36; s.cyl(q[0],q[1],y+h+.1,y+h+.55,.11,.09,"tuile",P_NEUTRE,6,1)
     def roof_mansard(s,V,h=3.1,run=1.25):

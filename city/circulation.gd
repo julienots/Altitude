@@ -130,6 +130,12 @@ func _reserver(a: Auto, reste: float) -> bool:
 			if y.rang <= c.rang or not _vert(y): continue
 			var de: Dictionary = chemins[int(y.de)]
 			for q: Array in _occ.get(int(y.de), []): if q[1].voie == int(y.de) and q[1].suivant == x and de.L - q[0] < 20.0 and (q[1].v > 2.0 or q[1].attente > a.attente): return false
+	# équité : qui patiente depuis bien plus longtemps passe d'abord
+	for x in c.conf:
+		var de := int(chemins[x].de)
+		if de == a.voie or not _vert(chemins[x]): continue
+		for q: Array in _occ.get(de, []):
+			if q[1].voie == de and q[1].suivant == x and q[1].attente > a.attente + 14.0 and q[1].attente < 50.0: return false
 	if c.anneau and int(c.prio) == 0: _tour += 1
 	_res[id] += 1; _vers[but] += a.av + a.ar + 2.0; a.tenu = id; a.tenus.append([id, INF])
 	for z in [c.za, c.zb]: if z >= 0: autos_sur[z] = autos_sur.get(z, 0) + 1

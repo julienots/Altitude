@@ -68,7 +68,11 @@ def racc(i,j,n,**k):
     if k.get("demi"): ax=bez(p0[[0,2]],t0,p1[[0,2]],t1,9. if np.linalg.norm(p1-p0)<7 else 12.,30)
     else: ax=bez(p0[[0,2]],t0,p1[[0,2]],t1)
     if not k.get("demi") and k.pop("strict",False) and debord(ax,p0[[0,2]],t0)>1.2: return None
-    k.pop("strict",None); ys=np.linspace(p0[1],p1[1],len(ax)); c=add("racc",np.c_[ax[:,0],ys,ax[:,1]],min(VIT[A["cls"]],VIT[B["cls"]]) ,n=n,de=i,vers=j,tour=float(np.arctan2(t0[0]*t1[1]-t0[1]*t1[0],t0@t1)),za=A["e"]*2+(1 if A["sd"]>0 else 0),zb=B["e"]*2+(0 if B["sd"]>0 else 1)); A["suite"].append(c); CH[c]["suite"]=[j]; return c
+    k.pop("strict",None); ys=np.linspace(p0[1],p1[1],len(ax))
+    for L_ in(A,B):   # l'accès au pont suit le profil exact du tablier, pas une corde
+        if L_["cls"]=="pont":
+            e=E[L_["e"]]; ln=e.line; d_=ln.project(shapely.points(ax)); ys=np.interp(d_,e.s,e.y); break
+    c=add("racc",np.c_[ax[:,0],ys,ax[:,1]],min(VIT[A["cls"]],VIT[B["cls"]]) ,n=n,de=i,vers=j,tour=float(np.arctan2(t0[0]*t1[1]-t0[1]*t1[0],t0@t1)),za=A["e"]*2+(1 if A["sd"]>0 else 0),zb=B["e"]*2+(0 if B["sd"]>0 else 1)); A["suite"].append(c); CH[c]["suite"]=[j]; return c
 RR=27.
 # giratoire : chaque branche devient un petit carrefour sur l'anneau, parcouru dans le sens antihoraire vu du ciel
 arms=[]
@@ -231,6 +235,7 @@ ko=0; good=[]
 for a,b,z in LP:
     l=LineString([(NP[a][0],NP[a][2]),(NP[b][0],NP[b][2])]); 
     if any(bat[j].buffer(-.05).intersects(l) for j in BT.query(l)): ko+=1; continue
+    if z<0 and l.intersection(road).length>.4: ko+=1; continue   # jamais de traversée hors passage
     if a!=b: good.append((a,b,z))
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 g=np.array(good); nn,lab=connected_components(coo_matrix((np.ones(len(g)),(g[:,0],g[:,1])),(len(NP),)*2),directed=False); cnt=np.bincount(lab)

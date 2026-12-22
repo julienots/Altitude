@@ -9,8 +9,8 @@ const KEYS := [
 	[9.0, 2.9, Color("ffe6c4"), Vector3(1, 0, 0), 0.95, 1.0, Color("a9bccd"), 0.00055, 0.0],
 	[13.0, 3.3, Color("fff4e2"), Vector3(1, 0, 0), 1.0, 1.0, Color("a6bdd2"), 0.00042, 0.0],
 	[16.8, 3.0, Color("ffe3b8"), Vector3(1, 0, 0), 0.95, 1.0, Color("b2bcc4"), 0.0005, 0.0],
-	[18.4, 2.5, Color("ffbf7c"), Vector3(0.45, 0.55, 0), 0.85, 1.0, Color("c2ab94"), 0.0007, 0.0],
-	[19.5, 1.7, Color("ff8d48"), Vector3(0, 1, 0), 0.75, 1.0, Color("b58d76"), 0.0009, 0.30],
+	[18.4, 2.5, Color("ffbf7c"), Vector3(0.45, 0.55, 0), 0.72, 1.0, Color("b9aa9c"), 0.00048, 0.0],
+	[19.5, 1.7, Color("ff8d48"), Vector3(0, 1, 0), 0.55, 1.0, Color("a8877a"), 0.00062, 0.30],
 	[20.2, 0.45, Color("ff6a3c"), Vector3(0, 0.75, 0.25), 0.42, 1.0, Color("6c6070"), 0.0009, 0.85],
 	[21.2, 0.08, Color("8fa8d8"), Vector3(0, 0, 1), 0.13, 1.0, Color("222c46"), 0.0007, 1.0],
 	[24.0, 0.10, Color("8fa8d8"), Vector3(0, 0, 1), 0.055, 1.0, Color("10182a"), 0.00055, 1.0]]
@@ -56,8 +56,8 @@ func setup() -> void:
 	env.glow_hdr_threshold = 1.15
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.17
-	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.08
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -126,7 +126,7 @@ func apply(force: bool) -> void:
 	sky_mat.set_shader_parameter("poids", Vector4(wp.x * clear, wp.y * clear, wp.z * clear, cover * (1.0 if night < 0.9 else 0.8)))
 	sky_mat.set_shader_parameter("soleil", dir if night < 0.95 else Vector3(-1, 0.05, 0.1)); sky_mat.set_shader_parameter("soleil_teinte", Vector3(sc.r, sc.g, sc.b) * (se if night < 0.8 else 0.0))
 	sky_mat.set_shader_parameter("brume", fc); sky_mat.set_shader_parameter("force", sf); sky_mat.set_shader_parameter("etoiles", smoothstep(0.85, 1.0, night) * 0.5)
-	env.ambient_light_energy = lerpf(1.0, 1.7, night) * lerpf(1.0, 0.85, cover)
+	env.ambient_light_energy = lerpf(1.25, 1.9, night) * lerpf(1.0, 0.85, cover)
 	env.fog_light_color = fc; env.fog_light_energy = 1.0; env.fog_density = lerpf(a[7], b[7], u) * (1.0 + cover * 0.9 + wet * 1.4)
 	env.tonemap_exposure = lerpf(0.52, 1.35, night) * lerpf(1.0, 1.35, cover * (1.0 - night))
 	var ji := fc.lerp(Color.WHITE, 0.5) * (0.1 + 0.9 * day) * lerpf(1.0, 0.7, cover)

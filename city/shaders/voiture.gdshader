@@ -18,11 +18,15 @@ void fragment() {
 		float sd = max(abs(lp.y - yc) - haut, abs(u - 0.5) - 0.5); float fw = fwidth(lp.y) + 0.002; float dedans = smoothstep(fw, -fw, sd) * step(zf, 0.62);
 		if (dedans > 0.01) {
 			float bord = smoothstep(-0.012, -0.004, sd); vec2 q = vec2(t - (dev ? 0.17 : 0.14), lp.y - yc); float o1 = length(q), o2 = length(q - vec2(0.17, 0.0)); float ph = smoothstep(0.052, 0.046, min(o1, o2)); vec3 l; float lr = 0.05, lm = 0.0; vec3 le = vec3(0.0);
-			if (dev) { l = mix(vec3(0.05), vec3(0.75, 0.8, 0.85), ph); lm = 0.6 * ph; le = vec3(1.0, 0.92, 0.78) * step(0.0, ic.y) * (ph * nuit * 9.0 + smoothstep(0.012, 0.004, abs(q.y + haut * 0.7)) * 1.2); }
+			float bande = smoothstep(0.011, 0.004, abs(q.y - haut * 0.55)); if (dev) { l = mix(vec3(0.10, 0.11, 0.12), vec3(0.34, 0.37, 0.40), ph * 0.7); l = mix(l, vec3(0.7), bande); lm = 0.4 * ph; le = vec3(1.0, 0.92, 0.78) * step(0.0, ic.y) * (ph * nuit * 9.0 + bande * (0.5 + 1.5 * nuit)); }
 			else { l = vec3(0.16, 0.004, 0.003); le = vec3(0.9, 0.012, 0.004) * (step(0.0, ic.y) * nuit * 0.8 + max(ic.y, 0.0) * 2.6) * (0.35 + 0.65 * ph); }
 			le += vec3(1.0, 0.36, 0.02) * 3.5 * step(0.5, abs(ic.z)) * step(0.0, ic.z * lp.x) * smoothstep(0.55, 0.65, u); le *= step(ic.x, 0.6);
 			alb = mix(alb, l * (1.0 - 0.7 * bord), dedans); ru = mix(ru, lr, dedans); me = mix(me, lm, dedans); em += le * dedans * (1.0 - bord); m = dedans > 0.5 ? 99 : m;
 		}
+	}
+	if (m == 0 && k.y > 1.0) { // nervure d'épaule et pli de bas de caisse : la lumière accroche le flanc
+		float cote = smoothstep(0.55, 0.85, abs(n.x)) * smoothstep(60.0, 25.0, dist); float y1 = k.z / 150.0 + 0.17 + lp.z * 0.018, y2 = 0.40 + lp.z * 0.012; float a1 = (lp.y - y1) / 0.035, a2 = (lp.y - y2) / 0.05;
+		n = normalize(n + vec3(0.0, (exp(-a1 * a1) * a1 * 1.1 - exp(-a2 * a2) * a2 * 0.8) * cote, 0.0)); alb *= 1.0 - 0.22 * exp(-a1 * a1 * 2.0) * step(a1, 0.0) * cote;
 	}
 	if (m == 0) { // joints de portières et de capot
 		float z = lp.z; vec2 p = vec2(min(abs(z + 0.52), min(abs(z - 0.42), abs(z - 1.18))), lp.y); joint = smoothstep(0.012, 0.004, p.x) * step(0.36, lp.y) * step(abs(n.y), 0.6) * step(abs(n.z), 0.8) * smoothstep(35.0, 15.0, dist);

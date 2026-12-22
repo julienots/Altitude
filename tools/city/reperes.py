@@ -122,7 +122,7 @@ def helion(out,sid):
     # couronne : écran de verre incliné
     a=np.arctan2(*(ring_-c).T[::-1]); th=top+7+9*np.cos(a+1.2); n=N; q=lambda P,y:(P[0],y,P[1])
     r.parapet(ring_,top,0,"peinture",P_TRIM,top=th)
-    r.equipment(Polygon(ring_).buffer(-7),top,.8); helipad(r,c+np.array([3.,2.]),top+.02,6.2)
+    r.equipment(Polygon(ring_).buffer(-7).difference(Point(*(c+np.array([3.,2.]))).buffer(9)),top,.8); helipad(r,c+np.array([3.,2.]),top+.02,6.2)
     m=c+R3(-1.2,9.); r.cyl(m[0],m[1],top,top+30,.5,.12,"peinture",P_TRIM,8,3)
     for k in(8,14,20,26): r.cyl(m[0],m[1],top+k,top+k+.25,.9,.9,"peinture",P_FER,8,3)
     t=np.array([1.,0]); f=c+np.array([0,1.])*(np.abs(ring_-c)[:,1].max()+.2)
@@ -363,17 +363,14 @@ def port(out,sid):
     for xx in(531,549): r.box((xx,480),G0-.02,.14,.1,250,0,"tole_rouille",P_NEUTRE,hull=False)
     place("port_grues",528,G0,436,-90,"Portiques du port"); out.append(r.fini([(530,390),(585,390),(585,550),(530,550)],G0+48))
     r=Rep("Terminal à conteneurs","industriel","docks",G0,pal(),sid())
-    for bx0 in(392,):
-        for i in range(3):
-            for j in range(4):
-                for k in range(3):
-                    h=R_.randint(1,4)
-                    for f in range(h): conteneur(r,(bx0+i*13.4,372+j*46+k*2.75),G0+f*2.6,0,R_.choice(CC),12.19,True)
-    for i in range(2):
-        for j in range(5):
-            for k in range(3):
-                h=R_.randint(0,3)
-                for f in range(h): conteneur(r,(498+i*13.4,392+j*38+k*2.75),G0+f*2.6,0,R_.choice(CC),12.19,True)
+    # allées de piles par rangs de six, hauteurs voisines dans une même pile
+    for x0,ni,z0,nj,pz in((392,5,372,5,38.),(498,2,392,5,34.)):
+        for j in range(nj):
+            for i in range(ni):
+                base=R_.randint(1,4) if x0<400 else R_.randint(0,3)
+                for k in range(6 if x0<400 else 5):
+                    h=max(0,min(5,base+R_.choice([-1,0,0,1])))
+                    for f in range(h): conteneur(r,(x0+i*13.4,z0+j*pz+k*2.75),G0+f*2.6,0,R_.choice(CC),12.19,f in(0,h-1))
     out.append(r.fini([(385,370),(518,370),(518,560),(385,560)],G0+12))
     r=Rep("Porte-conteneurs Alizé","industriel","docks",G0,pal(),sid()); navire(r,581,372,556,25,[.10,.20,.30],R_); out.append(r.fini([(568,372),(594,372),(594,556),(568,556)],34))
     # entrepôts du Môle Neuf

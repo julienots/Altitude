@@ -76,7 +76,7 @@ void fragment() {
 		n = normalize(n + t * ga.x + b * ga.y); alb = vec3(room == 1 ? vec3(0.42, 0.50, 0.55) : vec3(0.6)) * refl * 1.0; met = refl; ru = 0.07; ao = mix(0.35, 1.0, ciel);
 		alb = mix(vec3(0.02), vt_, refl);
 	} else { n = normalize(n + t * nt.x + b * nt.y); if (mode == 5) met = 0.8; }
-	ALBEDO = alb; ROUGHNESS = clamp(ru, 0.05, 1.0); METALLIC = met; SPECULAR = 0.5;
+	alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.12); ALBEDO = alb; ROUGHNESS = clamp(ru, 0.05, 1.0); METALLIC = met; SPECULAR = 0.5;
 	AO = clamp(ao * mix(0.25, 1.0, ciel), 0.0, 1.0); AO_LIGHT_AFFECT = 0.0;
 	EMISSION = emi + alb * (1.0 - vitre) * (lampes(w, n) + rebond * rebond_force * (1.0 - ciel * 0.6) * ao);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

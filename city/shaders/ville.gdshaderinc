@@ -25,6 +25,6 @@ float soleil_lointain(vec3 w, vec3 n, float dist) {
 vec3 lampes(vec3 w, vec3 n) {
 	if (nuit < 0.01) return vec3(0.0);
 	vec3 l = texture(carte_lampes, monde_uv(w.xz + n.xz * 1.8)).rgb;
-	return l * l * nuit * 3.2 * (exp(-max(w.y - 6.0, 0.0) * 0.17)) * (0.62 + 0.38 * n.y);
+	return l * l * nuit * 3.6 * (exp(-max(w.y - 6.0, 0.0) * 0.17)) * (0.62 + 0.38 * n.y);
 }
 vec3 vers_lineaire(vec3 c) { return pow(c, vec3(2.2)); }

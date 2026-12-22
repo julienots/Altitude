@@ -42,7 +42,7 @@ L=np.zeros((1024,1024,3),"f4"); p2=W/1024
 for x,z,y,h,c,pw in LA:
     R=int(26/p2); cx,cz=(x+W/2)/p2,(z+W/2)/p2; i0,j0=int(cz)-R,int(cx)-R
     if i0<0 or j0<0 or i0+2*R>1024 or j0+2*R>1024: continue
-    zz,xx=np.mgrid[i0:i0+2*R,j0:j0+2*R]; d2=((xx+.5-cx)**2+(zz+.5-cz)**2)*p2*p2; e=pw*h*h*h/(h*h+d2)**1.5*np.clip(1-d2/26**2,0,1); L[i0:i0+2*R,j0:j0+2*R]+=e[...,None]*np.array(c)
+    zz,xx=np.mgrid[i0:i0+2*R,j0:j0+2*R]; d2=((xx+.5-cx)**2+(zz+.5-cz)**2)*p2*p2; e=pw*(h*h/(h*h+d2))**1.12*np.clip(1-d2/26**2,0,1); L[i0:i0+2*R,j0:j0+2*R]+=e[...,None]*np.array(c)
 Image.fromarray(np.clip(np.sqrt(np.clip(L*.62,0,1))**(1/2.2)*255+.5,0,255).astype("u1")).save(OUT+"/lampes.png",optimize=True)
 # fonds marins : 3072 m, 0 = -12 m, 1 = +3 m
 g=(np.arange(1024)+.5)*3-1536; gx,gz=np.meshgrid(g,g); D=LinearNDInterpolator(rel["q"],rel["h"])(gx,gz); D=np.nan_to_num(D,nan=-12.)
