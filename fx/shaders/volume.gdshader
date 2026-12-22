@@ -76,5 +76,5 @@ void fragment() {
 }
 void light() {
 	vec3 l = vec3(dot(LIGHT.xy, repere.xy), dot(LIGHT.xy, repere.zw), LIGHT.z);
-	DIFFUSE_LIGHT += direct(cote, l) * ATTENUATION * LIGHT_COLOR * 0.45;
+	DIFFUSE_LIGHT += direct(cote, l) * ATTENUATION * LIGHT_COLOR * 0.36;
 }

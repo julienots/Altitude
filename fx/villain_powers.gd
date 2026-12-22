@@ -43,6 +43,8 @@ func cast(attack: StringName, target: Vector3) -> float:
 func annuler() -> void:
 	_actes.clear()
 	_taire()
+	for d in drones:
+		if d.actif: d._reste = minf(d._reste, 0.0)
 	if FX.courant and genre == &"aiguilleur":
 		for b in FX.courant.ferrailles:
 			if b.tenue and b.get_meta(&"boss", null) == self: b.grab(false)
@@ -116,7 +118,7 @@ func _debut_jet(cible: Vector3) -> float:
 	var d := cible - _main()
 	_alerte_chaude(&"jet", _sol(corps.global_position + Vector3(d.x, 0, d.z).normalized() * 5.0), 2.6, 0.6)
 	avatar.play(&"cast_beam_loop", 1.0, 0.15)
-	Sound.at(&"braise_souffle_charge", _main())
+	Sound.at(&"alerte_attaque", _main())
 	_acte(&"_jet", {"dir": d.normalized(), "cible": cible, "pas": 0.0, "coup": 0.0})
 	return 2.5
 
@@ -143,7 +145,7 @@ func _souffler_cone(a: Dictionary, dt: float, delai: float, duree: float, type: 
 		return true
 	if not a.has("parti"):
 		a.parti = true
-		_sonner(&"braise_jet" if feu else &"givre_souffle")
+		_sonner(&"feu_jet_boucle" if feu else &"glace_souffle_boucle")
 	# la visée suit lentement : on s'en sort en courant de côté
 	for n in _victimes(): a.cible = _milieu(n)
 	var vers: Vector3 = (a.cible - o).normalized()
@@ -190,7 +192,7 @@ func _boule(a: Dictionary, dt: float) -> bool:
 	if not a.has("p0"):
 		a.p0 = _main() + Vector3.UP * 0.3
 		_alerte_chaude(&"boules", a.but, 2.6, a.vol)
-		Sound.at(&"braise_boule", a.p0)
+		Sound.at(&"feu_boule", a.p0)
 	var u: float = (a.t - a.retard) / a.vol
 	var p: Vector3 = a.p0.lerp(a.but, u) + Vector3.UP * 4.0 * u * (1.0 - u) * clampf(a.p0.distance_to(a.but) * 0.22, 1.2, 4.0)
 	if u >= 1.0:
@@ -218,7 +220,7 @@ func _debut_nova(_cible: Vector3) -> float:
 	var p := _sol(corps.global_position)
 	_alerte_chaude(&"nova", p, 7.0, 0.95)
 	avatar.play(&"awaken", 1.2, 0.1)
-	Sound.at(&"braise_nova_charge", p)
+	Sound.at(&"alerte_attaque", p)
 	_acte(&"_nova", {"p": p, "r": 0.8, "pas": 0.0})
 	return 1.9
 
@@ -237,7 +239,7 @@ func _nova(a: Dictionary, dt: float) -> bool:
 		return false
 	if not a.has("parti"):
 		a.parti = true
-		Sound.at(&"braise_nova", c)
+		Sound.at(&"feu_nova", c)
 		if fx:
 			fx.onde(c, 0.6, 10.0, 0.4, 1.4, 0.2)
 			fx.eclair(c, 2.0, 7.0, 0.12, Color(1.0, 0.78, 0.45, 1.2))
@@ -256,7 +258,7 @@ func _nova(a: Dictionary, dt: float) -> bool:
 
 func _debut_pluie(cible: Vector3) -> float:
 	avatar.play(&"cast_push", 0.8, 0.1)
-	Sound.at(&"braise_pluie", _main())
+	Sound.at(&"feu_pluie", _main())
 	for i in 7:
 		var p := _sol(cible + (Vector3.ZERO if i == 1 else Vector3(_g.randf_range(-7, 7), 0, _g.randf_range(-7, 7))))
 		_acte(&"_meteore", {"but": p, "retard": 0.3 + i * 0.32, "vol": 1.1, "pas": 0.0, "der": Vector3(_g.randf_range(-9, 9), 34, _g.randf_range(-9, 9))})
@@ -292,7 +294,7 @@ func _debut_souffle(cible: Vector3) -> float:
 	var d := cible - _main()
 	_alerte_froide(&"souffle", _sol(corps.global_position + Vector3(d.x, 0, d.z).normalized() * 4.5), 2.4, 0.6)
 	avatar.play(&"cast_beam_loop", 1.0, 0.15)
-	Sound.at(&"givre_inspire", _main())
+	Sound.at(&"alerte_attaque", _main())
 	_acte(&"_souffle", {"dir": d.normalized(), "cible": cible, "pas": 0.0, "coup": 0.0})
 	return 2.4
 func _souffle(a: Dictionary, dt: float) -> bool: return _souffler_cone(a, dt, 0.6, 1.5, &"ice", 4.0, 10.0)
@@ -304,7 +306,7 @@ func _debut_pics(cible: Vector3) -> float:
 	var l := clampf(d.length() + 3.0, 6.0, 18.0)
 	d = d.normalized()
 	avatar.play(&"ground_slam", 1.0, 0.1)
-	Sound.at(&"givre_craque", o)
+	Sound.at(&"alerte_attaque", o)
 	var n := int(l / 1.5)
 	var vus := []
 	for i in n:
@@ -328,7 +330,7 @@ func _pic(a: Dictionary, _dt: float) -> bool:
 		fx.gravats(a.p + Vector3.UP * 0.2, Vector3.UP, 9, 5.5, 0.05, Color(0.62, 0.80, 0.90), &"verre")
 		for i in 2: fx.volute(a.p + Vector3.UP * 0.4, Vector3(_g.randfn(), 1.4, _g.randfn()), 0.5, 1.9, 1.3, Color(0.86, 0.93, 1.0, 0.30), 2.0, 0.4, -0.4)
 		fx.shake.emit(0.10, a.p)
-	Sound.at(&"givre_pic", a.p, -3.0, _g.randf_range(0.9, 1.15))
+	Sound.at(&"glace_pic", a.p, -3.0, _g.randf_range(0.9, 1.15))
 	_zone(a.p, 1.15, 2.2, 20.0, &"ice", 10.0, a.vus, true)
 	return true
 
@@ -338,7 +340,7 @@ func _debut_mur(cible: Vector3) -> float:
 	var p := _sol(corps.global_position + d.normalized() * minf(d.length() * 0.45, 4.5))
 	_alerte_froide(&"mur", p, 1.8, 0.45, 10.0)
 	avatar.play(&"cast_push", 0.9, 0.1)
-	Sound.at(&"givre_craque", p)
+	Sound.at(&"alerte_attaque", p)
 	_acte(&"_mur", {"p": p, "d": d.normalized()})
 	return 1.1
 func _mur(a: Dictionary, _dt: float) -> bool:
@@ -352,7 +354,7 @@ func _debut_blizzard(cible: Vector3) -> float:
 	var p := _sol(cible)
 	_alerte_froide(&"blizzard", p, 7.5, 1.0, 7.0)
 	avatar.play(&"cast_pull_loop", 1.0, 0.15)
-	Sound.at(&"givre_blizzard", p)
+	_sonner(&"glace_blizzard_boucle")
 	_acte(&"_blizzard", {"p": p, "pas": 0.0, "coup": 1.0})
 	return 2.0
 func _blizzard(a: Dictionary, dt: float) -> bool:
@@ -361,7 +363,9 @@ func _blizzard(a: Dictionary, dt: float) -> bool:
 		a.fini = true
 		avatar.stop_action(0.3)
 	if a.t < 0.7: return false
-	if a.t > 6.0: return true
+	if a.t > 6.0:
+		_taire()
+		return true
 	a.pas -= dt
 	if fx and a.pas <= 0.0:
 		a.pas = 0.06
@@ -403,7 +407,7 @@ func _alerte_metal(id: StringName, p: Vector3, r: float, delai: float) -> void:
 
 func _debut_metal(cible: Vector3) -> float:
 	avatar.play(&"cast_pull_loop", 1.0, 0.12)
-	Sound.at(&"metal_leve", _main())
+	Sound.at(&"metal_soulevement", _main())
 	var fx := FX.courant
 	if not fx: return 1.0
 	var vus := []
@@ -442,7 +446,7 @@ func _piece(a: Dictionary, dt: float) -> bool:
 		b.linear_velocity = d.normalized() * 34.0 + Vector3.UP * 4.9 * tv
 		b.angular_velocity = Vector3(_g.randfn(), _g.randfn(), _g.randfn()) * 6.0
 		a.v = b.linear_velocity
-		Sound.at(&"metal_lance", b.global_position)
+		Sound.at(&"metal_lancer", b.global_position)
 		if a.i == 3: avatar.play(&"cast_throw", 1.1, 0.06)
 	for n in _victimes():
 		if n in a.vus: continue
@@ -466,7 +470,7 @@ func _piece(a: Dictionary, dt: float) -> bool:
 
 func _debut_drones(cible: Vector3) -> float:
 	avatar.play(&"cast_push", 0.8, 0.12)
-	Sound.at(&"drone_appel", corps.global_position)
+	Sound.at(&"drone_alerte", corps.global_position)
 	warn.emit(&"drones", _sol(cible), 3.0, 1.2)
 	var i := 0
 	for d in drones:
@@ -479,7 +483,7 @@ func _debut_impulsion(_cible: Vector3) -> float:
 	var p := _sol(corps.global_position)
 	_alerte_metal(&"impulsion", p, 9.0, 0.95)
 	avatar.play(&"cast_pull_loop", 1.2, 0.1)
-	Sound.at(&"aiguilleur_charge", p)
+	Sound.at(&"impulsion_charge", p)
 	_acte(&"_impulsion", {"p": p, "r": 0.8, "pas": 0.0})
 	return 1.9
 func _impulsion(a: Dictionary, dt: float) -> bool:
@@ -497,7 +501,7 @@ func _impulsion(a: Dictionary, dt: float) -> bool:
 	if not a.has("parti"):
 		a.parti = true
 		avatar.play(&"cast_push", 1.3, 0.05)
-		Sound.at(&"aiguilleur_impulsion", c)
+		Sound.at(&"impulsion", c)
 		if fx:
 			fx.onde(c, 0.5, 11.0, 0.36, 1.6, 0.12)
 			fx.eclair(c, 1.0, 4.5, 0.10, Color(0.75, 0.82, 1.0, 0.9))
@@ -522,7 +526,7 @@ func _debut_seisme(_cible: Vector3) -> float:
 	var p := _sol(corps.global_position)
 	warn.emit(&"seisme", p, 12.0, 1.0)
 	avatar.play(&"ground_slam", 0.9, 0.1)
-	Sound.at(&"aiguilleur_grondement", p)
+	Sound.at(&"alerte_attaque", p)
 	var fx := FX.courant
 	if fx:
 		fx.trace(FX.Trace.FISSURES, p, Vector3.UP, 9.0, 40.0, 0.0, 1.0)
@@ -543,7 +547,7 @@ func _seisme(a: Dictionary, dt: float) -> bool:
 	if not a.has("parti"):
 		a.parti = true
 		a.pas = 0.0
-		Sound.at(&"aiguilleur_seisme", a.p)
+		Sound.at(&"seisme", a.p)
 		if fx:
 			fx.crack(a.p, Vector3.UP, 4.6)
 			fx.shake.emit(0.8, a.p)

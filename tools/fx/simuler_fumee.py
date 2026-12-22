@@ -56,8 +56,8 @@ def transporter(q, u, v, w, dt):
 def D(q, ax): return np.gradient(q, axis=ax).astype(np.float32)
 
 class Gaz:
-    def __init__(s, n):
-        s.n = n
+    def __init__(s, n, e=1.):
+        s.n = n; s.q = n/160*e     # e : grossissement de la scène dans le cube simulé
         z = lambda: np.zeros((n, n, n), np.float32)
         s.u, s.v, s.w, s.d, s.t, s.c = z(), z(), z(), z(), z(), z()
         k = 2 - 2*np.cos(np.pi*np.arange(1, n+1)/n)
@@ -67,6 +67,7 @@ class Gaz:
         s.x, s.y, s.z = (q.astype(np.float32) for q in (s.x, s.y, s.z))
         b = np.clip((1 - np.maximum(np.maximum(abs(s.x), abs(s.y)), abs(s.z)))/.09, 0, 1)
         s.bord = (b*b*(3-2*b)).astype(np.float32)
+        s.x /= e; s.y /= e; s.z /= e
     def pas(s, dt, pousse, tourb, visc=0., div=None, poids=0.):
         u, v, w = s.u, s.v, s.w
         s.u, s.v, s.w = (transporter(q, u, v, w, dt) for q in (u, v, w))
@@ -133,68 +134,68 @@ def explosion(s, t, dt, i):
         b = bruit(n, 3, 3, 5, .62); r = np.sqrt(s.x**2+(s.y+.22)**2+s.z**2)
         m = np.clip((.21 + .062*b - r)/.05, 0, 1)
         s.c[:] = m*(1.+.45*bruit(n, 5, 6, 3)).clip(.1, 2.); s.t[:] = m*2.2
-        k = 60.*n/160
+        k = 60.*s.q
         for q, x in ((s.u, s.x), (s.v, s.y+.22), (s.w, s.z)): q[:] = m*x/(r+.03)*k*(1+.6*b)
         # lobes projetés : quelques jets irréguliers, comme une charge réelle
         g = np.random.default_rng(12)
         for _ in range(14):
             a = g.normal(size=3); a[1] = a[1]*.7+.12; a /= np.linalg.norm(a)
             c = a*.17; l = np.exp(-((s.x-c[0])**2+(s.y+.22-c[1])**2+(s.z-c[2])**2)/.0045)
-            f = g.uniform(40, 95)*n/160
+            f = g.uniform(40, 95)*s.q
             s.u += l*a[0]*f; s.v += l*a[1]*f; s.w += l*a[2]*f
             s.c += l*.8; s.t += l*1.4
     brule = np.minimum(s.c, s.c*4.2*dt + .012*dt*(s.t > .4))
     s.c -= brule; s.t += brule*2.6; s.d += brule*4.3
-    s.t -= dt*(.5*s.t + .42*np.maximum(s.t, 0)**2.2); 
+    s.t -= dt*(.38*s.t + .27*np.maximum(s.t, 0)**2.2); 
     # la peau de la boule de feu refroidit avant le cœur : croûte de suie sombre, fissures brûlantes
-    s.t -= dt*7.*np.maximum(s.t - ndimage.gaussian_filter(s.t, n*.022), 0); s.t.clip(0, 4.5, out=s.t)
+    s.t -= dt*4.8*np.maximum(s.t - ndimage.gaussian_filter(s.t, n*.022), 0); s.t.clip(0, 4.5, out=s.t)
     s.d *= 1-.10*dt*(1+1.8*max(0, t-1.7))
-    if t < 1.3: agiter(s, np.clip(s.d*.8+s.t*.4, 0, 1), 11*n/160*np.exp(-t*2.2), i)
-    s.pas(dt, (62*np.exp(-t*.5))*n/160, .5*np.exp(-t*.3), .7, brule/dt*3.4*np.exp(-t*2.5))
+    if t < 1.3: agiter(s, np.clip(s.d*.8+s.t*.4, 0, 1), 11*s.q*np.exp(-t*2.2), i)
+    s.pas(dt, (44*np.exp(-t*.5))*s.q, .5*np.exp(-t*.3), .7, brule/dt*3.4*np.exp(-t*2.5))
 
 def fumee(s, t, dt, i):
     n = s.n
     if i == 0:
         b = bruit(n, 23, 4, 5, .6); r = np.sqrt((s.x)**2+(s.y+.12)**2+s.z**2)
         m = np.clip((.23 + .085*b - r)/.08, 0, 1); s.d[:] = m*(1.+.5*bruit(n, 24, 7, 4)).clip(.12, 2.5)*3.4; s.t[:] = m*.30
-        k = 14.*n/160
-        for q, x, e in ((s.u, s.x, 31), (s.v, s.y+.12, 32), (s.w, s.z, 33)): q[:] = m*(x/(r+.05)*k + 34*n/160*bruit(n, e, 3, 4, .7))
+        k = 14.*s.q
+        for q, x, e in ((s.u, s.x, 31), (s.v, s.y+.12, 32), (s.w, s.z, 33)): q[:] = m*(x/(r+.05)*k + 34*s.q*bruit(n, e, 3, 4, .7))
     s.t *= 1-.8*dt; s.d *= 1-.16*dt*(1+1.6*t)
-    if t < 1.2: agiter(s, np.clip(s.d, 0, 1), 5*n/160*np.exp(-t*1.8), i)
-    s.pas(dt, 60*n/160, .34*np.exp(-t*.4), .5, 7.5*s.d/(s.d+.35)*np.exp(-t*3.6))
+    if t < 1.2: agiter(s, np.clip(s.d, 0, 1), 5*s.q*np.exp(-t*1.8), i)
+    s.pas(dt, 60*s.q, .34*np.exp(-t*.4), .5, 7.5*s.d/(s.d+.35)*np.exp(-t*3.6))
 
 def feu(s, t, dt, i):
     n = s.n
     r = np.sqrt(s.x**2+s.z**2); a = np.arctan2(s.z, s.x)
     m = np.clip((.27 + .055*np.sin(a*3+t*5.1)+.045*np.sin(a*5-t*7.3)+.03*np.sin(a*8+t*11) - r)/.06, 0, 1)*np.exp(-((s.y+.86)/.045)**2)
     s.c += m*dt*15; s.t += m*dt*10
-    s.u += dt*m*26*n/160*np.sin(t*9.7+s.z*9); s.w += dt*m*26*n/160*np.cos(t*8.3+s.x*9)
+    s.u += dt*m*26*s.q*np.sin(t*9.7+s.z*9); s.w += dt*m*26*s.q*np.cos(t*8.3+s.x*9)
     brule = np.minimum(s.c, s.c*5.*dt)
     s.c -= brule; s.t += brule*3.0; s.d += brule*.62
     s.t -= dt*(.9*s.t + .62*np.maximum(s.t, 0)**2.3); s.t.clip(0, 4.5, out=s.t); s.d *= 1-.9*dt
-    s.pas(dt, 62*n/160, .42, 1.1, brule/dt*.05)
+    s.pas(dt, 62*s.q, .42, 1.1, brule/dt*.05)
 
 def boule(s, t, dt, i):
     n = s.n
     if i == 0:
         b = bruit(n, 43, 4, 5, .65); r = np.sqrt(s.x**2+(s.y+.05)**2+s.z**2)
         m = np.clip((.16 + .055*b - r)/.05, 0, 1); s.c[:] = m*(1.1+.6*bruit(n, 45, 7, 3)).clip(.1, 2.2); s.t[:] = m*1.8
-        k = 75.*n/160
-        for q, x, e in ((s.u, s.x, 51), (s.v, s.y+.05, 52), (s.w, s.z, 53)): q[:] = m*(x/(r+.03)*k + 60*n/160*bruit(n, e, 4, 4, .7))
+        k = 75.*s.q
+        for q, x, e in ((s.u, s.x, 51), (s.v, s.y+.05, 52), (s.w, s.z, 53)): q[:] = m*(x/(r+.03)*k + 60*s.q*bruit(n, e, 4, 4, .7))
     brule = np.minimum(s.c, s.c*3.0*dt)
     s.c -= brule; s.t += brule*3.4; s.d += brule*.85
     s.t -= dt*(.8*s.t + 1.5*np.maximum(s.t, 0)**2.0); s.t.clip(0, 4.5, out=s.t); s.d *= 1-.9*dt
-    if t < .9: agiter(s, np.clip(s.t, 0, 1), 15*n/160*np.exp(-t*1.4), i)
-    s.pas(dt, 60*n/160, .46, .6, brule/dt*3.8*np.exp(-t*2.2))
+    if t < .9: agiter(s, np.clip(s.t, 0, 1), 15*s.q*np.exp(-t*1.4), i)
+    s.pas(dt, 60*s.q, .46, .6, brule/dt*3.8*np.exp(-t*2.2))
 
 flamme = lambda s: np.maximum(s.t-.25, 0)**2.2
-#            fonction  durée  sous-pas sigma émission (facteur) avant  boucle
-CAS = {"explosion": (explosion, 3.4, 3, 9., 1.1, 0., 0), "fumee": (fumee, 3.2, 2, 5.2, 0., .10, 0),
-       "feu": (feu, 1.6, 3, 5., .75, 1.7, 16), "boule": (boule, 1.0, 2, 6., .9, .02, 0)}
+#            fonction  durée  sous-pas sigma émission (facteur) avant  boucle  grossissement
+CAS = {"explosion": (explosion, 3.4, 3, 6.4, .75, 0., 0, 1.32), "fumee": (fumee, 3.2, 2, 4.2, 0., .10, 0, 1.35),
+       "feu": (feu, 1.6, 3, 5., .75, 1.7, 16, 1.), "boule": (boule, 1.0, 2, 3.6, .55, .02, 0, 1.7)}
 
 def cuire(nom, sortie, n=144):
-    f, duree, sous, sigma, ke, avant, boucle = CAS[nom]
-    vues = 64 + boucle; dt = duree/64/sous; s = Gaz(n); t = 0.; i = 0; vign = 256; images = []
+    f, duree, sous, sigma, ke, avant, boucle, gros = CAS[nom]
+    vues = 64 + boucle; dt = duree/64/sous; s = Gaz(n, gros); t = 0.; i = 0; vign = 256; images = []
     t0 = time.time(); em = lambda s: flamme(s)*ke
     # la vitesse est exprimée en cellules par unité de temps
     while t < avant: f(s, t, dt, i); t += dt; i += 1

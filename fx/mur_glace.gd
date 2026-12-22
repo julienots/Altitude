@@ -32,7 +32,7 @@ func dresser(p: Vector3, d: Vector3) -> void:
 	_forme.disabled = false
 	_ids.clear()
 	var fx := FX.courant
-	Sound.at(&"givre_mur", p)
+	Sound.at(&"glace_mur", p)
 	if not fx: return
 	var cote := global_basis.x
 	for i in 19:
@@ -56,7 +56,7 @@ func tomber() -> void:
 	collision_layer = 0
 	_forme.set_deferred(&"disabled", true)
 	var fx := FX.courant
-	Sound.at(&"givre_brise", global_position)
+	Sound.at(&"glace_bris", global_position)
 	if not fx: return
 	for i in _ids: fx.lots[&"glace"].eteindre(i)
 	for i in 5:

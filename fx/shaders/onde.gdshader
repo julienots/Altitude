@@ -10,12 +10,12 @@ varying vec3 lp;
 void vertex() { lp = VERTEX; }
 void fragment() {
 	vec3 n = normalize(NORMAL);
-	float f = abs(dot(n, VIEW)), limbe = pow(1.0 - f, 2.6);
+	float f = abs(dot(n, VIEW)), limbe = pow(1.0 - f, 1.9);
 	float grain = texture(bruit, lp.xz * 0.7 + lp.y * 0.4).r + 0.5 * texture(bruit, lp.zy * 2.1 + lp.x).g;
-	float coup = limbe * smoothstep(0.0, 0.10, f);
+	float coup = limbe * smoothstep(0.0, 0.30, f);
 	vec2 dec = n.xy * vec2(1.0, -1.0) * coup * force * 0.085 * (0.7 + 0.5 * grain);
 	vec3 fond = texture(ecran, SCREEN_UV - dec).rgb;
 	float v = clamp(coup * vapeur * smoothstep(0.35, 1.0, grain) * force, 0.0, 0.75);
-	ALBEDO = mix(fond * (1.0 + coup * force * 0.22), clarte, v);
-	ALPHA = clamp(coup * 5.0 * force, 0.0, 1.0);
+	ALBEDO = mix(fond * (1.0 + coup * force * 0.12), clarte, v);
+	ALPHA = clamp(coup * 3.0 * force, 0.0, 1.0);
 }

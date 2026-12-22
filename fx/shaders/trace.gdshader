@@ -57,6 +57,8 @@ void fragment() {
 	NORMAL_MAP = vec3(n.xy, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;
 	float b = texture(bruit, monde.xz * 0.9 + monde.y * 0.7 + clock * 0.03).g;
-	EMISSION = incandescence(a.b * info.z * (0.55 + 0.9 * b) * 1.7) * step(info.x, 3.5) + front * teinte.rgb * 0.10;
+	// en refroidissant, une croûte se forme : seules les veines restent rouges
+	float braise = max(a.b * (0.55 + 0.9 * b) * mix(smoothstep(0.35, 0.85, b), 1.0, info.z) - (1.0 - info.z) * 0.22, 0.0);
+	EMISSION = incandescence(braise * info.z * 1.55) * step(info.x, 3.5) + front * teinte.rgb * 0.10;
 	ALPHA = clamp(a.a * info.w * vis * teinte.a, 0.0, 1.0);
 }

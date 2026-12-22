@@ -20,7 +20,7 @@ void vertex() {
 	float l = length(s);
 	s = l > 0.02 ? s / l : vec3(1.0, 0.0, 0.0);
 	float pix = -q.z * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
-	float w = max(rayon * serre, abs(pix) * 5.0);
+	float w = max(rayon * serre, abs(pix) * 9.0);
 	VERTEX = q + s * (UV.y - 0.5) * 2.0 * w;
 	uvr = vec3(x * L, (UV.y - 0.5) * 2.0, L);
 	proche = smoothstep(0.15, 0.9, -q.z);
@@ -34,9 +34,9 @@ void fragment() {
 	float rr = r * (1.0 + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.45);
 	float mach = 0.5 + 0.5 * cos(x * 7.5 - 1.2);
 	mach = pow(mach, 3.0) * exp(-x * 0.22);
-	float coeur = exp(-pow(rr / (0.115 + 0.05 * mach), 2.0));
-	float gaine = exp(-pow(rr / 0.30, 2.0)) * (0.30 + 1.15 * n2 * n2);
-	float meches = smoothstep(0.62, 0.98, n2) * exp(-pow(rr / 0.55, 2.0)) * (0.4 + n3);
+	float coeur = exp(-pow(rr / (0.17 + 0.07 * mach), 2.0));
+	float gaine = exp(-pow(rr / 0.38, 2.0)) * (0.30 + 1.15 * n2 * n2);
+	float meches = smoothstep(0.62, 0.98, n2) * exp(-pow(rr / 0.62, 2.0)) * (0.4 + n3);
 	float voile = pow(max(1.0 - r, 0.0), 2.6) * 0.10;
 	float tir = 0.92 + 0.08 * sin(t * 113.0) + 0.12 * (n1 - 0.5);
 	float e = (coeur * (1.55 + mach * 0.8) + gaine * 0.62 + meches * 0.42 + voile) * tir * force;

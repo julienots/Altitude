@@ -79,13 +79,13 @@ void fragment() {
 			base.rgb = mix(base.rgb, mix(vec3(0.05, 0.055, 0.07), vec3(0.20, 0.215, 0.25), h.a) * (1.0 - joint * 0.8), neuf);
 			ru = mix(ru, 0.24 + 0.2 * h.a, neuf);
 			me = mix(me, 0.85, neuf);
-			chaud = vec3(0.40, 0.68, 1.0) * chal * (0.15 + 2.2 * joint) + vec3(0.32, 0.20, 0.9) * exp(-d * 13.0) * joint * 0.40;
+			chaud = vec3(0.40, 0.68, 1.0) * chal * (0.10 + 1.6 * joint) + vec3(0.32, 0.20, 0.9) * exp(-d * 13.0) * joint * 0.40;
 			lum *= smoothstep(0.05, 0.14, d) * (1.0 + 2.5 * exp(-pow((d - 0.12) * 28.0, 2.0)));
 		} else {
 			if (d > 0.022) discard;
 			// réseau qui rampe en avant du front : grosses fibres d'abord, capillaires ensuite
 			vec4 r = motif(repos + 0.004 * nr, nr, 3.1);
-			float avance = clamp((t + 0.21) / 0.21, 0.0, 1.0), pousse = clamp(avance * 1.75 - r.g * 0.75, 0.0, 1.0);
+			float avance = clamp((t + 0.29) / 0.29, 0.0, 1.0), pousse = clamp(avance * 1.75 - r.g * 0.75, 0.0, 1.0);
 			float ep = 0.03 + 0.34 * pousse * pousse, fibre = 1.0 - smoothstep(ep * 0.75, ep + 0.05, r.r);
 			fibre *= step(0.001, pousse);
 			float pointe = fibre * (1.0 - smoothstep(0.0, 0.22, pousse)), pouls = 0.5 + 0.5 * sin(ordre * 190.0 - clock * 34.0);

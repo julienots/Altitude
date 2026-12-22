@@ -71,10 +71,11 @@ func toggle(to_suit: bool) -> void:
 		_claque = 9.0
 		if avatar.has_action(&"transform"): avatar.play(&"transform", 1.0, 0.10)
 		_habiller(true)
-		Sound.at(&"transfo_contact" if to_suit else &"transfo_retour", _ancre(&"chest"))
-	else: Sound.at(&"transfo_inverse", _ancre(&"chest"))
+		Sound.at(&"armure_servo" if to_suit else &"transfo_retour", _ancre(&"chest"))
+	else: Sound.at(&"transfo_retour", _ancre(&"chest"))
 	_sens = but
 	busy = true
+	if not _boucle: _boucle = Sound.loop(&"transfo_filaments_boucle", self, -40.0)
 	_dernier_front = _front(_t)
 	_placer_curseur()
 
@@ -143,24 +144,26 @@ func _effets(f: float, dt: float) -> void:
 	var choc := exp(-pow((_t - CONTACT) * 9.0, 2.0))
 	_lampe.visible = true
 	_lampe.global_position = p
-	_lampe.light_energy = (0.55 + 0.22 * sin(_horloge * 47.0) * sin(_horloge * 31.0)) * force + 2.4 * choc + 0.9 * exp(-pow((f - 1.0) * 26.0, 2.0))
+	_lampe.light_energy = (0.20 + 0.09 * sin(_horloge * 47.0) * sin(_horloge * 31.0)) * force + 0.8 * choc + 0.35 * exp(-pow((f - 1.0) * 26.0, 2.0))
 	_jalon(&"impulsion", _t >= CONTACT, func() -> void:
 		Sound.at(&"transfo_impulsion", torse)
 		if fx:
 			fx.eclair(torse + devant * 0.16, 0.12, 0.55, 0.16, Color(0.55, 0.78, 1.0, 0.8))
 			fx.air_chaud(torse + devant * 0.1, 0.4, 2.0, 0.35, 0.8)
-			fx.etincelles(torse + devant * 0.14, devant, 14, 2.6, 0.5, Color(0.75, 0.88, 1.0, 0.0), 0.9)
+			fx.etincelles(torse + devant * 0.14, devant, 14, 2.6, 0.5, Color(0.75, 0.88, 1.0, 0.0), 0.9, Vector3.ZERO, 0.0035)
 			fx.shake.emit(0.10, torse))
-	_jalon(&"montee", f > 0.12, func() -> void: Sound.at(&"transfo_nanofibres", torse))
-	_jalon(&"bras", f > 0.55, func() -> void: Sound.at(&"transfo_plaques", torse))
-	_jalon(&"jambes", f > 0.68, func() -> void: Sound.at(&"transfo_plaques", _ancre(&"hips"), -3.0, 0.88))
-	_jalon(&"cape", f > 0.90, func() -> void: Sound.at(&"transfo_cape", torse))
+	
+	_jalon(&"bras", f > 0.55, func() -> void: Sound.at(&"transfo_plaque", torse))
+	_jalon(&"jambes", f > 0.68, func() -> void: Sound.at(&"transfo_plaque", _ancre(&"hips"), -3.0, 0.88))
+	_jalon(&"cape", f > 0.90, func() -> void: Sound.at(&"cape_claquement", torse))
 	_jalon(&"casque", f > 0.985, func() -> void:
 		Sound.at(&"transfo_casque", _ancre(&"head"))
 		if fx:
 			fx.eclair(_ancre(&"head") + devant * 0.17 + Vector3.UP * 0.05, 0.05, 0.34, 0.14, Color(0.6, 0.82, 1.0, 0.7))
 			for c in [-1.0, 1.0]: fx.souffle_vapeur(_ancre(&"head") + avatar.global_basis.x * 0.11 * c - Vector3.UP * 0.07, (avatar.global_basis.x * c * 1.5 - devant * 0.5 + Vector3.UP * 0.25), 0.06, 0.75, 0.6, 0.15)
 			fx.shake.emit(0.06, torse))
+	_jalon(&"scelle", f > 1.06, func() -> void: Sound.at(&"transfo_complete", torse))
+	if _boucle: _boucle.volume_db = linear_to_db(clampf(force, 0.001, 1.0)) - 4.0
 	if not fx: return
 	# points de surface franchis par le front pendant cette image
 	var pas := 7 if Game.settings.qualite >= 1 else 14
@@ -174,7 +177,7 @@ func _effets(f: float, dt: float) -> void:
 		var x := _squelette.global_transform * _squelette.get_bone_global_pose(q.b)
 		var w: Vector3 = x * (q.p as Vector3)
 		var dehors: Vector3 = (x.basis * (q.n as Vector3)).normalized()
-		fx.etincelles(w + dehors * 0.02, dehors + Vector3.UP * 0.4, 2, 1.7, 0.42, Color(0.72, 0.86, 1.0, 0.0), 0.7, avatar.move_velocity * 0.75)
+		fx.etincelles(w + dehors * 0.02, dehors + Vector3.UP * 0.4, 2, 1.7, 0.42, Color(0.72, 0.86, 1.0, 0.0), 0.7, avatar.move_velocity * 0.75, 0.0032)
 		if _curseur % (pas * 6) == 0: fx.souffle_vapeur(w + dehors * 0.03, dehors * 0.5 + Vector3.UP * 0.45 + avatar.move_velocity * 0.6, 0.08, 0.55, 0.9, 0.06)
 	_vapeur -= dt
 	if _vapeur <= 0.0 and f > 0.05 and f < 1.0:
@@ -524,6 +527,9 @@ func chauffer(on: bool) -> void:
 	else: _montrer(arme)
 	_lampe.visible = on
 	_lampe.light_energy = 0.0
+	if not on and _boucle:
+		_boucle.queue_free()
+		_boucle = null
 
 func _exit_tree() -> void:
 	if busy and avatar: busy = false

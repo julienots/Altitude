@@ -85,7 +85,7 @@ func press(power: StringName, on: bool) -> void:
 		if active == power and power in [&"solaire", &"metal", &"arcane"]: _finir()
 		return
 	if active == power or not dispo(power):
-		if active != power: Sound.ui(&"pouvoir_refuse")
+		if active != power: Sound.ui(&"energie_vide")
 		return
 	if _plongee: return
 	if active != &"": _finir()
@@ -115,12 +115,12 @@ func press(power: StringName, on: bool) -> void:
 				Sound.at(&"onde_charge", _centre())
 		&"metal":
 			avatar.play(&"cast_pull_loop", 1.0, 0.12)
-			_sonner(&"metal_leve", &"metal_boucle")
+			_sonner(&"metal_soulevement", &"metal_boucle")
 			_saisir()
 		&"arcane":
 			_parade = PARADE
 			avatar.play(&"cast_shield_loop", 1.0, 0.08)
-			_sonner(&"arcane_ouvre", &"arcane_boucle")
+			_sonner(&"arcane_ouverture", &"arcane_boucle")
 
 func tick(dt: float) -> void:
 	if not corps: return
@@ -254,7 +254,7 @@ func _solaire(dt: float) -> void:
 	if _longueur == 0.0:
 		if fx: fx.shake.emit(0.22, foyer)
 		corps.velocity -= _dir_rayon * (3.0 if _en_vol() else 0.8)
-		Sound.at(&"solaire_tir", foyer)
+		Sound.at(&"solaire_impact", foyer)
 	_longueur = minf(_longueur + 170.0 * dt, PORTEE)
 	var h := _rai(foyer - _dir_rayon * 0.4, foyer + _dir_rayon * _longueur)
 	_bout = h.position if h else foyer + _dir_rayon * _longueur
@@ -269,9 +269,9 @@ func _solaire(dt: float) -> void:
 	else: _degats = minf(_degats, 0.1)
 	if not fx: return
 	var f := 1.0 + (0.35 if eveil_restant > 0.0 else 0.0)
-	fx.rayon(0, g, foyer, 0.20 if not yeux else 0.09, 0.85 * f)
-	fx.rayon(1, d, foyer, 0.20 if not yeux else 0.09, 0.85 * f)
-	fx.rayon(2, foyer - _dir_rayon * 0.12, _bout, 0.42 if not yeux else 0.24, f)
+	fx.rayon(0, g, foyer, 0.24 if not yeux else 0.10, 0.85 * f)
+	fx.rayon(1, d, foyer, 0.24 if not yeux else 0.10, 0.85 * f)
+	fx.rayon(2, foyer - _dir_rayon * 0.12, _bout, 0.58 if not yeux else 0.30, f)
 	if _pas <= 0.0:
 		_pas = 0.045
 		fx.eclair(foyer, 0.22, 0.62, 0.08, Color(1.0, 0.72, 0.38, 0.65))
@@ -302,7 +302,7 @@ func _marquer(h: Dictionary, fx: FX) -> void:
 	var l := p.distance_to(_dernier)
 	_trace_t += 0.045
 	if l > 0.22:
-		fx.trace(FX.Trace.FONDU, (p + _dernier) * 0.5, n, 0.55, 40.0, 3.2, 0.0, 1.0, Color.WHITE, p - _dernier, l + 0.10, maxf(l * 0.8, 0.05))
+		fx.trace(FX.Trace.FONDU, (p + _dernier) * 0.5, n, 0.55, 40.0, 1.9, 0.0, 1.0, Color.WHITE, p - _dernier, l + 0.10, maxf(l * 0.8, 0.05))
 		_dernier = p
 		_trace_t = 0.0
 	elif _trace_t > 0.35:
@@ -322,7 +322,8 @@ func _onde(dt: float) -> void:
 
 func _decharger(p: Vector3, rayon: float, degats: float, sol: bool) -> void:
 	_fronts.append({"p": p, "r": 0.6, "max": rayon, "d": degats, "vus": [corps], "sol": sol})
-	Sound.at(&"onde_impact" if sol else &"onde", p)
+	Sound.at(&"onde_detonation", p)
+	Sound.at(&"onde_queue", p, -4.0)
 	if Game.city: Game.city.scare(p, rayon * 3.0)
 	var fx := FX.courant
 	if not fx: return
@@ -357,7 +358,7 @@ func _decharger(p: Vector3, rayon: float, degats: float, sol: bool) -> void:
 			eclats += 1
 			fx.impact(&"glass", h.position, h.normal, 1.2)
 		else: fx.volute(h.position + h.normal * 0.2, h.normal * 1.2 + Vector3.DOWN * 0.6, 0.4, 1.9, 1.7, Color(c.r, c.g, c.b, 0.35), 1.6, 0.5)
-	if eclats: Sound.at(&"vitres_tremblent", p)
+	if eclats: Sound.at(&"verre_eclats", p)
 
 func _avancer_fronts(dt: float) -> void:
 	for i in range(_fronts.size() - 1, -1, -1):
@@ -381,14 +382,14 @@ func _avancer_fronts(dt: float) -> void:
 					n.grab(false)
 				if not n.freeze:
 					n.sleeping = false
-					n.apply_impulse(dir * n.mass * (5.0 if n.mass > 500.0 else 13.0) * k, Vector3(_g.randfn(), _g.randf(), _g.randfn()) * 0.25)
+					n.apply_impulse(dir * n.mass * (8.5 if n.mass > 500.0 else 13.0) * k, Vector3(_g.randfn(), _g.randf(), _g.randfn()) * 0.25)
 		if f.r >= f.max: _fronts.remove_at(i)
 
 func _plonger() -> void:
 	_plongee = true
 	_plongee_t = 0.0
 	avatar.play(&"ground_slam", 1.0, 0.08)
-	Sound.at(&"plongeon_onde", _centre())
+	Sound.at(&"vol_acceleration", _centre())
 	_viser()
 
 func _piquer(dt: float) -> void:
@@ -402,7 +403,7 @@ func _piquer(dt: float) -> void:
 	if fx and _plongee_t > 0.15:
 		fx.volute(_centre() - dir * 0.8, dir * v * 0.3, 0.5, 1.6, 0.5, Color(0.92, 0.95, 1.0, 0.20), 3.0)
 		fx.onde(_centre() + dir * 0.6, 0.6, 1.5, 0.12, 0.6, 0.3) if fmod(_plongee_t, 0.1) < dt else null
-	if h or corps.is_on_floor():
+	if h or (_plongee_t > 0.15 and corps.is_on_floor()):
 		if h: corps.global_position = h.position + h.normal * 0.02 - Vector3.UP * (0.0 if h.normal.y > 0.5 else 0.9)
 		corps.velocity = Vector3.ZERO
 		_plongee = false
@@ -506,7 +507,7 @@ func _lancer() -> void:
 	_tenus.clear()
 	if i:
 		avatar.play(&"cast_throw", 1.1, 0.06)
-		Sound.at(&"metal_lance", _centre())
+		Sound.at(&"metal_lancer", _centre())
 
 func _suivre_lances(dt: float) -> void:
 	var fx := FX.courant
@@ -617,7 +618,7 @@ func shield_filter(hit: Hit) -> bool:
 	if energy <= 0.0:
 		energy = 0.0
 		cooldowns[&"arcane"] = 5.0
-		Sound.at(&"arcane_brise", p)
+		Sound.at(&"arcane_fermeture", p)
 		if fx:
 			fx.gravats(c, Vector3.UP * 0.3, 40, 4.5, 0.09, Color(0.35, 0.62, 0.70), &"verre", 0.0, 1.4)
 			fx.onde(c, 1.0, 4.0, 0.3, 0.8, 0.1)

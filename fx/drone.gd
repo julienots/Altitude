@@ -60,7 +60,7 @@ func lancer(p: Vector3, duree: float) -> void:
 	_forme.disabled = false
 	add_to_group(&"combatants")
 	set_physics_process(true)
-	_boucle = Sound.loop(&"drone_moteur", self, -6.0)
+	_boucle = Sound.loop(&"drone_boucle", self, -6.0)
 	if FX.courant: FX.courant.onde(p, 0.2, 1.8, 0.25, 0.6, 0.2)
 
 func take_hit(hit: Hit) -> void:
@@ -73,7 +73,7 @@ func take_hit(hit: Hit) -> void:
 		_chute = true
 		_reste = 1.6
 		remove_from_group(&"combatants")
-		Sound.at(&"drone_abattu", global_position)
+		Sound.at(&"drone_destruction", global_position)
 
 func _physics_process(dt: float) -> void:
 	_t += dt
@@ -111,7 +111,7 @@ func _physics_process(dt: float) -> void:
 			_coups = 3
 			_but = c
 			_boss.warn.emit(&"drones", cible.global_position, 0.8, 0.55)
-			Sound.at(&"drone_vise", global_position)
+			Sound.at(&"drone_alerte", global_position)
 		if _vise >= 0.0:
 			_vise -= dt
 			var canon := global_position + _visuel.basis.orthonormalized() * Vector3(0, -0.09, -0.46)

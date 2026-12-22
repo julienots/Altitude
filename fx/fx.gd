@@ -16,6 +16,8 @@ var clock := 0.0
 var lots := {}
 var rayons: Array[MeshInstance3D] = []
 var ondes: Array[MeshInstance3D] = []
+var nappes: Array[MeshInstance3D] = []
+var _nappe_etat: Array[Dictionary] = []
 var boucliers: Array[MeshInstance3D] = []
 var ferrailles: Array[RigidBody3D] = []
 var modeles := {}
@@ -62,7 +64,7 @@ func _ready() -> void:
 		lots[StringName(d[0])] = Lot.creer(self, "Volutes_" + d[0], q, m, d[1], 2 if d[0] != "fumee" else 1)
 	lots[&"etincelles"] = Lot.creer(self, "Etincelles", q, _mat("etincelle", {}), 900, 4)
 	lots[&"lueurs"] = Lot.creer(self, "Lueurs", q, _mat("lueur", {}), 48, 5)
-	lots[&"air"] = Lot.creer(self, "AirChaud", q, _mat("air", {"bruit": _bruit}), 24, 6)
+	lots[&"air"] = Lot.creer(self, "AirChaud", q, _mat("air", {"bruit": _bruit}), 24, -4)
 	lots[&"gravats"] = Lot.creer(self, "Gravats", _petit(modeles.bloc_1), _mat("eclat", {"bruit": _bruit}), 380)
 	lots[&"verre"] = Lot.creer(self, "Tessons", modeles.tesson, _mat("eclat", {"bruit": _bruit, "rugosite": 0.05, "metal": 0.25, "reflet": 0.9}), 240)
 	lots[&"feuilles"] = Lot.creer(self, "Feuilles", _feuille(), _mat("eclat", {"bruit": _bruit, "rugosite": 0.8, "reflet": 0.2, "planant": 0.35}), 70)
@@ -78,8 +80,13 @@ func _ready() -> void:
 	sph.radial_segments = 48
 	sph.rings = 24
 	for i in 3:
-		ondes.append(_forme(sph, _mat("onde", {"bruit": _bruit}), 7, "Onde%d" % i))
+		ondes.append(_forme(sph, _mat("onde", {"bruit": _bruit}), -3, "Onde%d" % i))
 		_onde_etat.append({"t": 9.0, "vie": 1.0, "r0": 0.0, "r1": 1.0, "force": 1.0, "vapeur": 0.5})
+	var tore := _tore()
+	for i in 5:
+		nappes.append(_forme(tore, _mat("nappe", {"bruit": _bruit}), 0, "Nappe%d" % i))
+		nappes[i].custom_aabb = AABB(Vector3(-20, -1, -20), Vector3(40, 8, 40))
+		_nappe_etat.append({"t": 9.0, "vie": 1.0, "r0": 0.0, "r1": 1.0, "h": 1.0})
 	var hexa := _sphere_hexagonale(9)
 	for i in 2:
 		var b := _forme(hexa, _mat("bouclier", {"bruit": _bruit}), 4, "Bouclier%d" % i)
@@ -151,6 +158,18 @@ func _process(dt: float) -> void:
 		var m: ShaderMaterial = ondes[i].material_override
 		m.set_shader_parameter(&"force", e.force * pow(1.0 - u, 1.4))
 		m.set_shader_parameter(&"vapeur", e.vapeur * (1.0 - u))
+	for i in nappes.size():
+		var e := _nappe_etat[i]
+		if not nappes[i].visible: continue
+		e.t += dt
+		var u: float = e.t / e.vie
+		if u >= 1.0:
+			nappes[i].visible = false
+			continue
+		var m: ShaderMaterial = nappes[i].material_override
+		m.set_shader_parameter(&"age", u)
+		m.set_shader_parameter(&"rayon", lerpf(e.r0, e.r1, 1.0 - exp(-4.5 * u)))
+		m.set_shader_parameter(&"haut", e.h * (0.25 + 0.95 * pow(u, 0.45)))
 	for i in range(_foyers.size() - 1, -1, -1):
 		var f := _foyers[i]
 		f.t -= dt
@@ -268,6 +287,23 @@ func onde(p: Vector3, r0: float, r1: float, vie: float, force: float, vapeur := 
 	ondes[k].visible = true
 	_onde_etat[k] = {"t": 0.0, "vie": vie, "r0": r0, "r1": r1, "force": force, "vapeur": vapeur}
 
+## Rouleau de poussière continu : une seule surface au ras du sol, sans boules isolées.
+func nappe(p: Vector3, r0: float, r1: float, h: float, vie: float, c: Color) -> void:
+	var k := 0
+	for i in nappes.size():
+		if not nappes[i].visible:
+			k = i
+			break
+		if _nappe_etat[i].t / _nappe_etat[i].vie > _nappe_etat[k].t / _nappe_etat[k].vie: k = i
+	nappes[k].global_position = p
+	nappes[k].visible = true
+	_nappe_etat[k] = {"t": 0.0, "vie": vie, "r0": r0, "r1": r1, "h": h}
+	var m: ShaderMaterial = nappes[k].material_override
+	m.set_shader_parameter(&"teinte", c)
+	m.set_shader_parameter(&"graine", _g.randf())
+	m.set_shader_parameter(&"age", 0.0)
+	m.set_shader_parameter(&"rayon", r0)
+
 func foyer(p: Vector3, r: float, duree: float) -> void:
 	if _foyers.size() < 6: _foyers.append({"p": p, "r": r, "t": duree, "pas": 0.0})
 
@@ -288,13 +324,16 @@ func teinte_sol(p: Vector3) -> Color:
 
 ## Couronne de poussière rasante chassée par une onde.
 func couronne(p: Vector3, r0: float, vitesse: float, nb: int, taille: float, c: Color, vie := 1.8, retard := 0.0) -> void:
-	nb = _nb(nb)
+	var portee := r0 + vitesse / 2.6
+	if retard <= 0.0: nappe(p, r0, portee, taille * 0.8, vie * 1.15, Color(c.r, c.g, c.b, minf(c.a * 1.9, 1.0)))
+	# quelques volutes étirées et diaphanes cassent la régularité du rouleau
+	nb = _nb(int(nb * 0.6))
 	for i in nb:
-		var a := (i + _g.randf() * 0.7) * TAU / nb
+		var a := (i + _g.randf() * 0.9) * TAU / maxi(nb, 1)
 		var d := Vector3(cos(a), 0, sin(a))
-		var t := taille * _g.randf_range(0.7, 1.3)
-		var q := p + d * r0 + Vector3.UP * t * 0.22
-		volute(q, d * vitesse * _g.randf_range(0.75, 1.2) + Vector3.UP * _g.randf_range(0.1, 0.8), t * 0.45, t * 2.1, vie * _g.randf_range(0.7, 1.25), c, 2.6, 0.12, -t * 0.22, retard)
+		var t := taille * _g.randf_range(0.8, 1.7)
+		var q := p + d * r0 * _g.randf_range(0.7, 1.3) + Vector3.UP * t * 0.15
+		volute(q, d * vitesse * _g.randf_range(0.45, 1.15) + Vector3.UP * _g.randf_range(0.1, 0.8), t * 0.9, t * 2.6, vie * _g.randf_range(0.7, 1.25), Color(c.r, c.g, c.b, c.a * _g.randf_range(0.25, 0.5)), 2.6, 0.12, -t * 0.15, retard)
 
 # --- API du contrat --------------------------------------------------------------------------------------------------
 
@@ -352,7 +391,7 @@ func impact(kind: StringName, point: Vector3, normal: Vector3, strength := 1.0) 
 			braises(point, 0.4 * s, int(6 * s), 1.6, 1.4)
 			volute(point + n * 0.4, Vector3.UP * 1.6, 0.5, 2.0 * s, 2.0, Color(0.08, 0.075, 0.07, 0.5), 0.9, -0.5)
 			lumiere(point + n * 0.4, Color(1, 0.48, 0.16), 3.0 * s, 6.0, 0.35)
-			trace(Trace.BRULURE, point, n, 1.4 * s, 30.0, 1.6)
+			trace(Trace.BRULURE, point, n, 1.4 * s, 30.0, 0.45)
 			shake.emit(0.10 * s, point)
 		&"ice":
 			for i in _nb(int(4 * s)): volute(point, _autour(n, 0.8) * 2.0, 0.2, 1.3 * s, 1.2, Color(0.86, 0.93, 1.0, 0.36), 2.6, 0.5)
@@ -370,7 +409,7 @@ func impact(kind: StringName, point: Vector3, normal: Vector3, strength := 1.0) 
 			etincelles(point, n, int(12 * s), 4.0, 0.5, Color(0.7, 0.8, 0.85, 0.0), 0.9, Vector3.ZERO, 0.004)
 			volute(point, n, 0.2, 1.2 * s, 0.7, Color(0.85, 0.88, 0.9, 0.18), 2.5)
 			trace(Trace.VERRE, point, n, 1.5 * s, 25.0, 0.0, 0.0, 0.8)
-			Sound.at(&"verre_brise", point)
+			Sound.at(&"verre_bris", point)
 		_: impact(&"concrete", point, n, s)
 
 func explosion(point: Vector3, radius: float, power: float) -> void:
@@ -378,12 +417,12 @@ func explosion(point: Vector3, radius: float, power: float) -> void:
 	var sol := hauteur_sol(point, r * 1.6 + 1.0)
 	var bas := point.y - sol < r * 1.5
 	var rel := sol - point.y if bas else -99.0
-	Sound.at(&"explosion", point, minf(linear_to_db(clampf(power, 0.3, 2.0)), 5.0), _g.randf_range(0.92, 1.05))
+	Sound.at(&"explosion_proche", point, minf(linear_to_db(clampf(power, 0.3, 2.0)), 5.0), _g.randf_range(0.92, 1.05))
 	# 1. éclair, 2. front de pression, 3. boule de feu, 4. fumée éclairée, 5. débris, 6. poussière qui reste
 	eclair(point, r * 1.6, r * 4.6, 0.11, Color(1.0, 0.86, 0.62, 1.4))
 	lumiere(point + Vector3.UP * r * 0.35, Color(1.0, 0.56, 0.24), 7.0 * minf(power, 1.6), r * 6.0 + 5.0, 0.75)
 	onde(point, r * 0.35, r * 3.4, 0.36, 1.2, 0.35)
-	naitre(&"explosion", point + Vector3.UP * r * 0.42, Vector3.UP * 0.4, 2.7, 1.0, r * 3.1, r * 3.9, -0.25, Color(0.13, 0.12, 0.11, 1.0), _g.randf_range(-0.35, 0.35), 0.0, rel - r * 0.42 if bas else -99.0, 1.25)
+	naitre(&"explosion", point + Vector3.UP * r * 0.75, Vector3.UP * 0.5, 2.7, 1.0, r * 2.9, r * 4.0, -0.25, Color(0.13, 0.12, 0.11, 1.0), _g.randf_range(-0.35, 0.35), 0.0, rel - r * 0.75 if bas else -99.0, 1.25)
 	if qualite() > 0:
 		var d := _dans_disque(r * 0.6)
 		naitre(&"explosion", point + d + Vector3.UP * r * 0.15, d.normalized() * 1.6 + Vector3.UP * 0.6, 2.2, 1.5, r * 1.7, r * 2.6, -0.3, Color(0.10, 0.095, 0.09, 0.95), _g.randf_range(-1.2, 1.2), 0.0, rel - r * 0.15 if bas else -99.0, 1.1, 0.06)
@@ -391,7 +430,7 @@ func explosion(point: Vector3, radius: float, power: float) -> void:
 		var v := _autour(Vector3.UP * 0.5, 0.8)
 		naitre(&"boule", point + v * r * 0.4, v * r * 2.4, _g.randf_range(0.45, 0.85), 2.6, r * 0.8, r * 1.7, -1.0, Color(0.07, 0.065, 0.06, 0.85), _g.randf() * TAU, 0.0, -99.0, 1.2, _g.randf() * 0.12)
 	for i in _nb(4):
-		volute(point + _dans_disque(r * 0.5) + Vector3.UP * r * 0.5, Vector3.UP * _g.randf_range(1.0, 2.4) + _dans_disque(1.0), r * 0.9, r * 3.0, _g.randf_range(3.6, 6.0), Color(0.09, 0.085, 0.08, 0.62), 0.7, -0.35, -99.0, _g.randf_range(0.25, 0.7))
+		volute(point + _dans_disque(r * 0.5) + Vector3.UP * r * 0.5, Vector3.UP * _g.randf_range(1.0, 2.4) + _dans_disque(1.0), r * 1.3, r * 2.8, _g.randf_range(3.6, 6.0), Color(0.09, 0.085, 0.08, 0.5), 0.7, -0.35, -99.0, _g.randf_range(0.1, 1.1))
 	etincelles(point, Vector3.UP * 0.35, 46, r * 5.0 + 5.0, 1.3, Color(1, 1, 1, 1), 1.0, Vector3.ZERO, 0.012)
 	braises(point + Vector3.UP * r * 0.5, r, 16, 2.2, 2.6)
 	gravats(point, Vector3.UP * 0.6, 34, r * 3.0 + 3.0, 0.09, Color(0.08, 0.075, 0.07), &"gravats", 1.2, 0.9)
@@ -555,6 +594,7 @@ func warm_up() -> void:
 	cristal(p, Vector3.UP * 0.02, 0.01, 0.8)
 	rayon(4, p, p + Vector3.UP * 0.02, 0.005, 0.05)
 	onde(p, 0.02, 0.03, 0.3, 1.0)
+	nappe(p, 0.01, 0.02, 0.01, 0.3, Color(0.4, 0.4, 0.4, 0.1))
 	var fixes: Array[Node3D] = [_cone, _ruban, boucliers[0]]
 	for b in ferrailles: fixes.append(b)
 	for m in _blocs: fixes.append(m)
@@ -731,6 +771,18 @@ func _bande(n: int) -> ArrayMesh:
 			uv.append(Vector2(float(i) / n, c))
 		if i < n: ind.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3])
 	return _maille(v, PackedVector3Array(), uv, ind)
+
+func _tore() -> ArrayMesh:
+	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ind := PackedInt32Array()
+	for i in 97:
+		var a := i * TAU / 96.0
+		for k in 9:
+			v.append(Vector3(cos(a), k / 8.0, sin(a)))
+			uv.append(Vector2(i / 96.0, k / 8.0))
+			if i < 96 and k < 8:
+				var o := i * 9 + k
+				ind.append_array([o, o + 1, o + 9, o + 9, o + 1, o + 10])
+	return _maille(v, v, uv, ind)
 
 func _filets() -> ArrayMesh:
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ind := PackedInt32Array()
