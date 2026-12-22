@@ -53,6 +53,58 @@ def simplifie(s, cible, verrou=None, err=1.0, poids_n=.35, poids_uv=.4, grossier
             r = mo.simplify_sloppy(out, ind, v, target_index_count=cible*3, target_error=1.0); t3 = out[:int(r)].reshape(-1, 3).astype(int); t = t3 if len(t3) > cible*.3 else t
     k = np.zeros(len(s.t), bool); q = Surf(s.v, s.n, s.uv, s.w, t, s.col, s.extra); return q.garde(np.arange(len(t)))
 
+def points(s, pas):
+    """points serrés sur les triangles : position, triangle, barycentriques"""
+    v = s.v[s.t]; a = np.sqrt(np.linalg.norm(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0]), axis=1)); lg = np.linalg.norm(v-np.roll(v, 1, 1), axis=2).max(1); k = np.ceil(np.maximum(a, lg*.7)/pas).astype(int).clip(1, 24); P, T, B = [], [], []
+    for q in np.unique(k):
+        i = np.where(k == q)[0]
+        for x in range(q):
+            for y in range(q-x):
+                b = np.array([(x+1/3)/q, (y+1/3)/q, 0]); b[2] = 1-b.sum(); P.append(np.einsum('j,ijk->ik', b, v[i])); T.append(i); B.append(np.tile(b, (len(i), 1)))
+    return np.concatenate(P), np.concatenate(T), np.concatenate(B)
+def filets(d, o, pas, iso):
+    """surface fermée d'un champ de densité (filets de surface), triangles tournés vers l'extérieur"""
+    c = d > iso; s8 = sum(c[x:c.shape[0]-1+x, y:c.shape[1]-1+y, z:c.shape[2]-1+z].astype(int) for x in (0, 1) for y in (0, 1) for z in (0, 1)); act = (s8 > 0) & (s8 < 8); I = np.argwhere(act); num = -np.ones(act.shape, int); num[act] = np.arange(len(I)); S = np.zeros((len(I), 3)); N = np.zeros(len(I)); F = []
+    for ax in range(3):
+        u, w = [k for k in range(3) if k != ax]; e = np.eye(3, dtype=int)
+        for a in (0, 1):
+            for b in (0, 1):
+                A = I+a*e[u]+b*e[w]; B = A+e[ax]; da, db = d[tuple(A.T)], d[tuple(B.T)]; m = (da > iso) != (db > iso); r = np.where(m, (iso-da)/np.where(m, db-da, 1), 0); S[m] += (A+r[:, None]*e[ax])[m]; N += m
+        g = np.argwhere(np.diff(c.astype(int), axis=ax) != 0); g = g[(g[:, u] > 0) & (g[:, w] > 0)]; plein = c[tuple(g.T)]
+        q = np.stack([num[tuple((g-x*e[u]-y*e[w]).T)] for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))], 1); inv = ~plein ^ (ax == 1); q[inv] = q[inv][:, ::-1]; F.append(q)
+    q = np.concatenate(F); q = q[(q >= 0).all(1)]; return S/N[:, None]*pas+o, np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+def enveloppe(s, cible, pas=.016, part_tete=.0, zone=None, opaque=None, poids_piece=.10):
+    """niveau lointain : une seule peau fermée autour de toutes les couches, puis décimation. Chaque triangle prend ses UV dans un seul îlot.
+    opaque : UV fixe (chevelures, dont les cartes d'alpha n'ont plus de sens sur une peau fermée)."""
+    from scipy import ndimage as nd; from scipy.spatial import cKDTree
+    P, T, B = points(s, pas*.5); lo = P.min(0)-pas*5; dim = np.ceil((P.max(0)+pas*5-lo)/pas).astype(int)+1; g = np.zeros(dim, bool); g[tuple(np.round((P-lo)/pas).astype(int).T)] = True
+    b3 = nd.generate_binary_structure(3, 1); g = nd.binary_dilation(g, b3, 2); g = nd.binary_fill_holes(g); g = nd.binary_erosion(g, b3, 2); d = nd.gaussian_filter(g.astype(np.float32), .8)
+    v, t = filets(d, lo, pas, .38); k = cKDTree(P); e, i = k.query(v); a = np.where(e < pas*1.6, 1., 0.)[:, None]; v = v+(P[i]-v)*a*.8
+    c = composantes(t, len(v)); vol = np.bincount(c[t[:, 0]], minlength=c.max()+1); t = t[vol[c[t[:, 0]]] > vol.max()*.01]
+    n = normales(v, t); _, i = k.query(v); pc = np.zeros(len(v), int) if 'piece' not in s.extra else np.round(s.extra['piece'][s.t[T[i]][:, 0]]).astype(int); u, pc = np.unique(pc, return_inverse=True)
+    lab = np.eye(len(u), dtype=np.float32)[pc]; vois = np.zeros_like(lab)      # étiquettes de pièces lissées puis tranchées : lisières régulières
+    for _ in range(3):
+        vois[:] = 0
+        for x in range(3): np.add.at(vois, t[:, x], lab[t[:, (x+1) % 3]]+lab[t[:, (x+2) % 3]])
+        lab = np.eye(len(u), dtype=np.float32)[(vois+lab*2).argmax(1)]
+    # chaque triangle appartient à une pièce ; les lisières deviennent des coutures que la décimation garde et redresse
+    l3 = lab.argmax(1)[t]; lt = np.where(l3[:, 1] == l3[:, 2], l3[:, 1], l3[:, 0]); cle, inv = np.unique(np.stack([t.reshape(-1), np.repeat(lt, 3)], 1), axis=0, return_inverse=True); v = v[cle[:, 0]]; n = n[cle[:, 0]]; t = inv.reshape(-1, 3); lab = np.eye(len(u), dtype=np.float32)[cle[:, 1]]; ps = soude(v)
+    vf = np.ascontiguousarray(v, np.float32); at = np.ascontiguousarray(np.concatenate([n, lab], 1), np.float32); pd = np.array([.04]*3+[poids_piece]*len(u), np.float32)
+    def dec(t, c, opt):
+        ind = np.ascontiguousarray(t.reshape(-1), np.uint32); out = np.zeros_like(ind); r = mo.simplify_with_attributes(out, ind, vf, at, pd, target_index_count=c*3, target_error=1.0, options=opt); return out[:int(r)].reshape(-1, 3).astype(int)
+    if zone is None: t = dec(t, cible, 0)
+    else:
+        tz = zone(v[t].mean(1)) > .5; q = int(cible*part_tete); t = np.concatenate([dec(t[tz], q, 1), dec(t[~tz], cible-q, 1)])
+    lt = lab[t].sum(1).argmax(1); src = np.zeros(len(P), int) if 'piece' not in s.extra else np.searchsorted(u, np.round(s.extra['piece'][s.t[T][:, 0]]).astype(int)).clip(0, len(u)-1)
+    nl = normales(v, t, ps); n = n*.5+nl*.5; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    # attributs : l'îlot est choisi au centre du triangle, du côté extérieur, puis chaque coin y cherche son point le plus proche
+    sn = np.einsum('ij,ijk->ik', B, s.n[s.t[T]]); il = composantes(s.t, len(s.v))[s.t[T][:, 0]]; ce = v[t].mean(1); nf = np.cross(v[t[:, 1]]-v[t[:, 0]], v[t[:, 2]]-v[t[:, 0]]); nf /= np.maximum(np.linalg.norm(nf, axis=1, keepdims=True), 1e-9)
+    dd, j = k.query(ce, k=48); h = np.einsum('ijk,ik->ij', P[j]-ce[:, None], nf); j0 = j[np.arange(len(t)), (dd-.6*h-.012*np.einsum('ijk,ik->ij', sn[j], nf)+.03*(src[j] != lt[:, None])).argmin(1)]; coin = np.zeros((len(t), 3), int)
+    for x in np.unique(il[j0]):
+        m = np.where(il[j0] == x)[0]; w = np.where(il == x)[0]; coin[m] = w[cKDTree(P[w]).query(v[t[m]])[1]]
+    f = coin.reshape(-1); vi = t.reshape(-1); lire = lambda X: np.einsum('ij,ijk->ik', B[f], X[s.t[T[f]]].reshape(len(f), 3, -1)).reshape((len(f),)+X.shape[1:])
+    _, ip = k.query(v); poids = np.einsum('ij,ijk->ik', B[ip], s.w[s.t[T[ip]]]); uv = lire(s.uv) if opaque is None else np.tile(np.asarray(opaque, float), (len(f), 1)); q = Surf(v[vi], n[vi], uv, poids[vi], np.arange(len(f)).reshape(-1, 3), lire(s.col), {**{x: lire(y) for x, y in s.extra.items()}, 'loin': np.ones(len(f))})
+    c_ = np.round(np.concatenate([q.v*1e5, q.uv*4e3], 1)).astype(np.int64); _, a, b = np.unique(c_, axis=0, return_index=True, return_inverse=True); return Surf(q.v[a], q.n[a], q.uv[a], q.w[a], b.reshape(-1, 3), q.col[a], {x: y[a] for x, y in q.extra.items()})
 # ---------------------------------------------------------------- atlas
 def composantes(t, n):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
@@ -124,6 +176,8 @@ def enregistre(a, p, q=92):
 
 # ---------------------------------------------------------------- écriture
 def tangentes(s):
+    if s.extra.get('loin', np.zeros(1)).any():      # au loin : repère régulier, sans dépendre d'UV parfois resserrées
+        a = np.cross([0, 1, 0], s.n)+[1e-6, 0, 0]; return np.concatenate([a/np.linalg.norm(a, axis=1, keepdims=True), np.ones((len(a), 1))], 1)
     v, uv, t = s.v, s.uv, s.t; e1 = v[t[:, 1]]-v[t[:, 0]]; e2 = v[t[:, 2]]-v[t[:, 0]]; d1 = uv[t[:, 1]]-uv[t[:, 0]]; d2 = uv[t[:, 2]]-uv[t[:, 0]]; r = d1[:, 0]*d2[:, 1]-d2[:, 0]*d1[:, 1]; r = np.where(np.abs(r) < 1e-12, 1e-12, r)
     T = (e1*d2[:, 1:2]-e2*d1[:, 1:2])/r[:, None]; B = (e2*d1[:, :1]-e1*d2[:, :1])/r[:, None]; a = np.zeros_like(v); b = np.zeros_like(v); ar = np.linalg.norm(np.cross(e1, e2), axis=1)[:, None]
     T = T/np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)*ar; B = B/np.maximum(np.linalg.norm(B, axis=1, keepdims=True), 1e-12)*ar

@@ -197,6 +197,19 @@ def cherche_cycle(ref, m, tmin, tmax, bord=.05):
             e = np.abs(X[a]-X[b]).mean()
             if best is None or e < best[0]: best = (e, a, b)
     return best
+def debout(ref, r, fen, plus=0., avance=.065):
+    """marche debout : la jambe porteuse se tend comme chez un marcheur réel (contact 6°, amorti 16°, milieu 7°), le bassin passe par-dessus.
+    Les captures ajoutent une flexion constante due aux marqueurs ; pieds et appuis ne bougent pas. plus : flexion ajoutée (degrés)."""
+    n = r.n-1; ph = np.arange(n)/n; b = r.copie(); b.hip[:, 2] += avance; b = garde_pieds(r, b, ref)      # bassin entre les deux appuis, pas en retrait
+    for _ in range(3):
+        G, P = ref.fk(b); lim = np.full(n, 9.)
+        for c in ('Left', 'Right'):
+            h, k, f = (P[:n, IDX[c+x]] for x in ('UpperLeg', 'LowerLeg', 'Foot')); a, z = np.linalg.norm(k-h, axis=1).mean(), np.linalg.norm(f-k, axis=1).mean()
+            s = np.mod(ph-fen[c][0], 1.)/(fen[c][1]-fen[c][0]); fl = np.radians(np.interp(s, [0, .2, .5, .72, .86], [6, 16, 7, 7, 22])+plus); d = np.sqrt(a*a+z*z+2*a*z*np.cos(fl)); pl = np.linalg.norm((f-h)[:, [0, 2]], axis=1)
+            lim = np.where(s <= .86, np.minimum(lim, f[:, 1]+np.sqrt(np.maximum(d*d-pl*pl, .01))-h[:, 1]), lim)
+        ok = lim < 5; lim = np.interp(np.arange(n), np.where(ok)[0], lim[ok], period=n); e = gaussian_filter1d(lim, n*.045, mode='wrap'); e = np.minimum(e, lim+.004); e = gaussian_filter1d(e, n*.02, mode='wrap')
+        x = b.copie(); x.hip[:, 1] += np.concatenate([e, e[:1]]); b = garde_pieds(r, x, ref)
+    b.hip[:, 2] -= b.hip[:, 2].mean(); return b
 def portes(ref, m, c, haut=.035):
     """appuis d'un cycle sur tapis : semelle au ras de son point le plus bas"""
     G, P = ref.fk(m); L = ref.semelle(G, P, c); b = np.min([x[:, 1] for x in L], 0); v = abs(m.hip[-1, 2]-m.hip[0, 2])/((m.n-1)/m.fps); r = np.zeros(m.n, bool)

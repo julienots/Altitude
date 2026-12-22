@@ -81,11 +81,29 @@ def tete_fine(b, n, F, h):
     """le visage et les oreilles gardent les deux tiers des triangles de peau ; la couture tête/corps est verrouillée"""
     m = b.w[b.t].mean(1)[:, [IDX['Head'], IDX['Neck']]].sum(1) > .55; o = [b.garde(np.where(m)[0]), b.garde(np.where(~m)[0])]; q = int(n*.68)
     return joint([simplifie(x, k, verrou=TN.bords(x)) for x, k in zip(o, (q, n-q)) if len(x.t)])
+def loin(corps, poils, im, n, J, **o_):
+    """dernier niveau : corps et chevelure sous une même peau fermée, puis séparés par matériau"""
+    L = [corps]+poils
+    for k, x in enumerate(L):
+        x.extra['poil'] = np.full(len(x.v), float(k > 0))
+        if k: x.extra['piece'] = np.full(len(x.v), 99.)
+    s = enveloppe(joint(L), n, **{'part_tete': .24, **o_}, zone=lambda v: (v[:, 1] > J['Head'][1]-.03).astype(float)); g = s.extra.pop('poil')[s.t].mean(1) > .5; s.extra.pop('piece', 0); c = s.garde(np.where(~g)[0]); o = [('corps', c)]
+    for x in L: x.extra.pop('poil')
+    if g.any():      # teinte médiane des mèches, prise au cœur d'une zone opaque
+        a = np.asarray(im.convert('RGBA').resize((256, 256)), np.float32); from scipy import ndimage as nd
+        pl = nd.minimum_filter(a[..., 3], 5) > 235; pl = pl if pl.any() else a[..., 3] >= a[..., 3].max()-1; q = np.argwhere(pl); f = np.stack([nd.uniform_filter(a[..., i], 5) for i in range(3)], -1)[pl]; y, x = q[np.linalg.norm(f-np.median(f, axis=0), axis=1).argmin()]
+        h = s.garde(np.where(g)[0]); h.uv[:] = [(x+.5)/256, (y+.5)/256]; o.append(('cheveux', h))
+    return o
+def qbet(a, b):
+    """quaternions menant a vers b, ligne à ligne"""
+    q = np.concatenate([np.cross(a, b), 1+np.sum(a*b, 1, keepdims=True)], 1); return q/np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+def tuiles(s):
+    s.extra['piece'] = np.floor(s.uv[:, 0]*16); return s
 def allege(c, n, k):
-    if 'taille' not in c.extra: return simplifie(c, n, poids_n=.2, poids_uv=.6)
+    if 'taille' not in c.extra: return simplifie(c, n, poids_n=.2, poids_uv=.6, grossier=k == 1)
     t = c.extra['taille'][c.t[:, 0]]; m = t > 0; a = simplifie(c.garde(np.where(~m)[0]), n, poids_n=.2, poids_uv=.6); g = np.where(t > (.11, .24)[k])[0]
     return joint([a, simplifie(c.garde(g), (1500, 260)[k], poids_n=.05, poids_uv=.0)]) if len(g) else a
-def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe, sourcil='eyebrow001', recolore=None, chaus=None, ton=None, plus=None, teinte=(1, 1, 1), poil=(1, 1, 1), tri0=(2700, 2200, 450, 1500), lods=(2000, 500), extra=None, atl=1024, civil=False, couvert=True, boss=None, orm=512, valeurs={}, nbp=None, denp=None):
+def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe, sourcil='eyebrow001', recolore=None, chaus=None, ton=None, plus=None, teinte=(1, 1, 1), poil=(1, 1, 1), tri0=(2500, 1950, 420, 1300), lods=(1700, 560), extra=None, atl=1024, civil=False, couvert=True, boss=None, orm=512, valeurs={}, nbp=None, denp=None):
     print('==', nom); h = H.Humain(macro, details, expr); L = []
     vt = [(surf(h.ajuste('clothes', chaussures)), tex_vet(chaussures, .55, recolore=chaus, t=512))] if not hab else [(surf(h.ajuste('clothes', hab)), tex_vet(hab, recolore=recolore)), (surf(h.ajuste('clothes', chaussures)), tex_vet(chaussures, .55, recolore=chaus, t=512))] if chaussures else [(surf(h.ajuste('clothes', hab)), tex_vet(hab, recolore=recolore))]
     FO = {'cligne': {'eye-left-closure': 1., 'eye-right-closure': 1.}, 'bouche': {'mouth-open': .9}}; H2 = {k: H.Humain(macro, details, {**expr, **x}) for k, x in FO.items()}
@@ -114,6 +132,8 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
     F = S.reperes(h.joints); T = S.decalages(h.joints, F); tis = [x for x, _ in vt[:1]] if hab else []
     if hab == 'female_elegantsuit01':   # ourlet de jupe droit
         v = tis[0].v; bas = v[:, 1].min(); r = TN.bords(tis[0]) & (v[:, 1] < bas+.09); y = np.median(v[r, 1]); v[r, 1] = y; q = (v[:, 1] < y) & ~r; v[q, 1] = y+.004
+        # l'étoffe tendue suit les deux cuisses à la fois : pas de fente entre les jambes, un peu d'aisance devant
+        W = tis[0].w; hy = h.joints['LeftUpperLeg'][1]; k = np.clip((hy+.02-v[:, 1])/.12, 0, 1); jb = [i for i, n in enumerate(NOMS) if 'Leg' in n]; tot = W[:, jb].sum(1); g = .5+.5*np.tanh(v[:, 0]/.13)*.72; t_ = np.maximum(tot, k*.88); W *= ((1-t_)/np.maximum(1-tot, 1e-6))[:, None]*(k > 0)[:, None]+(k <= 0)[:, None]; W[np.ix_(k > 0, jb)] = 0; W[k > 0, IDX['LeftUpperLeg']] = (t_*g)[k > 0]; W[k > 0, IDX['RightUpperLeg']] = (t_*(1-g))[k > 0]; W /= W.sum(1, keepdims=True); av_ = k*np.clip(v[:, 2]/.08, 0, 1); v[:, 2] += .018*av_
     if tis: vt[0] = (TN.couches(tis[0]), vt[0][1]); tis = [vt[0][0]]; b = TN.habille(b, bplein, tis)
     if tis and chaussures: vt[1] = (TN.sous(vt[1][0], tis), vt[1][1])
     if not boss or hab: TN.epaules([b]+[x for x, _ in vt], h.joints, F, T, bplein)
@@ -125,7 +145,9 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
     sf, A, Nn, O = atlas([(b, tp)]+vt+[ey], atl, [dens_peau]+([1.] if hab else [])+([.9] if chaussures else [])+(denp or [.6]*(len(vt)-bool(hab)-bool(chaussures)))+[.25]); ecrit_tex(nom, A, Nn, O, orm); im.save(f'{TEX}/{nom}_h.webp', quality=92)
     e = Ecrivain(); F, T = squelette_json(e, h, extra or []); J = h.joints; bd = liaisons(J, F, NOMS)
     e.d['materiaux'] = {'corps': mat(nom, **valeurs), 'cheveux': dict(shader='cheveux', textures={'texture_albedo': f'res://characters/textures/{nom}_h.webp'}, valeurs={})}
-    nb = nbp or [tri0[0]]+[tri0[1]]+([tri0[2]] if chaussures else [])+[700]*(len(sf)-2-(2 if chaussures else 1)+0)+[300]; c0 = [tete_fine(x, n, F, h) if k == 0 and not boss else simplifie(x, n, verrou=TN.bords(x) if 0 < k <= (1 if hab else 0) else None) for k, (x, n) in enumerate(zip(sf, nb))]; h0 = joint([simplifie(s, tri0[3]) if s.kind == 'hair' else s if s.kind != 'eyelashes' else simplifie(s, 120) for s in ch]); corps = joint(c0)
+    nb = nbp or [tri0[0]]+[tri0[1]]+([tri0[2]] if chaussures else [])+[700]*(len(sf)-2-(2 if chaussures else 1)+0)+[300]; c0 = [tete_fine(x, n, F, h) if k == 0 and not boss else simplifie(x, n, verrou=TN.bords(x) if 0 < k <= (1 if hab else 0) else None) for k, (x, n) in enumerate(zip(sf, nb))]; h0 = joint([simplifie(s, tri0[3]) if s.kind == 'hair' else s if s.kind != 'eyelashes' else simplifie(s, 120) for s in ch]); 
+    for k, x in enumerate(c0): x.extra['piece'] = np.full(len(x.v), float(k))
+    corps = joint(c0)
     pre = 'Civil_' if civil else ''
     tq = corps.w[corps.t].mean(1)[:, [IDX['Head'], IDX['Neck']]].sum(1) > .55; tq &= np.abs(corps.extra['bouche'])[corps.t].sum((1, 2)) >= 0; 
     if civil:
@@ -133,19 +155,24 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
         for x in (corps, h0): x.extra['repos'] = S.peau(x.v, x.w, J, F, G_[0], P_[0])
     tete = corps.garde(np.where(tq)[0]); reste = corps.garde(np.where(~tq)[0])
     e.maillage(pre+'Corps0', 0, [('corps', reste)], NOMS, bd); e.maillage(pre+'Tete0', 0, [('corps', tete), ('cheveux', h0)], NOMS, bd, ('cligne', 'bouche'))
-    for k, n in enumerate(lods): e.maillage(pre+f'Corps{k+1}', k+1, [('corps', allege(corps, n, k)), ('cheveux', simplifie(h0, (420, 90)[k] if tri0[3] < 1500 else (600, 160)[k], poids_n=.05, poids_uv=.1, grossier=True))], NOMS, bd)
+    e.maillage(pre+'Corps1', 1, [('corps', allege(corps, lods[0], 0)), ('cheveux', simplifie(h0, 420 if tri0[3] < 1500 else 600, poids_n=.05, poids_uv=.1))], NOMS, bd)
+    e.maillage(pre+'Corps2', 2, loin(corps, [x for x in ch if x.kind == 'hair'], im, lods[1], J), NOMS, bd)
     return e, h, F, T
 def armure_brute(noe, F, T):
     """Noctis lié au squelette de Noé : surfaces par matériau, dans la pose de liaison de l'armure."""
-    parts, g = N.lire(); J = N.articulations(noe); Fa = S.reperes(J); b = noe.corps(False); cv = S.peau(b.v, b.w, noe.joints, F, Fa, np.array([J[n] for n in NOMS])); cape = N.rig_cape(g); return parts, J, Fa, cv, b.w, cape
+    parts, g = N.lire(); J = N.articulations(noe); Fa = S.reperes(J); a_ = np.radians(11.)/2; Fa[IDX['Head']] = S.qmul(np.array([np.sin(a_), 0, 0, np.cos(a_)]), Fa[IDX['Head']])   # le casque d'origine est modelé tête penchée de 11°
+    b = noe.corps(False); cv = S.peau(b.v, b.w, noe.joints, F, Fa, np.array([J[n] for n in NOMS])); cape = N.rig_cape(g); return parts, J, Fa, cv, b.w, cape
 def noctis(out):
     macro, det, exp = NOE; h = H.Humain(*NOE)
     e, h, F, T = humain(out, 'noe', macro, det, exp, 'young_caucasian_male', 'noisette', 'male_casualsuit05', 'shoes05', 'short02', civil=True, teinte=(.27, .18, .12), poil=(.2, .14, .1), tri0=(5200, 6200, 1500, 2200), lods=(3000, 700), extra=cape_extra(h))
     parts, J, Fa, cv, cw, cape = armure_brute(h, F, T); noms = NOMS+N.CAPE; J2 = dict(J); J2.update(cape); bd = liaisons(J2, Fa, noms)
     # palette provisoire : un texel par matériau
     mats = {}; L = []; C = []
+    toile = np.concatenate([p['v'] for p in parts if p['groupe'] == 'Cape'])
     for p in parts:
         if p['groupe'] == 'Mains': continue
+        if p['groupe'] == 'Cape':
+            v_ = N.recentre_cape(p['v'], toile); n0, n1 = (normales(x, p['t'], soude(p['v'])) for x in (p['v'], v_)); d_ = qbet(n0, n1); p['n'] = S.qrot(d_, p['n']); p['v'] = v_
         k = mats.setdefault(p['mat'], len(mats)); v = p['v']; w = np.zeros((len(v), len(noms)))
         if p['groupe'] == 'Cape':
             for j in range(4):
@@ -170,7 +197,8 @@ def noctis(out):
     bm = liaisons(h.joints, F, NOMS)
     e.maillage('Armure0', 0, [('armure', a0)], noms, bd); e.maillage('Cape0', 0, [('armure', c0)], noms, bd); e.maillage('Gants0', 0, [('armure', m0)], NOMS, bm)
     e.maillage('Armure1', 1, [('armure', joint([simplifie(a0, 3200), simplifie(c0, 900)]))], noms, bd); e.maillage('Gants1', 1, [('armure', simplifie(m0, 400))], NOMS, bm)
-    e.maillage('Armure2', 2, [('armure', joint([simplifie(a0, 700), simplifie(c0, 200)]))], noms, bd)
+    ma = Surf(S.peau(m0.v, m0.w, h.joints, F, Fa, np.array([J[n] for n in NOMS])), m0.n, m0.uv, np.concatenate([m0.w, np.zeros((len(m0.v), len(noms)-len(NOMS)))], 1), m0.t, m0.col, {'repos': m0.extra['repos']}); ma.n = normales(ma.v, ma.t, soude(ma.v))   # gantelets dans la pose de l'armure
+    e.maillage('Armure2', 2, [('armure', joint([enveloppe(tuiles(joint([a0, ma])), 800, part_tete=.2, zone=lambda v: (v[:, 1] > J['Head'][1]-.03).astype(float)), simplifie(c0, 240)]))], noms, bd)
     e.fin(out+'/noctis')
 def cape_extra(h):
     parts, g = N.lire(); cape = N.rig_cape(g); J = N.articulations(h); Fa = S.reperes(J); iu = IDX['UpperChest']; out = []
@@ -188,7 +216,7 @@ def uni(c, k=1.):
 def foulard(c1, c2):
     def f(h, b):
         nz = h.joints['Head']; ym = nz[1]+.045; fo = lambda q: ym-.25*np.maximum(nz[2]+.06-q[:, 2], 0)
-        s = morceau(b, lambda c, b: (b.w[b.t].mean(1)[:, IDX['Head']]+b.w[b.t].mean(1)[:, IDX['Neck']] > .55) & (c[:, 1] < fo(c)+.010) & (c[:, 1] > nz[1]-.075) & (np.abs(c[:, 0]) < .1), .006); s.v[:, 1] = np.minimum(s.v[:, 1], fo(s.v)); s.n = normales(s.v, s.t)
+        s = morceau(b, lambda c, b: (b.w[b.t].mean(1)[:, IDX['Head']]+b.w[b.t].mean(1)[:, IDX['Neck']] > .55) & (c[:, 1] < fo(c)+.010) & (c[:, 1] > nz[1]-.075) & (np.abs(c[:, 0]) < .1), .0085); s.v[:, 1] = np.minimum(s.v[:, 1], fo(s.v)); s.n = normales(s.v, s.t)
         v = s.v; s.uv = np.stack([.5+np.arctan2(v[:, 0], v[:, 2]-nz[2])/6.3, (v[:, 1]-nz[1]+.09)/.16], 1).clip(0, 1); y, x = np.mgrid[0:256, 0:256]/256.; k = ((np.sin(x*120)*np.sin(y*60)) > .35)[..., None]; a = np.where(k, c2, c1).astype(np.float32); s.col[:, 0] = 0; return [(s, Tex(a, None, None, .9))]
     return f
 def bonnet(c):
@@ -204,6 +232,15 @@ def collant(c):
     return f
 def ens(*fs): return lambda h, b: sum((f(h, b) for f in fs), [])
 NOIRC = (.35, .33, .33); BRUNC = (.8, .7, .6)
+TAILLES = dict(braise=1.76, givre=1.81, aiguilleur=1.86, voyou_1=1.80, voyou_2=1.88, voyou_3=1.77, voyou_4=1.71, civil_h_1=1.80, civil_h_2=1.84, civil_h_3=1.67, civil_h_4=1.77, civil_h_5=1.86, civil_h_6=1.71, civil_f_1=1.68, civil_f_2=1.74, civil_f_3=1.56, civil_f_4=1.65, civil_f_5=1.63, civil_f_6=1.71)
+def a_la_taille(macro, t):
+    """règle la morphologie pour atteindre la taille voulue (m)"""
+    a, b = .02, .98
+    for _ in range(9):
+        m = (a+b)/2
+        if H.Humain({**macro, 'height': m}, {}, {}).taille < t: a = m
+        else: b = m
+    return {**macro, 'height': (a+b)/2}
 LOOKS = {
  'braise': dict(macro=M(0, .5, .8, .46, .66, cau=.75, afr=.25), peau='middleage_caucasian_female', ton=(.88, .76, .66), yeux_c='ambre', hab=None, chaussures='shoes02', chaus=uni((.10, .085, .08)), coiffe='ponytail01', boss=C.braise, orm=1024, atl=1024, couvert=False, valeurs={'lueur': [1., .33, .06], 'lueur_force': 3.2}, nbp=[3600, 1400, 5600, 1500, 1200, 1900, 300], denp=[.8, .7, .6, .7], tri0=(0, 0, 0, 2600), lods=(3500, 900), teinte=(.16, .055, .035), poil=(.09, .05, .04)),
  'givre': dict(macro=M(1, .8, .45, .34, .58, cau=1), peau='old_caucasian_male', ton=(.80, .92, 1.04), yeux_c='glace', hab=None, chaussures='shoes02', chaus=uni((.22, .27, .32)), coiffe='short01', boss=C.givre, orm=1024, couvert=False, valeurs={'lueur': [.25, .65, 1.], 'lueur_force': 1.8}, nbp=[3600, 1300, 3600, 2600, 700, 1900, 3600, 300], denp=[.6, .7, .6, .6, .28], tri0=(0, 0, 0, 2000), lods=(3500, 900), teinte=(.86, .90, .94), poil=(.70, .76, .80)),
@@ -218,15 +255,15 @@ LOOKS = {
  'civil_f_2': dict(macro=M(0, .45, .55, .5, .6, afr=1), peau='young_african_female', yeux_c='brun', hab='male_casualsuit03', chaussures='shoes05', coiffe='afro01', recolore=R('male_casualsuit03', ((.78, .36, .12), (.93, .70, .25)), (.12, .13, .17), c_bas=.7), teinte=(.10, .065, .045), poil=(.05, .04, .035)),
  'civil_f_3': dict(plus=collant((.055, .05, .058)), macro=M(0, .9, .35, .52, .22, asi=1), peau='old_asian_female', yeux_c='noir', hab='female_elegantsuit01', chaussures='shoes03', coiffe='short02', recolore=R('female_elegantsuit01', ((.40, .16, .26), (.62, .36, .44)), (.20, .19, .23)), teinte=(.60, .59, .60), poil=(.4, .39, .38)),
  'civil_f_4': dict(macro=M(0, .42, .68, .38, .5, asi=1), ton=(.95, .87, .80), peau='young_asian_female', yeux_c='noir', hab='male_casualsuit01', chaussures='shoes05', coiffe='long01', recolore=R('male_casualsuit01', (.88, .30, .30), (.09, .10, .13)), teinte=(.06, .05, .05), poil=(.08, .065, .06)),
- 'civil_f_5': dict(plus=collant((.055, .05, .058)), macro=M(0, .62, .45, .8, .42, afr=1), peau='middleage_african_female', yeux_c='brun', hab='female_elegantsuit01', chaussures='shoes03', coiffe='braid01', recolore=R('female_elegantsuit01', ((.10, .40, .42), (.75, .82, .72)), (.10, .11, .16)), teinte=(.085, .06, .05), poil=(.06, .045, .04)),
+ 'civil_f_5': dict(plus=collant((.055, .05, .058)), macro=M(0, .62, .45, .8, .42, afr=1), peau='middleage_african_female', yeux_c='brun', hab='female_elegantsuit01', chaussures='shoes03', coiffe='short04', recolore=R('female_elegantsuit01', ((.10, .40, .42), (.75, .82, .72)), (.10, .11, .16)), teinte=(.085, .06, .05), poil=(.06, .045, .04)),
  'civil_f_6': dict(macro=M(0, .55, .5, .5, .58, cau=.8, asi=.2), peau='middleage_caucasian_female', ton=(.93, .85, .78), yeux_c='noisette', hab='male_casualsuit05', chaussures='shoes01', chaus=uni((.23, .145, .10)), coiffe='short01', recolore=R('male_casualsuit05', (.60, .50, .36), (.17, .21, .30), (.92, .90, .86), c_bas=.8), teinte=(.24, .15, .09), poil=(.17, .11, .07)),
  'voyou_1': dict(macro=M(1, .45, .85, .55, .6, cau=1), peau='young_caucasian_male2', yeux_c='gris', hab='male_casualsuit05', chaussures='shoes02', coiffe='short04', recolore=R('male_casualsuit05', (.075, .075, .085), (.10, .11, .13), (.30, .05, .05), motif=usure(.6)), plus=foulard((.42, .05, .05), (.85, .80, .75)), teinte=(.20, .15, .10), poil=(.17, .12, .09)),
  'voyou_2': dict(macro=M(1, .5, .9, .75, .48, afr=1), peau='middleage_african_male', yeux_c='brun', hab='male_casualsuit04', chaussures='shoes02', coiffe='', recolore=R('male_casualsuit04', (.15, .16, .15), (.22, .21, .17), motif=usure(1.)), plus=bonnet((.12, .13, .12))),
  'voyou_3': dict(macro=M(1, .55, .7, .85, .5, cau=.7, asi=.3), peau='middleage_caucasian_male', ton=(.92, .84, .78), yeux_c='brun', hab='male_worksuit01', chaussures='shoes02', coiffe='short02', recolore=salopette((.33, .27, .19), 1.4), teinte=(.25, .15, .09), poil=(.2, .12, .08)),
- 'voyou_4': dict(macro=M(0, .45, .75, .4, .62, cau=.6, asi=.4), peau='young_caucasian_female2', yeux_c='gris', hab='male_casualsuit05', chaussures='shoes02', coiffe='braid01', recolore=R('male_casualsuit05', (.30, .09, .07), (.07, .07, .08), (.12, .12, .13), motif=usure(.5)), plus=foulard((.07, .07, .08), (.30, .30, .32)), teinte=(.30, .06, .07), poil=(.10, .06, .05)),
+ 'voyou_4': dict(macro=M(0, .45, .75, .4, .62, cau=.6, asi=.4), peau='young_caucasian_female2', yeux_c='gris', hab='male_casualsuit05', chaussures='shoes02', coiffe='ponytail01', recolore=R('male_casualsuit05', (.30, .09, .07), (.07, .07, .08), (.12, .12, .13), motif=usure(.5)), plus=foulard((.07, .07, .08), (.30, .30, .32)), teinte=(.30, .06, .07), poil=(.10, .06, .05)),
 }
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(TEX, exist_ok=True)
     for l in sys.argv[2:]:
         if l == 'noctis': noctis(out)
-        else: d = dict(details={}, expr={}); d.update(LOOKS[l]); humain(out, l, **d)[0].fin(out+'/'+l)
+        else: d = dict(details={}, expr={}); d.update(LOOKS[l]); d['macro'] = a_la_taille(d['macro'], TAILLES[l]); humain(out, l, **d)[0].fin(out+'/'+l)

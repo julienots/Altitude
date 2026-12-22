@@ -70,13 +70,27 @@ static func create(l: StringName) -> Avatar:
 	a._batir()
 	return a
 
+## Charge des apparences en arrière-plan (écran de chargement ou approche d'un quartier) ; vrai quand toutes sont prêtes.
+## À rappeler à chaque image jusqu'à obtenir vrai ; create() est alors instantané.
+static func precharge(looks: Array[StringName] = LOOKS) -> bool:
+	var pret := true
+	for l in looks:
+		if _scenes.has(l): continue
+		var p := "res://characters/looks/%s.scn" % l
+		match ResourceLoader.load_threaded_get_status(p):
+			ResourceLoader.THREAD_LOAD_LOADED: _scenes[l] = ResourceLoader.load_threaded_get(p)
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS: pret = false
+			ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				if ResourceLoader.exists(p): ResourceLoader.load_threaded_request(p); pret = false
+	return pret
+
 static func _scene(l: StringName) -> PackedScene:
 	if not _scenes.has(l):
 		var p := "res://characters/looks/%s.scn" % l
 		if not ResourceLoader.exists(p):
 			push_warning("Avatar : look inconnu %s" % l)
 			p = "res://characters/looks/civil_h_1.scn"
-		_scenes[l] = load(p)
+		_scenes[l] = ResourceLoader.load_threaded_get(p) if ResourceLoader.load_threaded_get_status(p) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED] else load(p)
 	return _scenes[l]
 
 func _batir() -> void:
@@ -471,22 +485,24 @@ func _souffle_cape(dt: float) -> void:
 	var v := move_velocity if mode != Mode.RAGDOLL else Vector3.ZERO
 	var s := v.length()
 	var raf := 0.35 + 0.25 * sin(_vent_t * 1.7) + 0.18 * sin(_vent_t * 4.3 + 1.0) + minf(s * 0.02, 1.0) * sin(_vent_t * 19.0) * 0.5
-	var brise := Vector3(0.55, 0.05, 0.3) * raf
+	var brise := Vector3(0.38 * sin(_vent_t * 0.43), 0.03, 0.22 + 0.2 * sin(_vent_t * 0.31 + 2.0)) * raf   # la brise tourne : la cape retombe entre deux souffles
 	_cape.external_force = brise - v.limit_length(40.0) * 0.045
 
+var _tour := 0
 func _sonde(dt: float) -> void:
 	if not is_inside_tree(): return
 	var e := get_world_3d().direct_space_state
-	var k := Engine.get_process_frames() % 2 if lod == 0 else 0
+	_tour += 1
 	for i in 2:
-		if i != k and _vitesse.length() < 6.0 and Engine.get_process_frames() > 3: continue
-		var p := skeleton.global_transform * (skeleton.get_bone_global_pose(_post.jambes[i][2]) * (_post.balle * 0.5))
+		if i != _tour % 2 and _vitesse.length() < 6.0 and _tour > 3: continue   # un pied sur deux par image suffit
+		var x := skeleton.global_transform * skeleton.get_bone_global_pose(_post.jambes[i][2]); var p := x * (_post.balle * 0.5)
 		var y0 := global_position.y
 		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, y0 + 0.55, p.z), Vector3(p.x, y0 - 0.6, p.z), 1)
 		var r := e.intersect_ray(q)
 		var h := 0.0; var n := Vector3.UP
 		if r and r.normal.y > 0.55:
-			h = clampf(r.position.y - y0, -0.42, 0.42); n = r.normal
+			n = r.normal; var d := x.origin - p
+			h = clampf(r.position.y - y0 - (n.x * d.x + n.z * d.z) / n.y, -0.42, 0.42)   # hauteur du sol ramenée sous la cheville
 		_sol[i] = h; _pente[i] = skeleton.global_basis.inverse() * n
 	var c := 1.0 - exp(-dt * 18.0)
 	_post.sol_g = lerpf(_post.sol_g, _sol[0], c); _post.sol_d = lerpf(_post.sol_d, _sol[1], c)

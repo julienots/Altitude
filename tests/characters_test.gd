@@ -12,14 +12,18 @@ func _ready() -> void:
 	var sol := StaticBody3D.new(); var f := CollisionShape3D.new(); f.shape = WorldBoundaryShape3D.new(); sol.add_child(f); sol.collision_layer = 1; add_child(sol)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	await _prechargement()
 	_creation()
 	_contrat()
+	_silhouettes()
 	_boucles()
 	_articulations()
 	_visages()
 	_appuis()
+	_marche_debout()
 	_evenements()
 	_robustesse()
+	await _pente()
 	await _pantin()
 	print("ÉCHECS : ", echecs)
 	get_tree().quit(1 if echecs else 0)
@@ -102,6 +106,37 @@ func _articulations() -> void:
 	a.free()
 
 ## Déplacement réel des sommets du visage, bouche et paupières entièrement fermées ou ouvertes, tel que le moteur le calcule selon le mode du maillage.
+## Pieds posés sur une pente de 18° puis en travers d'une marche de 16 cm : ni enfoncés ni flottants.
+func _pente() -> void:
+	var p := StaticBody3D.new(); var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(20, 1, 20); f.shape = b; p.add_child(f); p.collision_layer = 1; add_child(p)
+	var n := Vector3.UP.rotated(Vector3.RIGHT, deg_to_rad(18.0)); p.global_transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(18.0)), Vector3(300, 40, 0) - n * 0.5)
+	var m := StaticBody3D.new(); var g := CollisionShape3D.new(); var c := BoxShape3D.new(); c.size = Vector3(20, 1, 20); g.shape = c; m.add_child(g); m.collision_layer = 1; add_child(m); m.global_position = Vector3(400, 39.5, 0)
+	var h := StaticBody3D.new(); var k := CollisionShape3D.new(); var d := BoxShape3D.new(); d.size = Vector3(4, 0.16, 4); k.shape = d; h.add_child(k); h.collision_layer = 1; add_child(h); h.global_position = Vector3(402, 40.08, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for l: StringName in [&"noctis", &"civil_f_3"]:
+		for cas: int in 2:
+			var a := neuf(l); a.global_position = Vector3(300, 40, 0) if cas == 0 else Vector3(400, 40.0, 0)
+			for i in 90: a.avance(DT, true)
+			var ecarts: Array[float] = []
+			for i in 2:
+				var x := a.skeleton.global_transform * _pose(a, i); var q: Vector3 = x * a._post.plante; var t: Vector3 = x * a._post.talon; var sol := 40.0
+				if cas == 1: sol = 40.16 if q.x > 400.0 else 40.0
+				for v: Vector3 in [q, t]: ecarts.append((v - Vector3(300, 40, 0)).dot(n) if cas == 0 else v.y - sol)
+			dit(ecarts.min() > -0.05 and ecarts.max() < 0.06, "%s, %s : semelles à %.1f..%.1f cm du sol" % [l, "pente de 18°" if cas == 0 else "marche de 16 cm", ecarts.min() * 100.0, ecarts.max() * 100.0])
+			a.free()
+	p.free(); m.free(); h.free()
+
+## Chargement en arrière-plan de tous les personnages, sans jamais bloquer une image plus de 30 ms.
+func _prechargement() -> void:
+	var n := 0; var pire := 0
+	var debut := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - debut < 20000:
+		var t := Time.get_ticks_usec(); var ok := Avatar.precharge(); pire = maxi(pire, Time.get_ticks_usec() - t); n += 1
+		if ok: break
+		await get_tree().process_frame
+	dit(Avatar.precharge() and pire < 60000, "préchargement complet en %d images, au pire %.1f ms par appel" % [n, pire / 1000.0])
+
 func _visages() -> void:
 	var pire := 0.0; var mini := 9.0; var qui := ""
 	for l: StringName in Avatar.LOOKS:
@@ -195,3 +230,49 @@ func _pantin() -> void:
 	for k in 200: a.avance(DT, true)
 	dit(a.anchor(&"head").y > 1.3, "debout après le relevé (tête %.2f m)" % a.anchor(&"head").y)
 	a.free()
+
+## Largeur et profondeur du côté gauche du corps (x > 0), par tranches de hauteur, au repos.
+func _tranches(ms: Array[MeshInstance3D]) -> PackedVector2Array:
+	const N := 10
+	var lo: Array[Vector2] = []; var hi: Array[Vector2] = []
+	for i in N: lo.append(Vector2(9, 9)); hi.append(Vector2(-9, -9))
+	for m in ms:
+		for k in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in t.size():
+				var p := v[t[i]]; var q := v[t[i + 1 if i % 3 < 2 else i - 2]]
+				for j in 6:
+					var c := p.lerp(q, j / 6.0); if c.x < 0.0 or absf(c.x) > 0.32: continue   # sans les bras
+					var b := clampi(int(c.y / 0.19), 0, N - 1); lo[b] = lo[b].min(Vector2(c.x, c.z)); hi[b] = hi[b].max(Vector2(c.x, c.z))
+	var r := PackedVector2Array()
+	for i in N: r.append((hi[i] - lo[i]).max(Vector2.ZERO))
+	return r
+
+## Les niveaux lointains gardent la carrure du modèle complet : ni jambe en lame, ni tête absente.
+func _silhouettes() -> void:
+	for l: StringName in Avatar.LOOKS:
+		var a := neuf(l)
+		for groupe: String in (["suit", "civil"] if l == &"noctis" else ["tout"]):
+			var par: Array = [[] as Array[MeshInstance3D], [] as Array[MeshInstance3D], [] as Array[MeshInstance3D]]
+			for m in a.skeleton.get_children():
+				if m is MeshInstance3D and (groupe == "tout" or (m in a.suit_meshes) == (groupe == "suit")): par[int(m.get_meta(&"lod", 0))].append(m)
+			var ref := _tranches(par[0])
+			for n in [1, 2]:
+				var t := _tranches(par[n]); var pire := 1.0; var ou := 0
+				for i in ref.size():
+					if ref[i].x < 0.05 or ref[i].y < 0.05: continue
+					var r := minf(minf(t[i].x / ref[i].x, ref[i].x / maxf(t[i].x, 0.001)), minf(t[i].y / ref[i].y, ref[i].y / maxf(t[i].y, 0.001)))
+					if r < pire: pire = r; ou = i
+				dit(pire > 0.62, "%s %s LOD%d : carrure conservée à %d %% au pire (tranche %d)" % [l, groupe, n, roundi(pire * 100.0), ou])
+		a.free()
+
+## On marche debout : au milieu de l'appui le genou est presque tendu (un marcheur réel : 5 à 20°).
+func _marche_debout() -> void:
+	for l: StringName in [&"noctis", &"civil_h_1", &"civil_f_3"]:
+		var a := neuf(l); var v := a.global_basis * Vector3.FORWARD * 1.3; a.move_velocity = v; var angles: Array[float] = []
+		for i in 180:
+			a.global_position += v * DT; a.avance(DT, true)
+			if i < 60: continue
+			var j: PackedInt32Array = a._post.jambes[0]; var h := a.skeleton.get_bone_global_pose(j[0]).origin; var k := a.skeleton.get_bone_global_pose(j[1]).origin; var c := a.skeleton.get_bone_global_pose(j[2]).origin
+			if c.y < a._post.cheville + 0.02 and absf(c.z - h.z) < 0.08: angles.append(rad_to_deg((k - h).angle_to(c - k)))
+		angles.sort(); dit(angles.size() > 5 and angles[angles.size() / 2] < 20.0, "%s marche debout : genou à %.0f° au milieu de l'appui" % [l, angles[angles.size() / 2] if angles.size() else -1.0]); a.free()

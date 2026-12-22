@@ -9,10 +9,11 @@ uniform float relief = 1.0;
 uniform vec3 lueur : source_color = vec3(0.0);   // antagonistes : le rouge de l'ORM porte 1 - lueur
 uniform float lueur_force = 0.0;
 varying float peau;
-void vertex() { peau = COLOR.r; }
+varying float ombre;                             // cuir chevelu et bouche : mats et sombres
+void vertex() { peau = COLOR.r; ombre = clamp(COLOR.b, 0.0, 1.0); }
 void fragment() {
 	vec3 o = texture(texture_orm, UV).rgb;
-	ALBEDO = texture(texture_albedo, UV).rgb * mix(1.0, 0.22, COLOR.b);
+	ALBEDO = texture(texture_albedo, UV).rgb * mix(1.0, 0.12, ombre);
 	NORMAL_MAP = texture(texture_normal, UV).rgb;
 	NORMAL_MAP_DEPTH = relief;
 	float feu = (1.0 - o.r) * step(0.001, lueur_force);
@@ -22,7 +23,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = mix(o.g, 0.06, COLOR.g);
 	METALLIC = o.b;
-	SPECULAR = mix(mix(0.5, 0.42, COLOR.r), 0.75, COLOR.g);
+	SPECULAR = mix(mix(0.5, 0.42, COLOR.r), 0.75, COLOR.g) * (1.0 - ombre);
 	// Lueur de bord du tissu (duvet) et voile de sang de la peau aux angles rasants.
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	ALBEDO += ALBEDO * bord * mix(0.45, 0.25, COLOR.r) * (1.0 - o.b);
@@ -39,5 +40,5 @@ void light() {
 	float dn = nh * nh * (a2 - 1.0) + 1.0;
 	float d_ggx = a2 / (4.0 * 3.14159 * dn * dn * max(lh * lh, 0.1) * (ROUGHNESS + 0.5));
 	vec3 f0 = mix(vec3(0.035), ALBEDO, METALLIC);
-	SPECULAR_LIGHT += (f0 + (1.0 - f0) * pow(1.0 - lh, 5.0)) * d_ggx * clamp(nl, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR;
+	SPECULAR_LIGHT += (f0 + (1.0 - f0) * pow(1.0 - lh, 5.0)) * d_ggx * clamp(nl, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * (1.0 - ombre);
 }
