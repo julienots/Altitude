@@ -25,14 +25,19 @@ func prend() -> Image:
 	for i in 4: await process_frame
 	return vue.get_texture().get_image()
 func nouveau(l: String) -> Avatar:
-	var suit := 1.0; var nom := l
-	if l == "noe": nom = "noctis"; suit = 0.0
-	var av := Avatar.create(StringName(nom)); av.suit_progress = suit; monde.add_child(av); av.set_process(false); return av
+	var suit := 1.0; var nom := l.get_slice("@", 0).get_slice("+", 0)   # look+teinte@action
+	if nom == "noe": nom = "noctis"; suit = 0.0
+	var av := Avatar.create(StringName(nom)); av.suit_progress = suit; monde.add_child(av); av.set_process(false)
+	if l.contains("+"): av.teinte_armure(Avatar.TEINTES[StringName(l.get_slice("+", 1).get_slice("@", 0))])
+	return av
 func portraits(looks: PackedStringArray) -> Image:
 	var out := Image.create(1000, 700 * looks.size(), false, Image.FORMAT_RGBA8); var y := 0
 	for l in looks:
 		var av := nouveau(l); av.rotation.y = PI
 		for i in 40: av.avance(1.0 / 30.0, true)
+		if l.contains("@"):
+			av.play(StringName(l.get_slice("@", 1)))
+			for i in 24: av.avance(1.0 / 60.0, true)
 		var tete := av.anchor(&"head"); var face := av.anchor_transform(&"head").basis.z; face.y = 0; face = face.normalized()
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE; var ech := (tete.y + 0.15) / 1.82
 		for v: Array in [[Vector3(0.25, 1.05, 3.6), Vector3(0, 0.95, 0), 32.0, 300, 0], [Vector3(-0.9, 1.15, -3.5), Vector3(0, 0.95, 0), 32.0, 300, 300], [tete + face * 0.75 + face.cross(Vector3.UP) * 0.25 + Vector3(0, 0.02, 0), tete + Vector3(0, -0.02, 0), 25.0, 400, 600]]:

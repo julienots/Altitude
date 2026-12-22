@@ -439,7 +439,7 @@ func _varie_repos(dt: float) -> void:
 
 ## Teintes d'armure à débloquer (rgb la couleur, a l'emprise) ; la première est la tenue d'origine.
 const TEINTES: Dictionary[StringName, Color] = {
-	&"nuit": Color(1, 1, 1, 0), &"braise": Color(0.42, 0.035, 0.03, 0.85), &"lune": Color(0.62, 0.66, 0.72, 0.85), &"orage": Color(0.03, 0.22, 0.24, 0.85)}
+	&"nuit": Color(1, 1, 1, 0), &"braise": Color(0.50, 0.04, 0.05, 0.92), &"lune": Color(0.72, 0.75, 0.80, 0.92), &"orage": Color(0.05, 0.36, 0.38, 0.92)}
 
 ## Change la teinte de l'armure de cet avatar seulement (les autres gardent le matériau partagé).
 func teinte_armure(c: Color) -> void:

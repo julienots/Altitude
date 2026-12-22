@@ -23,7 +23,7 @@ void fragment() {
 	vec4 c = texture(texture_albedo, UV);
 	vec3 o = texture(texture_orm, UV).rgb;
 	float clarte = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-	c.rgb = mix(c.rgb, teinte.rgb * clamp(0.18 + sqrt(clarte) * 2.2, 0.0, 1.25), teinte.a * (1.0 - 0.6 * o.b) * c.a);
+	c.rgb = mix(c.rgb, teinte.rgb * clamp(0.55 + sqrt(clarte) * 1.6, 0.0, 1.3), teinte.a * (1.0 - 0.6 * o.b) * c.a);
 	vec3 g = abs(cross(dFdx(repos), dFdy(repos)));
 	vec2 q = g.z >= g.x && g.z >= g.y ? repos.xy : (g.x >= g.y ? repos.zy : repos.xz);
 	float maille = step(0.8, o.r), cuir = step(0.5, o.r) * (1.0 - maille), metal = 1.0 - maille - cuir;

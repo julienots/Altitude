@@ -120,7 +120,18 @@ def charnieres(m, coude=-4., genou=-2.):
         L = S.LR[i]; pl = qrot(qinv(S.GR[i]), np.array([0, 0, -1. if g else 1.])); d = qmul(np.broadcast_to(qinv(L), (m.n, 4)), m.lq[:, i]); v = qrot(d, np.broadcast_to([0, 1., 0], (m.n, 3))); s = v@pl; lim = np.sin(np.radians(genou if g else coude)); b = np.where(s < lim)[0]
         for k in b: c = v[k]-pl*s[k]; c = c/max(np.linalg.norm(c), 1e-6)*np.sqrt(1-lim*lim)+pl*lim; m.lq[k, i] = qmul(L, qmul(S.qbetween(v[k], c), d[k]))
     return m
+def buste(m):
+    """geste du haut du corps : l'inclinaison du bassin de la prise passe dans la colonne, car les jambes et le bassin joués seront ceux du repos ou de la marche"""
+    b = CLIPS['repos'][0].lq[:, 0].mean(0); b = b/np.linalg.norm(b); m = m.copie(); i = IDX['Spine']; m.lq[:, i] = qmul(qmul(np.broadcast_to(qinv(b), (m.n, 4)), m.lq[:, 0]), m.lq[:, i]); m.lq[:, 0] = b; return m
+def croises(m):
+    """bras croisés sur la poitrine"""
+    m = vers(vers(m, 'LeftUpperArm', (.24, -.86, .46)), 'LeftLowerArm', (-.90, .20, .36)); m = vers(vers(m, 'RightUpperArm', (-.24, -.84, .52)), 'RightLowerArm', (.92, .30, .22)); return vers(vers(m, 'LeftHand', (-.85, .30, -.05)), 'RightHand', (.90, .20, -.10))
+def geste(m, t, vals, f):
+    """passe de m à f(m) selon l'enveloppe (temps, valeurs)"""
+    from scipy.interpolate import PchipInterpolator
+    w = PchipInterpolator(t, vals)(np.arange(m.n)/m.fps); return melange(m, f(m), w)
 def clip(nom, m, boucle=False, **meta): 
+    if meta.get('haut') and nom != 'flee' and 'repos' in CLIPS: m = buste(m)
     m = charnieres(m); m = ferme(m) if boucle else m; CLIPS[nom] = (m, boucle, meta)
 def frappe(m, eff, axe=(0, .15, 1), dans=(.1, .8)):
     G, Q = ref.fk(m); x = (Q[:, IDX[eff]]-m.hip*[1, 0, 1])@np.array(axe); a, b = int(dans[0]*m.n), int(dans[1]*m.n); return float((a+np.argmax(x[a:b]))/m.fps)
@@ -219,9 +230,15 @@ def actions():
     action('cast_throw', g('throw-ball', .35, 1.45, 1.25), 'RightHand')
     sh = m2m('idle-shield', 0, 1.65); clip('cast_shield_loop', lance(sh, inverse(sh), sh), True)
     action('transform', g('sword-block', 0, 1.2, .72), hit=.5); action('awaken', g('power-burst', .1, 2.3, 1.1), hit=.9)
-    clip('talk_1', m2m('idle-talking'), True, haut=True); clip('talk_2', au_sol(boucle(centre(cmu('137_23', 31., 38., s=2.)))), True, haut=True); clip('phone_loop', m2m('idle-talkingphone'), True, haut=True)
-    clip('sit_loop', souffle(m2m('sitting-idle')), True); clip('lean_loop', souffle(m2m('idle-rail')), True); clip('cower_loop', souffle(ferme(tenir(m2m('crouch-idle'), 5, 2.)), 1.5, 1.), True)
-    clip('cheer', m2m('cheer-two-arms'), False, haut=True); action('point', mains(m2m('salute', .1, 1.6, 1.2), 'relax'), haut=True); action('taunt', g('insult'), haut=True)
+    clip('talk_1', m2m('idle-talking'), True, haut=True); clip('talk_2', nivelle(au_sol(boucle(centre(cmu('137_23', 31., 38., s=2.)))), 3.), True, haut=True); clip('phone_loop', m2m('idle-talkingphone'), True, haut=True)
+    clip('sit_loop', souffle(m2m('sitting-idle')), True)
+    r = CLIPS['repos_2'][0]; clip('lean_loop', souffle(croises(ajoute(ajoute(r, 'Spine', [1, 0, 0], -3.), 'Chest', [1, 0, 0], -2.)), .8), True)
+    c = tenir(m2m('crouch-idle'), 5, 2.); c = ajoute(c, 'Head', [1, 0, 0], 14.)
+    for q, sg in (('Left', 1), ('Right', -1)): c = vers(vers(vers(c, q+'UpperArm', (sg*.42, .10, .90)), q+'LowerArm', (-sg*.42, .62, -.62)), q+'Hand', (-sg*.75, .1, -.65))
+    clip('cower_loop', souffle(ferme(mains(c, 'relax')), 1.8, 1.4), True)
+    clip('cheer', m2m('cheer-two-arms'), False, haut=True); r = coupe(CLIPS['repos'][0], 0, 1.7)
+    def montre(m): m = vers(vers(ajoute(ajoute(m, 'Chest', [0, 1, 0], 9.), 'UpperChest', [0, 1, 0], 7.), 'RightShoulder', (-.92, .0, .38)), 'RightUpperArm', (-.16, .02, 1.)); m = vers(vers(m, 'RightLowerArm', (.02, .06, 1.)), 'RightHand', (.02, .02, 1.)); q = mains(m, 'relax', 'poing'); k = [IDX[n] for n in NOMS if n.startswith('RightIndex')]; q.lq[:, k] = MAINS['ouvert'][k]; return q
+    action('point', geste(r, [0, .12, .30, .38, .5, 1.2, 1.45, 1.7], [0, -.06, .96, 1.04, 1., .98, .3, 0], montre), haut=True);  action('taunt', g('insult'), haut=True)
     clip('pistol_aim', m2m('pistol-idle-aim'), True, haut=True); action('pistol_shoot', m2m('pistol-shoot'), haut=True, hit=.06)
 
 if __name__ == '__main__':
