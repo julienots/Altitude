@@ -107,4 +107,4 @@ static func laser_aim(e: Enemy, from: Vector3, dir: Vector3) -> void:
 	var hit := Enemy.Terrain.ray(from, from + dir * 45.0, 1 | 4 | 32)
 	var d := from.distance_to(hit.position) if hit else 45.0
 	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
-	l.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI / 2).scaled(Vector3(1, d, 1)), from + dir * d * 0.5)
+	l.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI / 2).scaled_local(Vector3(1, d, 1)), from + dir * d * 0.5)

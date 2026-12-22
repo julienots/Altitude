@@ -365,6 +365,12 @@ func test_tokens() -> void:
 ## Chaque boss affronté avec les seuls boutons : frapper, esquiver les annonces, percer l'armure avec le bon pouvoir. Aucun soin offert.
 func test_duels() -> void:
 	print("Boss à la main")
+	var probe := VillainPowers.new()
+	var real := probe.has_method(&"annuler")
+	probe.free()
+	if not real:
+		print("  NON JOUÉ : pouvoirs provisoires, les armures de boss ne peuvent pas être percées")
+		return
 	if m.state == m.State.TITLE: m.new_game(1); m.abandon()
 	m.progress.from_dict({"difficulte": 1})
 	m.progress.done[&"prologue"] = 1

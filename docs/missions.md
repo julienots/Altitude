@@ -69,6 +69,14 @@ Clés communes à toutes les étapes : `texte` (objectif), `reprise` (point de r
 
 **Sound** : identifiants de `docs/audio.md`, plus `miaou` (le chat). Musiques : menu, calme, tension, combat, boss, triomphe, silence.
 
+## Commandes tactiles
+
+- Moitié gauche : joystick flottant ; poussé au-delà du cercle, il fait courir ou accélérer.
+- Moitié droite : glisser pour regarder, y compris depuis un bouton. Double appui : caméra derrière le héros.
+- Un seul bouton de pouvoir, celui du dernier utilisé. Appui bref : une fois. Maintien : tant que le doigt reste. Glissement, ou petit chevron : l'éventail des cinq pouvoirs ; lâcher sur l'un le lance, s'y attarder le maintient.
+- « Descendre » n'apparaît qu'en vol, « Parer », « Coup lourd » et « Verrouiller » qu'en combat, l'armure qu'une fois Noé transformé.
+- Une annonce de titre efface boussole, repères et viseur ; un écran ou un combat efface l'annonce.
+
 ## Sauvegarde
 
 `user://partie.json`, version 3, avec empreinte de contrôle. Écriture dans `.tmp`, l'ancien fichier devient `.bak`, puis renommage. À la lecture : le principal, sinon la copie, sinon le temporaire. Écriture au début et à la fin de chaque mission, toutes les 60 s hors combat de boss, et dès qu'Android met l'application en pause.
@@ -76,9 +84,9 @@ Clés communes à toutes les étapes : `texte` (objectif), `reprise` (point de r
 ## Vérifier
 
 ```
-godot --headless --path . --fixed-fps 60 --script tests/run.gd -- res://tests/missions_test.gd [sauvegarde|histoire|branche1|branche2|jetons|monde|fuites|<mission>]
+godot --headless --path . --fixed-fps 60 --script tests/run.gd -- res://tests/missions_test.gd [sauvegarde|histoire|branche1|branche2|jetons|duels|monde|defis|fuites|<mission>]
 godot --headless --path . --fixed-fps 60 --script tests/run.gd -- res://tests/ui_test.gd
 tools/ui/captures.sh 2340 1080 dossier [écran…]
 ```
 
-`DETAIL=1` affiche chaque vérification. Le robot se téléporte aux objectifs et frappe par `take_hit` : il prouve que l'histoire s'enchaîne, pas que les combats sont bien dosés. Le test `jetons` contient le seul combat mené avec les boutons.
+`DETAIL=1` affiche chaque vérification. Le robot se téléporte aux objectifs et frappe par `take_hit` : il prouve que l'histoire s'enchaîne, pas que les combats sont bien dosés. `jetons`, `duels` et `defis` se jouent en revanche avec les seules commandes ; `duels` demande les vrais pouvoirs (`Powers`, `VillainPowers`), les versions provisoires ne perçant pas les armures.
