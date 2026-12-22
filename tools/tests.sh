@@ -3,8 +3,11 @@
 cd "$(dirname "$0")/.."
 export GODOT=${GODOT:-godot} OUT=${OUT:-$(mktemp -d)}
 one() {
-  n=$(basename "$1" .gd); t0=$SECONDS
-  if grep -q '^extends SceneTree' "$1"; then a=(--script "$1"); else a=(--fixed-fps 60 --script tests/run.gd -- "res://$1"); fi
+  # « fichier:volet » ne joue qu'un volet ; chaque suite a son propre dossier utilisateur (sauvegardes isolées).
+  f=${1%%:*}; volet=; [ "$f" = "$1" ] || volet=${1#*:}
+  n=$(basename "$f" .gd)${volet:+_$volet}; t0=$SECONDS; set -- "$f"
+  export XDG_DATA_HOME="$OUT/donnees_$n"; mkdir -p "$XDG_DATA_HOME"
+  if grep -q '^extends SceneTree' "$1"; then a=(--script "$1"); else a=(--fixed-fps 60 --script tests/run.gd -- "res://$1" $volet); fi
   timeout "${LIMITE:-900}" "$GODOT" --headless "${a[@]}" > "$OUT/$n.log" 2>&1; c=$?
   # Une erreur de script compte comme un échec, même si le test sort à 0.
   e=$(grep -c 'SCRIPT ERROR' "$OUT/$n.log")
@@ -13,5 +16,11 @@ one() {
   [ $r = OK ]
 }
 export -f one
-[ $# -gt 0 ] || set -- tests/*_test.gd
+if [ $# -eq 0 ]; then
+  for t in tests/*_test.gd; do
+    if [ "$t" = tests/missions_test.gd ]; then
+      for v in branche1 branche2 sauvegarde jetons duels monde defis fuites; do set -- "$@" "$t:$v"; done
+    else set -- "$@" "$t"; fi
+  done
+fi
 printf '%s\n' "$@" | xargs -P "${JOBS:-2}" -I{} bash -c 'one {}'

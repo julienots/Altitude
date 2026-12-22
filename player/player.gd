@@ -323,7 +323,7 @@ func _move_fly(dt: float) -> void:
 	var response := lerpf(4.2, 1.9, fast) if boosting else lerpf(5.0, 2.4, fast)
 	if velocity.length() > 2.0 and target.length() > 2.0:
 		var steer := (1.0 - exp(-(lerpf(9.0, 3.4, fast)) * dt))
-		var turned := velocity.normalized().slerp(target.normalized(), steer) if velocity.normalized().dot(target.normalized()) > -0.98 else velocity.normalized()
+		var turned := _steer(velocity.normalized(), target.normalized(), steer)
 		velocity = turned * velocity.length()
 	var force := (target - velocity) * response
 	velocity += force.limit_length(lerpf(60.0, 85.0, boost)) * dt
@@ -347,6 +347,12 @@ func _move_fly(dt: float) -> void:
 		if Game.fx: Game.fx.impact(&"shock", global_position + Vector3.UP, -velocity.normalized(), 1.6)
 		Game.vibrate(90)
 	_sonic = sonic or (_sonic and velocity.length() > 100.0)
+
+func _steer(from: Vector3, to: Vector3, weight: float) -> Vector3:
+	# Vector3.slerp perd la normalisation de son axe quand les directions sont presque confondues.
+	var axis := from.cross(to)
+	if axis.length_squared() < 0.000001 or from.dot(to) < -0.98: return from
+	return from.rotated(axis.normalized(), from.angle_to(to) * weight).normalized()
 
 func _resolve_flight_contacts(before: Vector3, climb: float, boosting: bool) -> void:
 	for i in get_slide_collision_count():
