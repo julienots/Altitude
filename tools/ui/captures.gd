@@ -31,7 +31,7 @@ func run() -> void:
 	while not G.missions or not G.hud._ready_done: await get_tree().process_frame
 	var m = G.missions
 	var menus = G.hud.menus
-	await settle(1.6)
+	await settle(3.0)
 	if want("titre"): await shot("titre")
 	if want("nouvelle"): menus.open(&"nouvelle"); await settle(0.8); await shot("nouvelle")
 	menus.close()
@@ -78,7 +78,8 @@ func run() -> void:
 		G.input.set_held(&"attack", true); await ticks(2); G.input.set_held(&"attack", false)
 		await ticks(14)
 		await shot("combat1")
-		await ticks(30); await shot("combat2")
+		G.hud.controls._open_arc(true)
+		await ticks(24); await shot("combat2")
 		G.input.set_held(&"lock", true); G.input.set_held(&"lock", false)
 		await ticks(50); await shot("combat3")
 		for e in get_tree().get_nodes_in_group(&"ennemis"): e.queue_free()
