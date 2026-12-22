@@ -4,7 +4,7 @@ func _initialize() -> void:
 	var tmp := OS.get_cmdline_user_args()[0]; var d := {}
 	d.batiments = JSON.parse_string(FileAccess.get_file_as_string(tmp + "/bat_info.json"))
 	for b in d.batiments: b.verre = b.style in ["rideau", "lames", "grille", "bande"]; b.erase("foot"); b.erase("tri"); b.erase("style")
-	for k in ["graphe", "lieux", "mobilier"]: if FileAccess.file_exists(tmp + "/%s.json" % k): d[k] = JSON.parse_string(FileAccess.get_file_as_string(tmp + "/%s.json" % k))
+	for k in ["graphe", "lieux", "mobilier", "projecteurs"]: if FileAccess.file_exists(tmp + "/%s.json" % k): d[k] = JSON.parse_string(FileAccess.get_file_as_string(tmp + "/%s.json" % k))
 	d.mobilier = _mobilier(d.mobilier); d.reseau = _reseau(JSON.parse_string(FileAccess.get_file_as_string(tmp + "/reseau.json")))
 	d.foret = PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string(tmp + "/foret.json"))); d.arbres_dim = JSON.parse_string(FileAccess.get_file_as_string(tmp + "/arbres_dim.json")); d.voitures_dim = JSON.parse_string(FileAccess.get_file_as_string(tmp + "/voitures_dim.json"))
 	var t: Array = JSON.parse_string(FileAccess.get_file_as_string(tmp + "/teintes.json")); d.teintes = []

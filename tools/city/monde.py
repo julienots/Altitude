@@ -39,10 +39,11 @@ Image.fromarray(np.dstack([np.clip(Zt/300*255+.5,0,255),np.clip(vis*255+.5,0,255
 Zt.astype("<f4").tofile(TMP+"/hauteurs.f32")
 # lampadaires : éclairement au sol, à demi-résolution
 L=np.zeros((1024,1024,3),"f4"); p2=W/1024
+LA=list(LA)+[(q[0],q[2],6.,q[1]-6,q[3:6],q[7]*(.055 if q[1]>20 else .28)) for q in json.load(open(TMP+"/projecteurs.json")) if q[10]]
 for x,z,y,h,c,pw in LA:
-    R=int(26/p2); cx,cz=(x+W/2)/p2,(z+W/2)/p2; i0,j0=int(cz)-R,int(cx)-R
+    RM=26. if h<14 else 62.; R=int(RM/p2); cx,cz=(x+W/2)/p2,(z+W/2)/p2; i0,j0=int(cz)-R,int(cx)-R
     if i0<0 or j0<0 or i0+2*R>1024 or j0+2*R>1024: continue
-    zz,xx=np.mgrid[i0:i0+2*R,j0:j0+2*R]; d2=((xx+.5-cx)**2+(zz+.5-cz)**2)*p2*p2; e=pw*(h*h/(h*h+d2))**1.12*np.clip(1-d2/26**2,0,1); L[i0:i0+2*R,j0:j0+2*R]+=e[...,None]*np.array(c)
+    zz,xx=np.mgrid[i0:i0+2*R,j0:j0+2*R]; d2=((xx+.5-cx)**2+(zz+.5-cz)**2)*p2*p2; e=pw*(h*h/(h*h+d2))**1.12*np.clip(1-d2/RM**2,0,1); L[i0:i0+2*R,j0:j0+2*R]+=e[...,None]*np.array(c)
 Image.fromarray(np.clip(np.sqrt(np.clip(L*.62,0,1))**(1/2.2)*255+.5,0,255).astype("u1")).save(OUT+"/lampes.png",optimize=True)
 # fonds marins : 3072 m, 0 = -12 m, 1 = +3 m
 g=(np.arange(1024)+.5)*3-1536; gx,gz=np.meshgrid(g,g); D=LinearNDInterpolator(rel["q"],rel["h"])(gx,gz); D=np.nan_to_num(D,nan=-12.)

@@ -248,8 +248,16 @@ RP=Mesh()
 for r in rings(road):
     r=LineString(shapely.segmentize(r,4).coords); c=np.array(r.coords); a,b=c[:-1],c[1:]; d=b-a; L=np.linalg.norm(d,axis=1); k=L>1e-3; a,b,d,L=a[k],b[k],d[k],L[k]; n_=np.c_[-d[:,1],d[:,0]]/L[:,None]; ha,hb=H(a),H(b)
     for i in range(len(a)): q0,q1=a[i]+n_[i]*.34,b[i]+n_[i]*.34; RP.quad((q0[0],ha[i],q0[1]),(q1[0],hb[i],q1[1]),(b[i][0],hb[i]+SW,b[i][1]),(a[i][0],ha[i]+SW,a[i][1]),(0,1,0),[[0,0]]*4)
+# filet : grille de 8 m sous le sol visible, qui ferme les fissures d'un millimètre entre deux polygones
+from scipy.ndimage import minimum_filter; from scipy.interpolate import LinearNDInterpolator
+MX,MZ,ML,MW=sites.METRO; FI=Mesh(); PA=np.vstack([A["p"],R.arrays()["p"]]); gx=np.arange(-660,860,4.); gz=np.arange(-660,640,4.); GX,GZ=np.meshgrid(gx,gz); hg=LinearNDInterpolator(PA[:,[0,2]],PA[:,1])(GX,GZ); hg=minimum_filter(np.nan_to_num(hg,nan=-20.),5)-.45
+zt=unary_union([P["filled"],P["prom"],P["mole"],P["corr"]]).buffer(-1); shapely.prepare(zt); g8=hg[::2,::2]; X8,Z8=GX[::2,::2],GZ[::2,::2]; dd=shapely.contains_xy(zt,X8,Z8)
+for i in range(len(g8)-1):
+    for j in range(len(g8[0])-1):
+        if dd[i:i+2,j:j+2].any() and g8[i:i+2,j:j+2].min()>.5 and not(X8[i,j]<MX+ML/2+4 and X8[i,j]+8>MX-ML/2-4 and Z8[i,j]<MZ+MW/2+1 and Z8[i,j]+8>MZ-MW/2-1): q=lambda a,b:(X8[a,b],g8[a,b],Z8[a,b]); FI.quad(q(i,j),q(i,j+1),q(i+1,j+1),q(i+1,j),(0,1,0),[[0,0]]*4)
+print("filet",len(FI.arrays()["t"]))
 with open(TMP+"/collision.bin","wb") as f:
-    for M_ in(A,RP.arrays(),R.arrays()):
+    for M_ in(A,RP.arrays(),R.arrays(),FI.arrays()):
         for k_,a_ in split_sectors(M_).items():
             v=a_["p"][a_["t"].ravel()].astype("<f4"); f.write(np.uint32(len(v)).tobytes()); f.write(v.tobytes())
 np.savez(TMP+"/relief.npz",q=Q,h=h,t=T)

@@ -7,6 +7,8 @@ from plan import *
 from modules import *
 import batiments as BA
 LIEUX={}
+PROJ=[]   # projecteurs : x, y, z, r, v, b, halo, énergie, portée, éclaire aussi la ville (0/1), cuit dans la carte des lampes (0/1)
+def projecteur(x,y,z,col=(1.,.93,.80),halo=1.4,en=5.,portee=34.,ville=0,cuit=1): PROJ.append([round(float(v),2) for v in(x,y,z,*col,halo,en,portee,ville,cuit)])
 UP=np.array([0,1.,0])
 R3=lambda a,b:np.array([math.cos(a)*b,math.sin(a)*b])
 def rgb(h): return [int(h[i:i+2],16)/255 for i in(0,2,4)]
@@ -92,10 +94,11 @@ class Rep(BA.Maker):
         s.b.roofs.append((Polygon(R_[-1]),ys[-1])); return ys[-1],R_[-1]
     def parapet(s,c,y,h,mat="peinture",p=P_FER,lv=3,top=None):
         c=np.asarray(c); n=len(c); top=top if top is not None else np.full(n,y+h)
+        d_=np.roll(c,-1,0)-c; nv=np.c_[-d_[:,1],d_[:,0]]/np.maximum(np.hypot(*d_.T),1e-6)[:,None]; nv=nv if (nv*((c+np.roll(c,-1,0))/2-c.mean(0))).sum()>0 else -nv; vn=nv+np.roll(nv,1,0); vn/=np.maximum((vn*vn).sum(1)/2,.4)[:,None]; ci=c-vn*.25   # onglets partagés : pas de fente entre panneaux
         for i in range(n):
             j=(i+1)%n; a,b=c[i],c[j]; t=b-a; L=np.hypot(*t)
             if L<.02: continue
-            nn=np.array([-t[1],t[0]])/L; nn=nn if nn@((a+b)/2-c.mean(0))>0 else -nn; ai,bi=a-nn*.25,b-nn*.25; q=lambda P,yy:(P[0],yy,P[1])
+            nn=np.array([-t[1],t[0]])/L; nn=nn if nn@((a+b)/2-c.mean(0))>0 else -nn; ai,bi=ci[i],ci[j]; q=lambda P,yy:(P[0],yy,P[1])
             s.q2([q(a,y),q(b,y),q(b,top[j]),q(a,top[i])],(nn[0],0,nn[1]),mat,p,lv); s.q2([q(ai,y),q(bi,y),q(bi,top[j]),q(ai,top[i])],(-nn[0],0,-nn[1]),mat,p,lv,ao=.8); s.q2([q(a,top[i]),q(b,top[j]),q(bi,top[j]),q(ai,top[i])],(0,1,0),mat,p,lv)
     def fini(s,foot,top):
         s.b.top=top; return s.b,s.finish(),np.asarray(foot,float)
@@ -126,12 +129,33 @@ def helion(out,sid):
     m=c+R3(-1.2,9.); r.cyl(m[0],m[1],top,top+30,.5,.12,"peinture",P_TRIM,8,3)
     for k in(8,14,20,26): r.cyl(m[0],m[1],top+k,top+k+.25,.9,.9,"peinture",P_FER,8,3)
     t=np.array([1.,0]); f=c+np.array([0,1.])*(np.abs(ring_-c)[:,1].max()+.2)
+    # terrasse technique : montants et lisses de l'écran, gaines, échelle, aéroréfrigérants, antennes, balisage
+    ri=c+(ring_-c)*.975; P3=lambda P,yy:(P[0],yy,P[1])
+    for i in range(N):
+        j=(i+1)%N; r.beam(P3(ri[i],top),P3(ri[i],th[i]-.15),.13,.24 if i%3 else .42,"peinture",P_FER if i%3 else P_TRIM,3 if i%3==0 else 1)
+        for lv_,h_ in((3,1.1),(1,3.6),(1,6.1),(1,8.6),(1,11.1),(1,13.6)):
+            if min(th[i],th[j])>top+h_+.3: r.beam(P3(ri[i],top+h_),P3(ri[j],top+h_),.07 if h_>1.2 else .10,.09,"peinture",P_FER,lv_)
+    rg=c+(ring_-c)*.915; k0=int(np.argmin(((ring_-c)@np.array([1.,1.]))))
+    for u in range(-9,9):
+        a_,b_=rg[(k0+u)%N],rg[(k0+u+1)%N]; r.beam(P3(a_,top+.75),P3(b_,top+.75),.8,.6,"tole",P_NEUTRE,3); r.beam(P3(a_,top+1.55),P3(b_,top+1.55),.34,.34,"tole",P_NEUTRE,1); m_=(a_+b_)/2; r.box(m_,top,.12,.5,.9,0,"peinture",P_FER,1,False)
+        if u%5==0: r.beam(P3(a_,top+1.0),P3(a_,top+5.4),.5,.5,"tole",P_NEUTRE,3)
+    e_=ri[(k0+14)%N]; f_=ri[(k0+15)%N]; f_=e_+(f_-e_)/np.hypot(*(f_-e_))*.55; hh=float(th[(k0+14)%N]-top)
+    for w_ in(e_,f_): r.beam(P3(c+(w_-c)*.985,top),P3(c+(w_-c)*.985,top+hh),.06,.06,"peinture",P_FER,1)
+    for q_ in np.arange(.3,hh,.32): r.beam(P3(c+(e_-c)*.985,top+q_),P3(c+(f_-c)*.985,top+q_),.035,.035,"peinture",P_FER,1)
+    for a_ in(math.radians(196),math.radians(246)): p_=c+R3(a_,12.3); r.box(p_,top,3.6,.35,3.6,a_,"beton_banche",P_SOCLE); r.ring(p_[0],p_[1],[(1.65,top+.35),(1.65,top+2.5),(1.45,top+2.9),(1.45,top+3.1),(1.2,top+3.1),(1.2,top+2.7)],"tole",P_NEUTRE,18); r.b.boxes.append((tuple(p_),top,3.3,3.1,3.3,a_))
+    for a_,h_ in((172,9.),(180,6.5),(221,12.),(268,7.5),(276,10.)):
+        p_=c+R3(math.radians(a_),13.6); r.cyl(p_[0],p_[1],top,top+h_,.09,.05,"peinture",P_TRIM,6,3); r.box(p_,top,.7,.25,.7,0,"beton_banche",P_SOCLE)
+        for q_ in(.55,.75,.92): r.beam((p_[0]-.7*(1.3-q_),top+h_*q_,p_[1]),(p_[0]+.7*(1.3-q_),top+h_*q_,p_[1]),.035,.035,"peinture",P_TRIM,1)
+        r.box(p_+R3(math.radians(a_),.22),top+h_*.42,.18,1.5,.34,math.radians(a_),"peinture",P_NEUTRE,1,False,col=[.86,.87,.87])
+    for i in range(4,N,9): projecteur(*P3(ring_[i],th[i]+.35),(1.,.10,.06),1.1,0.,0.,0,0); r.cyl(ring_[i][0],ring_[i][1],th[i],th[i]+.3,.1,.1,"peinture",P_FER,6,1)
+    for i in range(0,N,N//4): p_=c+(ring_[i]-c)*.94; r.box(p_,top+4.7,.5,.32,.4,math.atan2(*(p_-c)[::-1]),"peinture",P_FER,1,False); projecteur(*P3(c+(ring_[i]-c)*.90,top+4.6),(1.,.92,.80),1.0,2.6,22.,1,0)
+    projecteur(m[0],top+30.4,m[1],(1.,.08,.05),1.6,0.,0.,0,0)
     # hall : colonnes inclinées et marquise
     b=reuleaux(c,25.5,1.09,N,rot=math.radians(20)); r.parapet(b,G0+6.2,.7,"peinture",P_TRIM); r.cap(b,G0+6.2,"peinture",P_TRIM,.7)
     r.cap(b[::-1],G0+6.15,"peinture",P_TRIM,.5)
     for i in range(0,N,6): r.beam((*[b[i][0]],G0,b[i][1]),(b[i][0],G0+6.3,b[i][1]),.5,.5,"peinture",P_TRIM)
     S=c+np.array([0,30.]); r.enseigne(0,c+np.array([0,28.6]),(1,0),(0,1),G0+6.4,15)
-    place("tour_helion_toit",c[0]+3,top+.4,c[1]+2,0,"Toit de la tour Hélion"); place("tour_helion_parvis",238,G0,-96,0,"Parvis Hélion"); out.append(r.fini(C(0),top+30))
+    place("tour_helion_toit",c[0]+3,top+.4,c[1]+2,0,"Toit de la tour Hélion"); place("tour_helion_parvis",244,G0,-104,0,"Parvis Hélion"); out.append(r.fini(C(0),top+30))
     # ellipse effilée
     c2=np.array([184.,-118.]); r=Rep("Tour Ampère","lames","affaires",G0,pal("c9ced0","dfe2e2","2f3438","394a50"),sid()); N=36
     f2=lambda u: superellipse(c2,17.5*(1-.22*u*u),11.5*(1-.12*u),N,math.radians(48+10*u),2.4); top,R_=r.tour(f2,35,6.,3.9,N,dict(pas=5),"lames",fins=1.8); r.parapet(R_,top,2.4,"peinture",P_TRIM); r.equipment(Polygon(R_).buffer(-2.5),top,1.2); r.cyl(*(c2+1),top,top+16,.25,.06,"peinture",P_FER,6,3); out.append(r.fini(f2(0),top+16))
@@ -191,7 +215,7 @@ def hopital(out,sid):
     for s in(-8.5,-2.8,2.8,8.5): q=o+t*(2+s)+n*13; r.cyl(q[0],q[1],G0,G0+4.1,.2,.2,"peinture",P_TRIM,8,3); r.b.boxes.append((tuple(q),G0,.4,4.1,.4,0))
     q=o+t*46.4+n*-3
     for sx,sy in((1.2,4.2),(4.2,1.2)): r.bx(q[0],q[1],G0+15-sy/2,.3,sy,sx,a,"peinture",P_NEUTRE,3,"nsewt",1,[.85,.12,.12])
-    place("hopital",*(o+t*2+n*20)[[0]],G0,(o+t*2+n*20)[1],0,"Hôpital Saint-Elme"); out.append(r.fini(np.vstack([v.c for v in r.b.vols]),y7+4))
+    place("hopital",*(o+t*2+n*20)[[0]],G0,(o+t*2+n*20)[1]-6,0,"Hôpital Saint-Elme"); out.append(r.fini(np.vstack([v.c for v in r.b.vols]),y7+4))
 # ------------------------------------------------------------------ laboratoire éventré
 def labo(out,sid):
     r=Rep("Laboratoires Hélion","lames","docks",G0,pal("cfd2d2","e2e4e2","33383c","2c5a78","3a4046"),sid()); R_=random.Random(8); o=np.array([600.,20.])
@@ -202,7 +226,7 @@ def labo(out,sid):
         y=G0+5+3.8*f; k=[0,4,9,13,18][f]; e=[(x0,z0),(x1,z0),(x1,z1-k*.3)]+[(x1-(x1-x0)*i/9,z1-k-R_.uniform(0,5)*(f>0)) for i in range(1,9)]+[(x0,z1-k*.6)]; V=np.array(e); V=BA.orient(V)
         if f==4: V=BA.orient(np.array([(x0,z0),(x0+13,z0),(x0+11,-8),(x0+7,-3),(x0,0)]))
         r.cap(V,y,"beton_use",P_SOCLE,.8); r.cap(V,y-.34,"beton_use",P_SOCLE,.35)
-        r.parapet(V,y-.34,.34,"beton_use",P_SOCLE); r.b.hullextra.append((V,y+.6,y)) if False else None
+        r.parapet(V,y-.34,.325,"beton_use",P_SOCLE); r.b.hullextra.append((V,y+.6,y)) if False else None
         for q in BA.convex_parts(V): r.b.hullextra.append((q,y+.66,y))
         for i in range(26):
             a,b=V[R_.randrange(len(V))],None; j=R_.randrange(len(V)); a,b=V[j],V[(j+1)%len(V)]; p=a+(b-a)*R_.random()
@@ -226,7 +250,7 @@ def labo(out,sid):
         if not 599<x<611: r.cyl(x,64+(x-528)*.014,G0,G0+2.4,.05,.05,"peinture",P_FER,5,1)
     r.box((604,86),G0,3.2,2.9,3.2,0,"enduit",P_MUR); r.box((604,86),G0+2.9,4.2,.25,4.2,0,"peinture",P_FER)
     r.cyl(655,58,G0,G0+9,2.6,2.6,"tole",P_NEUTRE,18,3); r.b.boxes.append(((655,58),G0,4.4,9,4.4,0)); r.cyl(655,58,G0+9,G0+10,2.6,.4,"tole",P_NEUTRE,18,3)
-    place("labo_helion",605,G0,76,0,"Laboratoires Hélion"); out.append(r.fini([(545,-14),(664,-14),(664,66),(545,66)],G0+25))
+    place("labo_helion",621,G0,80,0,"Laboratoires Hélion"); out.append(r.fini([(545,-14),(664,-14),(664,66),(545,66)],G0+25))
 # ------------------------------------------------------------------ stade
 def stade(out,sid):
     c=np.array([592.,-372.]); ang=-.62; ca,sa=math.cos(ang),math.sin(ang); r=Rep("Stade municipal","bande","residence",G0,pal("d9d6cd","e6e3da","3a3e42","2f5d7a","4a5054",dev="1f5a8a"),sid()); A,B=1.26,1.
@@ -366,15 +390,22 @@ def port(out,sid):
     # allées de piles par rangs de six, hauteurs voisines dans une même pile
     for x0,ni,z0,nj,pz in((392,5,372,5,38.),(498,2,392,5,34.)):
         for j in range(nj):
+            if x0==498 and j==1: continue   # aire de manœuvre dégagée devant les portiques
             for i in range(ni):
                 base=R_.randint(1,4) if x0<400 else R_.randint(0,3)
                 for k in range(6 if x0<400 else 5):
                     h=max(0,min(5,base+R_.choice([-1,0,0,1])))
                     for f in range(h): conteneur(r,(x0+i*13.4,z0+j*pz+k*2.75),G0+f*2.6,0,R_.choice(CC),12.19,f in(0,h-1))
     out.append(r.fini([(385,370),(518,370),(518,560),(385,560)],G0+12))
+    r=Rep("Mâts d'éclairage","industriel","docks",G0,pal("9aa0a2","b8bcbc","3a3e42","4a4e50","6a7074"),sid())
+    for mx,mz in((526.5,412),(526.5,462),(526.5,512),(459,384),(459,432),(459,482),(459,534),(713,428),(713,518),(748,470),(644,512)):
+        r.cyl(mx,mz,G0,G0+22,.26,.13,"tole",P_NEUTRE,10,3); r.box((mx,mz),G0,1.1,.5,1.1,0,"beton_banche",P_SOCLE); r.ring(mx,mz,[(1.25,G0+21.2),(1.35,G0+21.2),(1.35,G0+21.45),(1.25,G0+21.45)],"peinture",P_FER,12,1)
+        for a_ in range(6): p_=np.array([mx,mz])+R3(a_*math.pi/3,1.3); r.box(p_,G0+20.85,.62,.34,.46,a_*math.pi/3,"peinture",P_NEUTRE,3,False,col=[.92,.92,.86])
+        projecteur(mx,G0+20.9,mz,(1.,.90,.72),3.2,9.,46.,0,1)
+    out.append(r.fini([(459,384),(526.5,384),(526.5,534),(459,534)],G0+22))
     r=Rep("Porte-conteneurs Alizé","industriel","docks",G0,pal(),sid()); navire(r,581,372,556,25,[.10,.20,.30],R_); out.append(r.fini([(568,372),(594,372),(594,556),(568,556)],34))
     # entrepôts du Môle Neuf
-    r=Rep("Entrepôt 7","industriel","docks",G0,pal("9a5a44","c9bda4","3a3e42","4a5a62",dev="d9a21c"),sid(),vi=7); r.volume([(656,436),(706,436),(706,500),(656,500)],G0,[(7.2,"rdc"),(4.2,"etage")],roof="tole"); r.enseigne(7,(706.3,468),(0,1),(1,0),G0+8.2,22); place("entrepot",716,G0,468,90,"Entrepôt 7"); out.append(r.fini([(656,436),(706,436),(706,500),(656,500)],G0+16))
+    r=Rep("Entrepôt 7","industriel","docks",G0,pal("9a5a44","c9bda4","3a3e42","4a5a62",dev="d9a21c"),sid(),vi=7); r.volume([(656,436),(706,436),(706,500),(656,500)],G0,[(7.2,"rdc"),(4.2,"etage")],roof="tole"); r.enseigne(7,(706.3,468),(0,1),(1,0),G0+8.2,22); place("entrepot",738,G0,493,90,"Entrepôt 7"); out.append(r.fini([(656,436),(706,436),(706,500),(656,500)],G0+16))
     r=Rep("Entrepôt 9","industriel","docks",G0,pal("7d8a90","b9c0c2","3a3e42","6a3a2a"),sid(),vi=7); r.volume([(654,520),(706,520),(706,584),(654,584)],G0,[(6.8,"rdc"),(4.2,"etage")],roof="tole"); out.append(r.fini([(654,520),(706,520),(706,584),(654,584)],G0+15))
     r=Rep("Hangar du bassin","industriel","docks",G0,pal("a8a294","c9c2b0","3a3e42","2f4a5a"),sid(),vi=7); r.volume([(758,350),(798,350),(798,440),(758,440)],G0,[(6.8,"rdc")],roof="tole"); out.append(r.fini([(758,350),(798,350),(798,440),(758,440)],G0+11))
     r=Rep("Parc à conteneurs neuf","industriel","docks",G0,pal(),sid())
@@ -432,7 +463,7 @@ def phare(out,sid,ter):
     p=c+R3(-.75,4.15); r.box(p,y,.25,2.3,1.2,-.75,"bois",P_BOIS,hull=False)
     # maison du gardien
     o=c+np.array([16.,-9.]); gg=float(ter([o])[0]); r.volume([o+(-5.5,-4),o+(5.5,-4),o+(5.5,4),o+(-5.5,4)],max(gg,g)+.2,[(3.1,"rdc"),(2.9,"etage")],roof="tuile")
-    place("phare",-1172,24.14,548,-135,"Phare de la Lône"); out.append(r.fini([c+(-6,-6),c+(22,-14),c+(22,6),c+(-6,6)],yt+7))
+    place("phare",-1180,float(ter([(-1180.,518.)])[0]),518,-150,"Phare de la Lône"); out.append(r.fini([c+(-6,-6),c+(22,-14),c+(22,6),c+(-6,6)],yt+7))
 def villas(out,sid,P,H,ter):
     faites=[]; R_=random.Random(21); E={e.name+e.a:e for e in P["E"]}; k=0
     for e in P["E"]:
@@ -454,8 +485,8 @@ def villas(out,sid,P,H,ter):
             a0=g+n*.4; a1=g+n*(.6+st_*.34+.4); r.b.ridges.append((np.array([a0-t*1.,a0+t*1.,a1+t*1.,a1-t*1.]),yr-.02,np.array([a1+t*1.,a1-t*1.]),y))
             # allée du portail à la terrasse
             b0=g+n*(.6+st_*.34); b1=c-n*(d/2+4.3); L=float((b1-b0)@n)
-            if L>.3: r.box((b0+b1)/2,y-1.6,2.0,1.6,L+.2,math.atan2(t[1],t[0]),"dalles_beton",P_TRIM)
-            if key: place("villa_quai",*(e.pts[i]+n*(e.half+1.4))[[0]],yr,(e.pts[i]+n*(e.half+1.4))[1],math.degrees(math.atan2(-n[0],-n[1])),"Villa du quai")
+            if L>.3: r.box((b0+b1)/2,y-1.6,2.0,1.585,L+.2,math.atan2(t[1],t[0]),"dalles_beton",P_TRIM)
+            if key: place("villa_quai",-932.7,float(ter([(-932.7,196.1)])[0]),196.1,-30,"Villa du quai")
             k+=1; out.append(r.fini(f,y+9))
 def mas(out,sid,ter):
     """Maisons isolées dans les collines, sur terrasses de pierre sèche."""
@@ -468,11 +499,11 @@ def mas(out,sid,ter):
             if hs.min()<7 or hs.max()-hs.min()>5.5 or any(np.hypot(*(c-o))<60 for o in ok): continue
             ok.append(c); n_+=1; y=float(hs.max())+.2; r=Rep("Mas",R_.choice(["provencal","provencal","moderne"]),"rive",y,pal(R_.choice(["e6cda4","ecdcc0","e0bf98","efe8da"]),"f0ebe0","f0ede4",R_.choice(["4f6b52","7d3f34","54708c"]),"3a3e42",toit="6a5a50"),sid(),vi=R_.randrange(16)); r.b.gmin=float(hs.min())-1; plat=r.b.style=="moderne"
             r.volume(BA.orient(f),y,[(3.2,"rdc"),(2.9,"etage")],roof="plat" if plat else "tuile"); c2=c+t*(w/2+2.6)-n*.8; r.volume(BA.orient(np.array([c2-t*2.55-n*3,c2+t*2.55-n*3,c2+t*2.55+n*3,c2-t*2.55+n*3])),y,[(2.9,"rdc")],roof="plat" if plat else "tuile",equip=False)
-            r.box(c,y-6.,w+9,6.,d+10.,a,"moellon",P_SOCLE); r.box(c+n*(d/2+4.9),y,w+9,.5,.35,a,"moellon",P_SOCLE,hull=False); out.append(r.fini(np.vstack([f,g]),y+9))
+            r.box(c,y-6.,w+9,5.985,d+10.,a,"moellon",P_SOCLE); r.box(c+n*(d/2+4.9),y-.05,w+9,.5,.35,a,"moellon",P_SOCLE,hull=False); out.append(r.fini(np.vstack([f,g]),y+9))
 # ------------------------------------------------------------------ parc, métro, digue
 def kiosque(out,sid):
     c=np.array([-318.,138.]); y=G0; r=Rep("Kiosque à musique","haussmann","centre",y,pal("e6dfcc","efe9da","2c3a34","2f4a42","24352f",toit="4a6a62"),sid()); n=8; R0=5.2; a=np.arange(n)*2*np.pi/n+.39; V=np.array([R3(x,R0+.5) for x in a])+c
-    r.parapet(V,y-.4,1.35,"pierre_taille",P_MUR); r.cap(V,y+.95,"bois",P_BOIS,.9); r.b.hullextra.append((V,y+.5,y+.95)); ys=y+.95
+    r.parapet(V,y-.4,1.35,"pierre_taille",P_MUR); r.cap(V,y+.965,"bois",P_BOIS,.9); r.b.hullextra.append((V,y+.5,y+.95)); ys=y+.95
     for i in range(n):
         p=R3(a[i],R0)+c; q_=R3(a[(i+1)%n],R0)+c; r.cyl(p[0],p[1],ys,ys+3.6,.09,.07,"peinture",P_FER,8,3); r.cyl(p[0],p[1],ys,ys+.5,.16,.1,"peinture",P_FER,8,1); r.b.boxes.append((tuple(p),ys,.2,3.6,.2,0))
         if i!=1: r.ajour(p,q_,ys,1.0,"volutes",P_FER); m=(p+q_)/2; d=q_-p; r.b.boxes.append((tuple(m),ys,float(np.hypot(*d)),1.,.1,math.atan2(d[1],d[0])))
@@ -490,10 +521,11 @@ METRO=(-212.,50.5,6.4,3.0)   # centre x, z, longueur (x), largeur (z) de la tré
 def metro(out,sid):
     x,z,L,W=METRO; y=G0; r=Rep("Métro Kiosque","haussmann","centre",y,pal("ece8dc","d8d2c4","24352f","2f5a42","23382f"),sid()); T=[.90,.90,.86]; x0,x1,z0,z1=x-L/2,x+L/2,z-W/2,z+W/2; yb=y-3.4
     # parois carrelées et marches descendant vers l'ouest
-    r.q2([(x0-3,yb,z0),(x1,yb,z0),(x1,y,z0),(x0-3,y,z0)],(0,0,1),"peinture",P_NEUTRE,col=T,ao=[.3,.5,.9,.7]); r.q2([(x0-3,yb,z1),(x1,yb,z1),(x1,y,z1),(x0-3,y,z1)],(0,0,-1),"peinture",P_NEUTRE,col=T,ao=[.3,.5,.9,.7]); r.q2([(x0-3,yb,z0),(x0-3,yb,z1),(x0-3,yb+2.7,z1),(x0-3,yb+2.7,z0)],(1,0,0),"rideau",P_FER,ao=.35); r.q2([(x0-3,yb+2.6,z0),(x0,yb+2.6,z0),(x0,yb+2.6,z1),(x0-3,yb+2.6,z1)],(0,-1,0),"peinture",P_NEUTRE,col=T,ao=.3); r.q2([(x0,yb+2.6,z0),(x0,yb+2.6,z1),(x0,y,z1),(x0,y,z0)],(1,0,0),"peinture",P_NEUTRE,col=T,ao=.7); r.q2([(x0-3,yb,z0),(x0+1,yb,z0),(x0+1,yb,z1),(x0-3,yb,z1)],(0,1,0),"dalles",P_SOCLE,ao=.4)
+    r.q2([(x0-3,yb,z0),(x1,yb,z0),(x1,y,z0),(x0-3,y,z0)],(0,0,1),"peinture",P_NEUTRE,col=T,ao=[.3,.5,.9,.7]); r.q2([(x0-3,yb,z1),(x1,yb,z1),(x1,y,z1),(x0-3,y,z1)],(0,0,-1),"peinture",P_NEUTRE,col=T,ao=[.3,.5,.9,.7]); r.q2([(x0-3,yb,z0),(x0-3,yb,z1),(x0-3,yb+2.7,z1),(x0-3,yb+2.7,z0)],(1,0,0),"rideau",P_FER,ao=.35); r.q2([(x0-3,yb+2.6,z0),(x0,yb+2.6,z0),(x0,yb+2.6,z1),(x0-3,yb+2.6,z1)],(0,-1,0),"peinture",P_NEUTRE,col=T,ao=.3); r.q2([(x0,yb+2.6,z0),(x0,yb+2.6,z1),(x0,y,z1),(x0,y,z0)],(1,0,0),"peinture",P_NEUTRE,col=T,ao=.7); r.q2([(x0-3,yb-.012,z0),(x0+1,yb-.012,z0),(x0+1,yb-.012,z1),(x0-3,yb-.012,z1)],(0,1,0),"dalles",P_SOCLE,ao=.4)
     n=18
     for i in range(n): xa=x1-.3-(L-1.)*i/n; xb=x1-.3-(L-1.)*(i+1)/n; yy=y-3.4*(i+1)/n; r.q2([(xa,yy,z0),(xb,yy,z0),(xb,yy,z1),(xa,yy,z1)],(0,1,0),"granit",P_SOCLE,ao=1-.5*i/n); r.q2([(xa,yy,z0),(xa,yy,z1),(xa,yy+3.4/n,z1),(xa,yy+3.4/n,z0)],(-1,0,0),"granit",P_SOCLE,ao=.7-.4*i/n)
     r.b.ridges.append((np.array([(x0+.6,z0),(x1,z0),(x1,z1),(x0+.6,z1)]),yb-.02,np.array([(x1,z0),(x1,z1)]),y))
+    r.b.boxes.append(((x-1.5,z),yb-.4,L+3.4,.4,W+.5,0))   # fond de trémie : rien ne tombe sous la ville
     for q,sx,sz in(((x-.0,z0-.14),L+.3,.26),((x-.0,z1+.14),L+.3,.26),((x0-.14,z),.26,W)): r.box(q,y-3.6,sx,3.75,sz,0,"pierre",P_TRIM); 
     for a,b in(((x0-.1,z0-.14),(x1,z0-.14)),((x0-.1,z1+.14),(x1,z1+.14)),((x0-.14,z0-.1),(x0-.14,z1+.1))): r.ajour(a,b,y+.15,1.0,"deco",P_FER); m=(np.array(a)+b)/2; d=np.array(b,float)-a; r.b.boxes.append((tuple(m),y,float(np.hypot(*d)),1.15,.12,math.atan2(d[1],d[0])))
     # marquise de verre et mâts galbés
@@ -505,14 +537,30 @@ def metro(out,sid):
     # totem
     c=(x1+1.6,z1+1.0); r.cyl(c[0],c[1],y,y+3.6,.07,.05,"peinture",P_FER,8,3); k=7; u0,v0=(k%4)/4+.002,(k//4)/4+.002
     for nz in(1,-1): r.q2([(c[0]-.6,y+3.3,c[1]+.05*nz),(c[0]+.6,y+3.3,c[1]+.05*nz),(c[0]+.6,y+4.5,c[1]+.05*nz),(c[0]-.6,y+4.5,c[1]+.05*nz)],(0,0,nz),None,P_NEUTRE,uv=[(u0 if nz>0 else u0+.246,v0+.246),(u0+.246 if nz>0 else u0,v0+.246),(u0+.246 if nz>0 else u0,v0),(u0 if nz>0 else u0+.246,v0)],par=1,alpha=True,lay=9,col=[1,1,1])
-    place("metro_entree",x1+4,y,z,-90,"Métro Kiosque"); out.append(r.fini([(x0-3,z0),(x1+1,z0),(x1+1,z1),(x0-3,z1)],y+4.6))
+    place("metro_entree",x1+2.4,y,z,90,"Métro Kiosque"); out.append(r.fini([(x0-3,z0),(x1+1,z0),(x1+1,z1),(x0-3,z1)],y+4.6))
 # ------------------------------------------------------------------ lots choisis pour les services publics
+def devant(P,l,tree):
+    """Façade sur rue la plus longue : longueur, seuil (3 m devant le mur) et rectangle de jeu de 28 m sur 26 m."""
+    c=BA.orient(l["poly"].simplify(.08)); q=P["blockq"][l["block"]]; best=None
+    for i in range(len(c)):
+        a,b=c[i],c[(i+1)%len(c)]; L=float(np.hypot(*(b-a)))
+        if L<6 or (best and L<=best[0]): continue
+        t=(b-a)/L; n=np.array([-t[1],t[0]]); m=(a+b)/2
+        if any(P["B"][j] is not l for j in tree.query(Point(m+n*.45),predicate="intersects")) or q.exterior.distance(Point(m))>=(3.4 if l["zone"] in("residence","docks","affaires") else .8): continue
+        o=m+n*3; best=(L,o,Polygon([o-t*14,o+t*14,o+t*14+n*26,o-t*14+n*26]))
+    return best
 def choisir(P):
-    """Repère des parcelles existantes et leur donne un rôle : le bâtisseur générique adapte leur rez-de-chaussée."""
-    B=P["B"]
-    def pres(x,z,cond=lambda l:True): return min((l for l in B if cond(l) and not l.get("inner")),key=lambda l:l["poly"].centroid.distance(Point(x,z)))
-    pres(38,-46,lambda l:l["zone"] in("centre","affaires") and l["poly"].area>150)["role"]="banque"; pres(100,-560,lambda l:l["poly"].area>300 and "role" not in l)["role"]="caserne"; pres(270,-300,lambda l:l["zone"]=="affaires" and l["poly"].area>400 and "role" not in l)["role"]="commissariat"
-    a=pres(-318,-262,lambda l:l["zone"]=="butte" and l["poly"].area>90 and "role" not in l); a["role"]="noe"
+    """Donne un rôle à des parcelles existantes, les plus proches du point voulu dont le parvis de jeu est libre de tout bâtiment."""
+    from shapely.strtree import STRtree
+    B=P["B"]; tree=STRtree([l["poly"] for l in B]); pris=[]; FX=[Point(i["x"],i["z"]) for i in json.load(open(TMP+"/mobilier.json")) if i["t"]=="feu"]
+    for nom,x,z,zs,am,lm in(("banque",38,-46,("centre","affaires"),150,12),("caserne",60,-520,None,220,13),("commissariat",270,-300,("affaires","centre"),300,12),("noe",-318,-262,("butte",),90,6)):
+        ok=[]
+        for l in B:
+            if l.get("inner") or "role" in l or (zs and l["zone"] not in zs) or l["poly"].area<am: continue
+            f=devant(P,l,tree)
+            if f is None or f[0]<lm or any(B[j]["poly"] is not l["poly"] for j in tree.query(f[2].buffer(1.2,join_style="mitre"),predicate="intersects")) or any(f[2].distance(q)<1.5 for q in FX) or any(f[2].intersects(q) for q in pris): continue
+            ok.append((l["poly"].centroid.distance(Point(x,z)),id(l),l,f))
+        d,_,l,f=min(ok); l["role"]=nom; pris.append(f[2]); print(nom,"à",round(d),"m du point voulu, seuil",f[1].round(1),"choix",len(ok))
 def service(m,l,V):
     """Habillage des parcelles à rôle, appelé après la façade : colonnes, portes rouges, enseigne."""
     r=l["role"]; c=l["c"]; k=[i for i,q in enumerate(l["kinds"]) if q=="rue"]; i=max(k,key=lambda i:np.hypot(*(c[(i+1)%len(c)]-c[i]))); a,b=c[i],c[(i+1)%len(c)]; L=float(np.hypot(*(b-a))); t=(b-a)/L; n=np.array([-t[1],t[0]]); y=V.y; mid=(a+b)/2; ang=math.atan2(t[1],t[0]); M=m
@@ -535,7 +583,8 @@ def service(m,l,V):
         for j,cl in enumerate(([.10,.18,.45],[.93,.93,.92],[.80,.12,.14])): g=p+n*(.35+j*.55); M.bx(g[0],g[1],y+7.4,.55,1.2,.02,ang+math.pi/2,"peinture",P_NEUTRE,3,"nsewt",1,cl)
         titre,k_="Commissariat central","commissariat"
     else: titre,k_="Appartement de Noé","appartement_noe"
-    o=mid+n*2.0; place(k_,o[0],y,o[1],math.degrees(math.atan2(n[0],n[1])),titre); m.b.meta["nom"]=titre
+    for j in((-1,1) if r!="noe" else (0,)): f=mid+t*min(L*.42,8.)*j+n*.55; M.bx(f[0],f[1],y+6.1,.5,.3,.4,ang,"peinture",P_FER,3); projecteur(f[0]+n[0]*.3,y+6.0,f[1]+n[1]*.3,(1.,.88,.68),1.3,3.4,24.,0,1)   # projecteurs de façade
+    o=mid+n*3.0; place(k_,o[0],y,o[1],math.degrees(math.atan2(n[0],n[1])),titre); m.b.meta["nom"]=titre
 # ------------------------------------------------------------------ assemblage
 def lots(P,H):
     from scipy.interpolate import LinearNDInterpolator
@@ -544,5 +593,27 @@ def lots(P,H):
     def sid(): n[0]+=1; return n[0]
     for f in(helion,hopital,labo,stade,chantier,port): f(out,sid)
     pont(out,sid,P,H); phare(out,sid,ter); villas(out,sid,P,H,ter); mas(out,sid,ter); kiosque(out,sid); metro(out,sid)
-    place("place_centrale",0,6.16,15,0,"Place de l'Horloge"); json.dump(LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1)
+    # horloge de la place
+    r=Rep("Horloge de la place","haussmann","centre",G0+.16,pal("ece8dc","d8d2c4","24352f","2f5a42","23382f"),sid()); y=G0+.16; hz=-16.8
+    r.ring(0,hz,[(1.5,y),(1.5,y+.35),(1.1,y+.35),(1.1,y+.7),(.55,y+.8),(.42,y+1.3)],"pierre_taille",P_TRIM,20); r.ring(0,hz,[(.30,y+1.2),(.22,y+3.2),(.19,y+5.),(.42,y+5.25),(.42,y+5.45),(.0,y+5.45)],"peinture",P_FER,14); r.b.boxes.append(((0,hz),y,2.2,.8,2.2,0)); r.b.boxes.append(((0,hz),y+.8,.6,6.4,.6,0))
+    r.box((0,hz),y+5.45,1.5,1.5,1.5,0,"peinture",P_FER,3,False); r.ring(0,hz,[(1.05,y+6.95),(.8,y+7.25),(.25,y+7.75),(.05,y+8.5)],"peinture",P_FER,12)
+    for k in range(4):
+        n_=R3(k*math.pi/2,1); t_=np.array([-n_[1],n_[0]]); o_=np.array([0,hz])+n_*.77; F=lambda u,v,e=0.: (o_[0]+t_[0]*u+n_[0]*e,y+6.2+v,o_[1]+t_[1]*u+n_[1]*e); A_=np.linspace(0,2*np.pi,17)
+        for a_,b_ in zip(A_[:-1],A_[1:]): r.q2([F(.02*math.cos(a_),.02*math.sin(a_)),F(.62*math.cos(a_),.62*math.sin(a_)),F(.62*math.cos(b_),.62*math.sin(b_)),F(.02*math.cos(b_),.02*math.sin(b_))],(n_[0],0,n_[1]),"peinture",P_NEUTRE,1,col=[.95,.93,.86])
+        for a_,l_ in((math.radians(60),.34),(math.radians(148),.5)): r.beam(F(0,0,.02),F(l_*math.cos(a_),l_*math.sin(a_),.02),.05,.02,"peinture",P_FER,1)
+    projecteur(0,y+5.2,hz+1.2,(1.,.84,.60),1.,2.6,16.,0,1); out.append(r.fini([(-1.5,hz-1.5),(1.5,hz-1.5),(1.5,hz+1.5),(-1.5,hz+1.5)],y+8.5))
+    place("place_centrale",0,6.3,-13,0,"Place de l'Horloge"); json.dump(LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1)
     print("repères",len(out),"lieux",len(LIEUX),sorted(LIEUX)); return out
+def aires():
+    """Rectangles de jeu devant les lieux nommés : 28 m de large, 26 m de profondeur."""
+    o={}
+    for k,l in LIEUX.items():
+        if "toit" in k or k=="pont_milieu": continue
+        t=math.radians(l["cap"]); X=np.array([math.cos(t),-math.sin(t)]); Z=np.array([math.sin(t),math.cos(t)]); p=np.array([l["x"],l["z"]]); o[k]=Polygon([p-X*14,p+X*14,p+X*14+Z*26,p-X*14+Z*26])
+    return o
+def degager():
+    """Retire le mobilier des aires de jeu et de la trémie du métro ; écrit aussi les projecteurs."""
+    import pickle
+    IT=json.load(open(TMP+"/mobilier.json")); LA=pickle.load(open(TMP+"/lampes.pkl","rb")); x,z,L,W=METRO; Z=[g.buffer(.8) for g in aires().values()]+[box(x-L/2-3,z-W/2-1,x+L/2+3,z+W/2+1)]; U=shapely.union_all(Z); hors=lambda a,b: not U.contains(Point(a,b))
+    J=[i for i in IT if i["t"] in("voiture","feu") or hors(i["x"],i["z"])]; LA2=[l for l in LA if hors(l[0],l[1])]
+    print("aires dégagées : objets retirés",len(IT)-len(J),"lampes",len(LA)-len(LA2)); json.dump(J,open(TMP+"/mobilier.json","w")); pickle.dump(LA2,open(TMP+"/lampes.pkl","wb")); json.dump(PROJ,open(TMP+"/projecteurs.json","w"))
