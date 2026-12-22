@@ -20,6 +20,7 @@ func _ready() -> void:
 	_pausable(Game.city)
 	add_child(Game.city)
 	await Game.city.setup()
+	RenderingServer.global_shader_parameter_set(&"ville_lampes", load("res://city/tex/lampes.png"))
 	Game.fx = FX.new()
 	_pausable(Game.fx)
 	add_child(Game.fx)
@@ -63,6 +64,7 @@ func _process(dt: float) -> void:
 	if not Game.player or get_tree().paused: return
 	var p := Game.player.global_position
 	Game.city.update_focus(p, Game.player.velocity)
+	RenderingServer.global_shader_parameter_set(&"ville_nuit", Game.city.sky.night)
 	Sound.wind(Game.player.speed if Game.player.flying else Game.player.speed * 0.4)
 	_ambience_wait -= real
 	if _ambience_wait <= 0.0:

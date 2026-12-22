@@ -1,6 +1,7 @@
 shader_type spatial;
 // Remplace la matière d'origine pendant la transformation et la rend à l'identique une fois le front passé.
 render_mode cull_disabled;
+#include "res://characters/shaders/lampes_ville.gdshaderinc"
 #include "nanofibre.gdshaderinc"
 #include "commun.gdshaderinc"
 uniform int piece = 0;       // 0 armure, 1 vêtement ou peau, 2 cape
@@ -110,5 +111,5 @@ void fragment() {
 	ROUGHNESS = ru;
 	METALLIC = me;
 	SPECULAR = speculaire;
-	EMISSION = lum + chaud;
+	EMISSION = lum + chaud + eclairage_lampes(VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC);
 }

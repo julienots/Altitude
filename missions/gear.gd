@@ -13,6 +13,9 @@ static func _add(e: Enemy, model: String, anchor: StringName, offset: Vector3, f
 
 static func weapon(e: Enemy, what: StringName) -> void:
 	_add(e, String(what), &"hand_r", Vector3(0, 0, -0.03), true)
+	if what == &"fusil" and e.avatar:
+		e._gear.back().deux_mains = true
+		e.avatar.porter_arme_longue()
 
 static func exo(e: Enemy) -> void:
 	_add(e, "casque", &"head", Vector3(0, 0.06, 0), true)
@@ -24,6 +27,10 @@ static func follow(e: Enemy) -> void:
 	var body := Basis(Vector3.UP, e._heading)
 	for g in e._gear:
 		var n: Node3D = g.n
+		if g.has("deux_mains"):
+			var x := e.avatar.arme_transform()
+			n.global_transform = Transform3D(x.basis.scaled_local(Vector3.ONE * float(e.spec.taille)), x.origin)
+			continue
 		var t: Transform3D = e.avatar.anchor_transform(g.a)
 		var b := body
 		if limp or absf(e.avatar.rotation.x) > 0.3:
@@ -41,6 +48,7 @@ static func follow(e: Enemy) -> void:
 
 static func muzzle(e: Enemy) -> Vector3:
 	if e.avatar == null: return e.global_position + Vector3.UP
+	if not e._gear.is_empty() and e._gear[0].has("deux_mains") and e.avatar.mode != Avatar.Mode.RAGDOLL: return e.avatar.arme_transform() * Vector3(0, 0.042, -0.62)
 	return e.avatar.anchor(&"hand_r") + e.facing() * (0.55 if e.spec.get("exo", false) else 0.22) + Vector3.UP * 0.04
 
 static func _quad(color: Color, size: float) -> MeshInstance3D:

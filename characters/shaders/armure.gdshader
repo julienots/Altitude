@@ -2,6 +2,7 @@ shader_type spatial;
 // Armure de Noctis : palette par matière et relief fin projeté depuis la position de repos (CUSTOM0), sans dépliage.
 // texture_orm.r choisit le relief : 1 maille hexagonale, 0.66 cuir et velours, 0.33 métal brossé.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://characters/shaders/lampes_ville.gdshaderinc"
 uniform sampler2D texture_albedo : source_color, filter_nearest, repeat_disable;
 uniform sampler2D texture_orm : hint_default_white, filter_nearest, repeat_disable;
 uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable;   // rg maille, ba cuir
@@ -48,4 +49,5 @@ void fragment() {
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = lueur * lueur_force * (1.0 - c.a);
+	EMISSION += eclairage_lampes(VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC) * AO;
 }

@@ -21,6 +21,17 @@ var appui := [false, false]             # pied porteur d'après la phase
 var fige := true
 var bras_ecart := 0.0
 
+# --- arme longue tenue à deux mains (repère du modèle : canon vers -Z, origine à la poignée)
+const ARME_POIGNEE := Vector3(0.0, -0.062, 0.004); const ARME_FUT := Vector3(0.0, 0.004, -0.335); const ARME_CROSSE := Vector3(0.0, 0.0, 0.275)
+var arme := false                       # l'avatar porte une arme longue
+var arme_libre := false                 # coup reçu, corps à corps : la main gauche lâche, la droite garde l'arme
+var arme_visee := 0.0                   # 0 arme basse prête, 1 épaulée
+var arme_recul := 0.0
+var _arme_w := 0.0; var _arme_v := 0.0; var _arme_t := 0.0
+var bras: Array[PackedInt32Array] = []  # [épaule, coude, poignet] gauche puis droit
+var doigts: Array[PackedInt32Array] = []
+var lb1 := 0.26; var lb2 := 0.26
+
 # --- inertie
 var _declenche := false; var _reste := 0.0; var _demi := 0.06
 var _q0: Array[Quaternion] = []; var _q1: Array[Quaternion] = []
@@ -37,6 +48,12 @@ func prepare(sk: Skeleton3D) -> void:
 	colonne = PackedInt32Array([sk.find_bone(&"Spine"), sk.find_bone(&"Chest"), sk.find_bone(&"UpperChest")])
 	for s: String in ["Left", "Right"]:
 		jambes.append(PackedInt32Array([sk.find_bone(s + "UpperLeg"), sk.find_bone(s + "LowerLeg"), sk.find_bone(s + "Foot"), sk.find_bone(s + "Toes")]))
+		bras.append(PackedInt32Array([sk.find_bone(s + "UpperArm"), sk.find_bone(s + "LowerArm"), sk.find_bone(s + "Hand")]))
+		var d := PackedInt32Array()
+		for f: String in ["Index", "Middle", "Ring", "Little"]:
+			for k: String in ["Proximal", "Intermediate", "Distal"]: d.append(sk.find_bone(s + f + k))
+		doigts.append(d)
+	lb1 = sk.get_bone_rest(bras[0][1]).origin.length(); lb2 = sk.get_bone_rest(bras[0][2]).origin.length()
 	for i in sk.get_bone_count():
 		if not sk.get_bone_name(i).begins_with("Cape"): os_mix.append(i)
 	l1 = sk.get_bone_rest(jambes[0][1]).origin.length(); l2 = sk.get_bone_rest(jambes[0][2]).origin.length()
@@ -77,6 +94,67 @@ func _process_modification_with_delta(dt: float) -> void:
 	_corps(sk)
 	if pied_actif: _pieds(sk, dt)
 	else: _bassin = 0.0; _tenu = [false, false]
+	if arme: _arme(sk, dt)
+
+## Poignet et orientation de la main dans le repère de l'arme. Os de la main : +Y vers les doigts, +Z vers la paume.
+static func _prise(point: Vector3, f: Vector3, paume: Vector3, recul: float, creux: float) -> Transform3D:
+	f = f.normalized(); paume = (paume - f * paume.dot(f)).normalized()
+	return Transform3D(Basis(f.cross(paume), f, paume), point - f * recul - paume * creux)
+static func prise_droite() -> Transform3D: return _prise(ARME_POIGNEE, Vector3(0, -0.30, -0.95), Vector3(-1, 0, 0), 0.085, 0.034)
+static func prise_gauche() -> Transform3D: return _prise(ARME_FUT, Vector3(0.22, 0.30, -0.93), Vector3(0.62, 0.78, 0.0), 0.085, 0.030)
+
+func _arme(sk: Skeleton3D, dt: float) -> void:
+	_arme_w = move_toward(_arme_w, 0.0 if arme_libre else 1.0, dt * (9.0 if arme_libre else 4.5))
+	_arme_v = lerpf(_arme_v, arme_visee, 1.0 - exp(-dt * 13.0)); arme_recul *= exp(-dt * 15.0); _arme_t += dt
+	if _arme_w < 0.002: return
+	var w := smoothstep(0.0, 1.0, _arme_w); var v := _arme_v
+	# L'épaule gauche s'avance, le regard reste sur la cible et la joue vient à la crosse.
+	var tour := -0.42 * w * lerpf(0.55, 1.0, v)
+	for b in colonne: sk.set_bone_pose_rotation(b, _monde(sk, b, Quaternion(Vector3.UP, tour / 3.0)))
+	sk.set_bone_pose_rotation(cou, _monde(sk, cou, Quaternion(Vector3.UP, -tour * 0.8) * Quaternion(Vector3.RIGHT, 0.10 * v * w)))
+	sk.set_bone_pose_rotation(tete, _monde(sk, tete, Quaternion(Vector3.BACK, 0.16 * v * w)))
+	var ep := sk.get_bone_global_pose(bras[1][0]).origin
+	var souffle := sin(_arme_t * 1.7) * 0.010 + sin(_arme_t * 0.63 + 1.0) * 0.008
+	var q_vise := Quaternion(Vector3.UP, vise_lacet + souffle * 0.4) * Quaternion(Vector3.RIGHT, vise_tangage + souffle * 0.5 - arme_recul * 0.055)
+	var q_bas := Quaternion(Vector3.UP, torsion * 0.5 + 0.62) * Quaternion(Vector3.RIGHT, 0.62 + souffle)
+	var q := q_bas.slerp(q_vise, v)
+	var b := Basis(q) * Basis(Vector3.UP, PI)          # le modèle vise vers -Z, le squelette regarde vers +Z
+	var epaule := ep + (Vector3(0.055, -0.075, 0.075)).lerp(Vector3(0.045, 0.035, 0.055), v) - q * Vector3.BACK * arme_recul * 0.035
+	var x := Transform3D(b, epaule - b * ARME_CROSSE)
+	_bras(sk, bras[1], x * prise_droite(), Vector3(-0.75, -1.0, -0.15), w)
+	_bras(sk, bras[0], x * prise_gauche(), Vector3(0.45, -1.0, 0.05), w)
+	for k in 2:
+		for j in doigts[k].size():
+			var o := doigts[k][j]
+			if o < 0: continue
+			var a := 0.62 if k == 0 else (0.38 if j < 3 else 1.05)
+			sk.set_bone_pose_rotation(o, sk.get_bone_pose_rotation(o).slerp(sk.get_bone_rest(o).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, a), w))
+
+# Rotation exprimée dans le repère du squelette, rendue dans celui de l'os.
+func _monde(sk: Skeleton3D, o: int, q: Quaternion) -> Quaternion:
+	var g := sk.get_bone_global_pose(sk.get_bone_parent(o)).basis.get_rotation_quaternion()
+	return g.inverse() * q * g * sk.get_bone_pose_rotation(o)
+
+func _bras(sk: Skeleton3D, j: PackedInt32Array, main: Transform3D, coude: Vector3, w: float) -> void:
+	var l0 := sk.get_bone_pose_rotation(j[0]); var l1_ := sk.get_bone_pose_rotation(j[1]); var l2_ := sk.get_bone_pose_rotation(j[2])
+	var ga := sk.get_bone_global_pose(j[0]); var gb := sk.get_bone_global_pose(j[1]); var gc := sk.get_bone_global_pose(j[2])
+	var d := main.origin - ga.origin; var dist := clampf(d.length(), 0.12, (lb1 + lb2) * 0.997); var u := d.normalized()
+	var pole := (coude - u * coude.dot(u)).normalized()
+	var x := (lb1 * lb1 + dist * dist - lb2 * lb2) / (2.0 * dist); var h := sqrt(maxf(lb1 * lb1 - x * x, 0.0))
+	var nb := ga.origin + u * x + pole * h; var nc := ga.origin + u * dist
+	var r1 := Quaternion((gb.origin - ga.origin).normalized(), (nb - ga.origin).normalized())
+	var qa := r1 * ga.basis.get_rotation_quaternion()
+	var par := sk.get_bone_global_pose(sk.get_bone_parent(j[0])).basis.get_rotation_quaternion()
+	var qb := Quaternion((r1 * (gc.origin - gb.origin)).normalized(), (nc - nb).normalized()) * r1 * gb.basis.get_rotation_quaternion()
+	var qc := main.basis.get_rotation_quaternion()
+	# L'avant-bras prend la moitié de la torsion du poignet, sinon la manche se pince.
+	var axe := (nc - nb).normalized(); var ecart := qc * qb.inverse()
+	if ecart.w < 0.0: ecart = -ecart
+	var t := 2.0 * atan2(Vector3(ecart.x, ecart.y, ecart.z).dot(axe), ecart.w)
+	qb = Quaternion(axe, clampf(wrapf(t, -PI, PI), -1.6, 1.6) * 0.5) * qb
+	sk.set_bone_pose_rotation(j[0], l0.slerp(par.inverse() * qa, w))
+	sk.set_bone_pose_rotation(j[1], l1_.slerp(qa.inverse() * qb, w))
+	sk.set_bone_pose_rotation(j[2], l2_.slerp(qb.inverse() * qc, w))
 
 func _inertie(sk: Skeleton3D, dt: float) -> void:
 	var n := os_mix.size()

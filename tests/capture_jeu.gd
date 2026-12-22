@@ -6,9 +6,10 @@ func _ready() -> void:
 	var main: Node = load("res://core/main.tscn").instantiate(); get_tree().root.add_child.call_deferred(main)
 	while not Game.missions or not Game.hud._ready_done: await get_tree().process_frame
 	print("chargé ", Time.get_ticks_msec())
+	if a.size() < 3: get_tree().quit(); return
 	Game.missions.new_game(1); Game.missions.abandon()
 	var p := Game.player; var cam: HeroCamera = Game.camera
-	var hud := false; var fly := false; p.set_suited(true); Game.hud.visible = false
+	var fly := false; p.set_suited(true); Game.hud.visible = false
 	for w in a.slice(2):
 		if w.begins_with("heure="): Game.city.set_time(float(w.trim_prefix("heure="))); continue
 		match w:
@@ -16,7 +17,8 @@ func _ready() -> void:
 			"armure": p.set_suited(true); continue
 			"pluie": Game.city.set_weather(&"pluie", 0.0); continue
 			"clair": Game.city.set_weather(&"clair", 0.0); continue
-			"hud": hud = true; Game.hud.visible = true; continue
+			"hud": Game.missions.state = Game.missions.State.PLAY; Game.hud.menus.close(); Game.hud.visible = true; continue
+			"menu": Game.hud.visible = true; continue
 			"vol": fly = true; continue
 			"sol": fly = false; continue
 		var q := w.split(":"); var t: Transform3D = Game.city.place(StringName(q[0]))

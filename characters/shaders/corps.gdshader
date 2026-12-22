@@ -2,6 +2,7 @@ shader_type spatial;
 // Corps habillé : peau (sous-diffusion approchée), yeux, tissu, cuir, métal dans un seul matériau, donc un seul appel de dessin.
 // COLOR.r = peau, COLOR.g = œil, COLOR.b = cuir chevelu sous les cheveux, COLOR.a = occultation.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://characters/shaders/lampes_ville.gdshaderinc"
 uniform sampler2D texture_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D texture_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D texture_orm : hint_default_white, filter_linear_mipmap, repeat_disable;
@@ -27,6 +28,7 @@ void fragment() {
 	// Lueur de bord du tissu (duvet) et voile de sang de la peau aux angles rasants.
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	ALBEDO += ALBEDO * bord * mix(0.45, 0.25, COLOR.r) * (1.0 - o.b);
+	EMISSION += eclairage_lampes(VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC) * AO;
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT);
