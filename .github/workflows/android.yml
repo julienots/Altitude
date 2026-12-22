@@ -1,4 +1,4 @@
-name: Prototype Android
+name: Altitude Android
 on:
   workflow_dispatch:
 permissions:
@@ -6,14 +6,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Préparer Godot et son modèle Android
+      - name: Préparer Godot 4.7.2
         run: |
           set -eu
           base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable
@@ -24,25 +24,18 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           dir="$HOME/.local/share/godot/export_templates/4.7.2.stable"
           mkdir -p "$dir"
-          unzip -qj "$RUNNER_TEMP/templates.tpz" templates/android_debug.apk -d "$dir"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" templates/android_debug.apk templates/version.txt -d "$dir"
       - name: Importer et tester
         run: |
-          godot --headless --editor --quit
-          godot --headless --script tests/flight_test.gd
-          godot --headless --script tests/response_test.gd
-          godot --headless --script tests/powers_test.gd
-          godot --headless --script tests/awakening_test.gd
-          godot --headless --script tests/gait_test.gd
-          godot --headless --script tests/suit_test.gd
-          godot --headless --script tests/city_test.gd
-          godot --headless --script tests/stability_test.gd
-          godot --headless --script tests/launch_test.gd
-          godot --headless --script tests/rival_test.gd
-      - name: Exporter un APK de test
+          godot --headless --import
+          GODOT=godot OUT="$RUNNER_TEMP" tools/tests.sh
+      - name: Exporter l'APK de test
         run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Altitude Debug"
           cfg="$HOME/.config/godot/editor_settings-4.7.tres"
-          sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$cfg"
-          sed -i "/^\[resource\]/a export/android/android_sdk_path = \"$ANDROID_HOME\"\nexport/android/java_sdk_path = \"$JAVA_HOME\"" "$cfg"
+          sed -i '/^export\/android\//d' "$cfg"
+          sed -i "/^\[resource\]/a export/android/android_sdk_path = \"$ANDROID_HOME\"\nexport/android/java_sdk_path = \"$JAVA_HOME\"\nexport/android/debug_keystore = \"$RUNNER_TEMP/debug.keystore\"\nexport/android/debug_keystore_user = \"androiddebugkey\"\nexport/android/debug_keystore_pass = \"android\"" "$cfg"
           mkdir -p build
           godot --headless --export-debug Android "$PWD/build/Altitude.apk"
       - uses: actions/upload-artifact@v4

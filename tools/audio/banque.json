@@ -1,0 +1,2248 @@
+{
+"pas_asphalte": {
+"files": [
+"audio/sons/pas_asphalte_1.wav",
+"audio/sons/pas_asphalte_2.wav",
+"audio/sons/pas_asphalte_3.wav",
+"audio/sons/pas_asphalte_4.wav",
+"audio/sons/pas_asphalte_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_asphalte": {
+"files": [
+"audio/sons/course_asphalte_1.wav",
+"audio/sons/course_asphalte_2.wav",
+"audio/sons/course_asphalte_3.wav",
+"audio/sons/course_asphalte_4.wav",
+"audio/sons/course_asphalte_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_asphalte": {
+"files": [
+"audio/sons/saut_asphalte_1.wav",
+"audio/sons/saut_asphalte_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_beton": {
+"files": [
+"audio/sons/pas_beton_1.wav",
+"audio/sons/pas_beton_2.wav",
+"audio/sons/pas_beton_3.wav",
+"audio/sons/pas_beton_4.wav",
+"audio/sons/pas_beton_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_beton": {
+"files": [
+"audio/sons/course_beton_1.wav",
+"audio/sons/course_beton_2.wav",
+"audio/sons/course_beton_3.wav",
+"audio/sons/course_beton_4.wav",
+"audio/sons/course_beton_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_beton": {
+"files": [
+"audio/sons/saut_beton_1.wav",
+"audio/sons/saut_beton_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_herbe": {
+"files": [
+"audio/sons/pas_herbe_1.wav",
+"audio/sons/pas_herbe_2.wav",
+"audio/sons/pas_herbe_3.wav",
+"audio/sons/pas_herbe_4.wav",
+"audio/sons/pas_herbe_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_herbe": {
+"files": [
+"audio/sons/course_herbe_1.wav",
+"audio/sons/course_herbe_2.wav",
+"audio/sons/course_herbe_3.wav",
+"audio/sons/course_herbe_4.wav",
+"audio/sons/course_herbe_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_herbe": {
+"files": [
+"audio/sons/saut_herbe_1.wav",
+"audio/sons/saut_herbe_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_metal": {
+"files": [
+"audio/sons/pas_metal_1.wav",
+"audio/sons/pas_metal_2.wav",
+"audio/sons/pas_metal_3.wav",
+"audio/sons/pas_metal_4.wav",
+"audio/sons/pas_metal_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_metal": {
+"files": [
+"audio/sons/course_metal_1.wav",
+"audio/sons/course_metal_2.wav",
+"audio/sons/course_metal_3.wav",
+"audio/sons/course_metal_4.wav",
+"audio/sons/course_metal_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_metal": {
+"files": [
+"audio/sons/saut_metal_1.wav",
+"audio/sons/saut_metal_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_bois": {
+"files": [
+"audio/sons/pas_bois_1.wav",
+"audio/sons/pas_bois_2.wav",
+"audio/sons/pas_bois_3.wav",
+"audio/sons/pas_bois_4.wav",
+"audio/sons/pas_bois_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_bois": {
+"files": [
+"audio/sons/course_bois_1.wav",
+"audio/sons/course_bois_2.wav",
+"audio/sons/course_bois_3.wav",
+"audio/sons/course_bois_4.wav",
+"audio/sons/course_bois_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_bois": {
+"files": [
+"audio/sons/saut_bois_1.wav",
+"audio/sons/saut_bois_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_sable": {
+"files": [
+"audio/sons/pas_sable_1.wav",
+"audio/sons/pas_sable_2.wav",
+"audio/sons/pas_sable_3.wav",
+"audio/sons/pas_sable_4.wav",
+"audio/sons/pas_sable_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_sable": {
+"files": [
+"audio/sons/course_sable_1.wav",
+"audio/sons/course_sable_2.wav",
+"audio/sons/course_sable_3.wav",
+"audio/sons/course_sable_4.wav",
+"audio/sons/course_sable_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_sable": {
+"files": [
+"audio/sons/saut_sable_1.wav",
+"audio/sons/saut_sable_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_eau": {
+"files": [
+"audio/sons/pas_eau_1.wav",
+"audio/sons/pas_eau_2.wav",
+"audio/sons/pas_eau_3.wav",
+"audio/sons/pas_eau_4.wav",
+"audio/sons/pas_eau_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_eau": {
+"files": [
+"audio/sons/course_eau_1.wav",
+"audio/sons/course_eau_2.wav",
+"audio/sons/course_eau_3.wav",
+"audio/sons/course_eau_4.wav",
+"audio/sons/course_eau_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_eau": {
+"files": [
+"audio/sons/saut_eau_1.wav",
+"audio/sons/saut_eau_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_verre": {
+"files": [
+"audio/sons/pas_verre_1.wav",
+"audio/sons/pas_verre_2.wav",
+"audio/sons/pas_verre_3.wav",
+"audio/sons/pas_verre_4.wav",
+"audio/sons/pas_verre_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_verre": {
+"files": [
+"audio/sons/course_verre_1.wav",
+"audio/sons/course_verre_2.wav",
+"audio/sons/course_verre_3.wav",
+"audio/sons/course_verre_4.wav",
+"audio/sons/course_verre_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_verre": {
+"files": [
+"audio/sons/saut_verre_1.wav",
+"audio/sons/saut_verre_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_gravier": {
+"files": [
+"audio/sons/pas_gravier_1.wav",
+"audio/sons/pas_gravier_2.wav",
+"audio/sons/pas_gravier_3.wav",
+"audio/sons/pas_gravier_4.wav",
+"audio/sons/pas_gravier_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"course_gravier": {
+"files": [
+"audio/sons/course_gravier_1.wav",
+"audio/sons/course_gravier_2.wav",
+"audio/sons/course_gravier_3.wav",
+"audio/sons/course_gravier_4.wav",
+"audio/sons/course_gravier_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"saut_gravier": {
+"files": [
+"audio/sons/saut_gravier_1.wav",
+"audio/sons/saut_gravier_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pas_armure": {
+"files": [
+"audio/sons/pas_armure_1.wav",
+"audio/sons/pas_armure_2.wav",
+"audio/sons/pas_armure_3.wav",
+"audio/sons/pas_armure_4.wav",
+"audio/sons/pas_armure_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -29,
+"win": 0.4
+},
+"atterrissage_leger": {
+"files": [
+"audio/sons/atterrissage_leger_1.wav",
+"audio/sons/atterrissage_leger_2.wav",
+"audio/sons/atterrissage_leger_3.wav",
+"audio/sons/atterrissage_leger_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"atterrissage_lourd": {
+"files": [
+"audio/sons/atterrissage_lourd_1.ogg",
+"audio/sons/atterrissage_lourd_2.ogg",
+"audio/sons/atterrissage_lourd_3.ogg",
+"audio/sons/atterrissage_lourd_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -13,
+"win": 0.4
+},
+"plouf": {
+"files": [
+"audio/sons/plouf_1.ogg",
+"audio/sons/plouf_2.ogg",
+"audio/sons/plouf_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"coup_air": {
+"files": [
+"audio/sons/coup_air_1.wav",
+"audio/sons/coup_air_2.wav",
+"audio/sons/coup_air_3.wav",
+"audio/sons/coup_air_4.wav",
+"audio/sons/coup_air_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"pied_air": {
+"files": [
+"audio/sons/pied_air_1.wav",
+"audio/sons/pied_air_2.wav",
+"audio/sons/pied_air_3.wav",
+"audio/sons/pied_air_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"coup_chair": {
+"files": [
+"audio/sons/coup_chair_1.wav",
+"audio/sons/coup_chair_2.wav",
+"audio/sons/coup_chair_3.wav",
+"audio/sons/coup_chair_4.wav",
+"audio/sons/coup_chair_5.wav",
+"audio/sons/coup_chair_6.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"pied_chair": {
+"files": [
+"audio/sons/pied_chair_1.wav",
+"audio/sons/pied_chair_2.wav",
+"audio/sons/pied_chair_3.wav",
+"audio/sons/pied_chair_4.wav",
+"audio/sons/pied_chair_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"coup_lourd": {
+"files": [
+"audio/sons/coup_lourd_1.ogg",
+"audio/sons/coup_lourd_2.ogg",
+"audio/sons/coup_lourd_3.ogg",
+"audio/sons/coup_lourd_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -13,
+"win": 0.4
+},
+"coup_armure": {
+"files": [
+"audio/sons/coup_armure_1.wav",
+"audio/sons/coup_armure_2.wav",
+"audio/sons/coup_armure_3.wav",
+"audio/sons/coup_armure_4.wav",
+"audio/sons/coup_armure_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"pied_armure": {
+"files": [
+"audio/sons/pied_armure_1.wav",
+"audio/sons/pied_armure_2.wav",
+"audio/sons/pied_armure_3.wav",
+"audio/sons/pied_armure_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"frappe_sol": {
+"files": [
+"audio/sons/frappe_sol_1.ogg",
+"audio/sons/frappe_sol_2.ogg",
+"audio/sons/frappe_sol_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -12,
+"win": 0.4
+},
+"parade": {
+"files": [
+"audio/sons/parade_1.wav",
+"audio/sons/parade_2.wav",
+"audio/sons/parade_3.wav",
+"audio/sons/parade_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"parade_parfaite": {
+"files": [
+"audio/sons/parade_parfaite_1.ogg",
+"audio/sons/parade_parfaite_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"esquive": {
+"files": [
+"audio/sons/esquive_1.wav",
+"audio/sons/esquive_2.wav",
+"audio/sons/esquive_3.wav",
+"audio/sons/esquive_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -21,
+"win": 0.4
+},
+"chute_corps": {
+"files": [
+"audio/sons/chute_corps_1.wav",
+"audio/sons/chute_corps_2.wav",
+"audio/sons/chute_corps_3.wav",
+"audio/sons/chute_corps_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"voix_effort_h": {
+"files": [
+"audio/sons/voix_effort_h_1.wav",
+"audio/sons/voix_effort_h_2.wav",
+"audio/sons/voix_effort_h_3.wav",
+"audio/sons/voix_effort_h_4.wav",
+"audio/sons/voix_effort_h_5.wav",
+"audio/sons/voix_effort_h_6.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"voix_effort_f": {
+"files": [
+"audio/sons/voix_effort_f_1.wav",
+"audio/sons/voix_effort_f_2.wav",
+"audio/sons/voix_effort_f_3.wav",
+"audio/sons/voix_effort_f_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"voix_douleur_h": {
+"files": [
+"audio/sons/voix_douleur_h_1.wav",
+"audio/sons/voix_douleur_h_2.wav",
+"audio/sons/voix_douleur_h_3.wav",
+"audio/sons/voix_douleur_h_4.wav",
+"audio/sons/voix_douleur_h_5.wav",
+"audio/sons/voix_douleur_h_6.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"voix_douleur_f": {
+"files": [
+"audio/sons/voix_douleur_f_1.wav",
+"audio/sons/voix_douleur_f_2.wav",
+"audio/sons/voix_douleur_f_3.wav",
+"audio/sons/voix_douleur_f_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"voix_mort_h": {
+"files": [
+"audio/sons/voix_mort_h_1.ogg",
+"audio/sons/voix_mort_h_2.ogg",
+"audio/sons/voix_mort_h_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"voix_mort_f": {
+"files": [
+"audio/sons/voix_mort_f_1.ogg",
+"audio/sons/voix_mort_f_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"cri_peur_h": {
+"files": [
+"audio/sons/cri_peur_h_1.ogg",
+"audio/sons/cri_peur_h_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"cri_peur_f": {
+"files": [
+"audio/sons/cri_peur_f_1.ogg",
+"audio/sons/cri_peur_f_2.ogg",
+"audio/sons/cri_peur_f_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"decollage": {
+"files": [
+"audio/sons/decollage_1.ogg",
+"audio/sons/decollage_2.ogg",
+"audio/sons/decollage_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -13,
+"win": 0.4
+},
+"vol_acceleration": {
+"files": [
+"audio/sons/vol_acceleration_1.ogg",
+"audio/sons/vol_acceleration_2.ogg",
+"audio/sons/vol_acceleration_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -16,
+"win": 0.4
+},
+"vol_freinage": {
+"files": [
+"audio/sons/vol_freinage_1.ogg",
+"audio/sons/vol_freinage_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"vol_frolement": {
+"files": [
+"audio/sons/vol_frolement_1.wav",
+"audio/sons/vol_frolement_2.wav",
+"audio/sons/vol_frolement_3.wav"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -17,
+"win": 0.4
+},
+"mur_du_son": {
+"files": [
+"audio/sons/mur_du_son_1.ogg",
+"audio/sons/mur_du_son_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -10,
+"win": 0.4
+},
+"cape_claquement": {
+"files": [
+"audio/sons/cape_claquement_1.wav",
+"audio/sons/cape_claquement_2.wav",
+"audio/sons/cape_claquement_3.wav",
+"audio/sons/cape_claquement_4.wav",
+"audio/sons/cape_claquement_5.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"transfo_impulsion": {
+"files": [
+"audio/sons/transfo_impulsion.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -13,
+"win": 0.4
+},
+"transfo_filaments_boucle": {
+"files": [
+"audio/sons/transfo_filaments_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"transfo_plaque": {
+"files": [
+"audio/sons/transfo_plaque_1.wav",
+"audio/sons/transfo_plaque_2.wav",
+"audio/sons/transfo_plaque_3.wav",
+"audio/sons/transfo_plaque_4.wav",
+"audio/sons/transfo_plaque_5.wav",
+"audio/sons/transfo_plaque_6.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"transfo_casque": {
+"files": [
+"audio/sons/transfo_casque.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"transfo_complete": {
+"files": [
+"audio/sons/transfo_complete.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -14,
+"win": 0.4
+},
+"transfo_retour": {
+"files": [
+"audio/sons/transfo_retour.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"armure_servo": {
+"files": [
+"audio/sons/armure_servo_1.wav",
+"audio/sons/armure_servo_2.wav",
+"audio/sons/armure_servo_3.wav",
+"audio/sons/armure_servo_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -26,
+"win": 0.4
+},
+"solaire_charge": {
+"files": [
+"audio/sons/solaire_charge.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -16,
+"win": 0.4
+},
+"solaire_boucle": {
+"files": [
+"audio/sons/solaire_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"solaire_impact": {
+"files": [
+"audio/sons/solaire_impact_1.ogg",
+"audio/sons/solaire_impact_2.ogg",
+"audio/sons/solaire_impact_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"solaire_brulure_boucle": {
+"files": [
+"audio/sons/solaire_brulure_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -21,
+"win": 0.4
+},
+"solaire_fin": {
+"files": [
+"audio/sons/solaire_fin.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"onde_charge": {
+"files": [
+"audio/sons/onde_charge.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -16,
+"win": 0.4
+},
+"onde_detonation": {
+"files": [
+"audio/sons/onde_detonation_1.ogg",
+"audio/sons/onde_detonation_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -10,
+"win": 0.4
+},
+"onde_queue": {
+"files": [
+"audio/sons/onde_queue_1.ogg",
+"audio/sons/onde_queue_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -20,
+"win": 0.4
+},
+"metal_soulevement": {
+"files": [
+"audio/sons/metal_soulevement_1.ogg",
+"audio/sons/metal_soulevement_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"metal_boucle": {
+"files": [
+"audio/sons/metal_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"metal_grincement": {
+"files": [
+"audio/sons/metal_grincement_1.ogg",
+"audio/sons/metal_grincement_2.ogg",
+"audio/sons/metal_grincement_3.ogg",
+"audio/sons/metal_grincement_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"metal_lancer": {
+"files": [
+"audio/sons/metal_lancer_1.ogg",
+"audio/sons/metal_lancer_2.ogg",
+"audio/sons/metal_lancer_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"metal_choc": {
+"files": [
+"audio/sons/metal_choc_1.ogg",
+"audio/sons/metal_choc_2.ogg",
+"audio/sons/metal_choc_3.ogg",
+"audio/sons/metal_choc_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -13,
+"win": 0.4
+},
+"arcane_ouverture": {
+"files": [
+"audio/sons/arcane_ouverture.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"arcane_boucle": {
+"files": [
+"audio/sons/arcane_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"arcane_impact": {
+"files": [
+"audio/sons/arcane_impact_1.ogg",
+"audio/sons/arcane_impact_2.ogg",
+"audio/sons/arcane_impact_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"arcane_parade": {
+"files": [
+"audio/sons/arcane_parade_1.ogg",
+"audio/sons/arcane_parade_2.ogg",
+"audio/sons/arcane_parade_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"arcane_fermeture": {
+"files": [
+"audio/sons/arcane_fermeture.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"eveil": {
+"files": [
+"audio/sons/eveil.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -11,
+"win": 0.4
+},
+"eveil_boucle": {
+"files": [
+"audio/sons/eveil_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"eveil_fin": {
+"files": [
+"audio/sons/eveil_fin.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"energie_vide": {
+"files": [
+"audio/sons/energie_vide.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"energie_pleine": {
+"files": [
+"audio/sons/energie_pleine.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"feu_boucle": {
+"files": [
+"audio/sons/feu_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"feu_jet_boucle": {
+"files": [
+"audio/sons/feu_jet_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"feu_boule": {
+"files": [
+"audio/sons/feu_boule_1.ogg",
+"audio/sons/feu_boule_2.ogg",
+"audio/sons/feu_boule_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"feu_impact": {
+"files": [
+"audio/sons/feu_impact_1.ogg",
+"audio/sons/feu_impact_2.ogg",
+"audio/sons/feu_impact_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -14,
+"win": 0.4
+},
+"feu_nova": {
+"files": [
+"audio/sons/feu_nova.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -11,
+"win": 0.4
+},
+"feu_pluie": {
+"files": [
+"audio/sons/feu_pluie_1.ogg",
+"audio/sons/feu_pluie_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -16,
+"win": 0.4
+},
+"glace_souffle_boucle": {
+"files": [
+"audio/sons/glace_souffle_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"glace_blizzard_boucle": {
+"files": [
+"audio/sons/glace_blizzard_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"glace_pic": {
+"files": [
+"audio/sons/glace_pic_1.ogg",
+"audio/sons/glace_pic_2.ogg",
+"audio/sons/glace_pic_3.ogg",
+"audio/sons/glace_pic_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"glace_mur": {
+"files": [
+"audio/sons/glace_mur_1.ogg",
+"audio/sons/glace_mur_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -14,
+"win": 0.4
+},
+"glace_bris": {
+"files": [
+"audio/sons/glace_bris_1.ogg",
+"audio/sons/glace_bris_2.ogg",
+"audio/sons/glace_bris_3.ogg",
+"audio/sons/glace_bris_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"glace_impact": {
+"files": [
+"audio/sons/glace_impact_1.wav",
+"audio/sons/glace_impact_2.wav",
+"audio/sons/glace_impact_3.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"drone_boucle": {
+"files": [
+"audio/sons/drone_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -21,
+"win": 0.4
+},
+"drone_tir": {
+"files": [
+"audio/sons/drone_tir_1.wav",
+"audio/sons/drone_tir_2.wav",
+"audio/sons/drone_tir_3.wav",
+"audio/sons/drone_tir_4.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"drone_alerte": {
+"files": [
+"audio/sons/drone_alerte.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"drone_destruction": {
+"files": [
+"audio/sons/drone_destruction_1.ogg",
+"audio/sons/drone_destruction_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -14,
+"win": 0.4
+},
+"decharge": {
+"files": [
+"audio/sons/decharge_1.ogg",
+"audio/sons/decharge_2.ogg",
+"audio/sons/decharge_3.ogg",
+"audio/sons/decharge_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"decharge_boucle": {
+"files": [
+"audio/sons/decharge_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"impulsion_charge": {
+"files": [
+"audio/sons/impulsion_charge.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -17,
+"win": 0.4
+},
+"impulsion": {
+"files": [
+"audio/sons/impulsion.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -12,
+"win": 0.4
+},
+"seisme": {
+"files": [
+"audio/sons/seisme.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -12,
+"win": 0.4
+},
+"seisme_boucle": {
+"files": [
+"audio/sons/seisme_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -17,
+"win": 0.4
+},
+"alerte_attaque": {
+"files": [
+"audio/sons/alerte_attaque.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"explosion_proche": {
+"files": [
+"audio/sons/explosion_proche_1.ogg",
+"audio/sons/explosion_proche_2.ogg",
+"audio/sons/explosion_proche_3.ogg",
+"audio/sons/explosion_proche_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -10,
+"win": 0.4
+},
+"explosion_lointaine": {
+"files": [
+"audio/sons/explosion_lointaine_1.ogg",
+"audio/sons/explosion_lointaine_2.ogg",
+"audio/sons/explosion_lointaine_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -18,
+"win": 0.4
+},
+"explosion_voiture": {
+"files": [
+"audio/sons/explosion_voiture_1.ogg",
+"audio/sons/explosion_voiture_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -10,
+"win": 0.4
+},
+"verre_bris": {
+"files": [
+"audio/sons/verre_bris_1.ogg",
+"audio/sons/verre_bris_2.ogg",
+"audio/sons/verre_bris_3.ogg",
+"audio/sons/verre_bris_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"verre_eclats": {
+"files": [
+"audio/sons/verre_eclats_1.ogg",
+"audio/sons/verre_eclats_2.ogg",
+"audio/sons/verre_eclats_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"beton_impact": {
+"files": [
+"audio/sons/beton_impact_1.ogg",
+"audio/sons/beton_impact_2.ogg",
+"audio/sons/beton_impact_3.ogg",
+"audio/sons/beton_impact_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -14,
+"win": 0.4
+},
+"beton_effondrement": {
+"files": [
+"audio/sons/beton_effondrement_1.ogg",
+"audio/sons/beton_effondrement_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -12,
+"win": 0.4
+},
+"tole_impact": {
+"files": [
+"audio/sons/tole_impact_1.ogg",
+"audio/sons/tole_impact_2.ogg",
+"audio/sons/tole_impact_3.ogg",
+"audio/sons/tole_impact_4.ogg",
+"audio/sons/tole_impact_5.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"tole_froissement": {
+"files": [
+"audio/sons/tole_froissement_1.ogg",
+"audio/sons/tole_froissement_2.ogg",
+"audio/sons/tole_froissement_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"debris": {
+"files": [
+"audio/sons/debris_1.ogg",
+"audio/sons/debris_2.ogg",
+"audio/sons/debris_3.ogg",
+"audio/sons/debris_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"bois_bris": {
+"files": [
+"audio/sons/bois_bris_1.ogg",
+"audio/sons/bois_bris_2.ogg",
+"audio/sons/bois_bris_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"voiture_passage": {
+"files": [
+"audio/sons/voiture_passage_1.ogg",
+"audio/sons/voiture_passage_2.ogg",
+"audio/sons/voiture_passage_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -18,
+"win": 0.4
+},
+"voiture_klaxon": {
+"files": [
+"audio/sons/voiture_klaxon_1.ogg",
+"audio/sons/voiture_klaxon_2.ogg",
+"audio/sons/voiture_klaxon_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -16,
+"win": 0.4
+},
+"voiture_freinage": {
+"files": [
+"audio/sons/voiture_freinage_1.ogg",
+"audio/sons/voiture_freinage_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -16,
+"win": 0.4
+},
+"voiture_porte": {
+"files": [
+"audio/sons/voiture_porte_1.wav",
+"audio/sons/voiture_porte_2.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"voiture_choc": {
+"files": [
+"audio/sons/voiture_choc_1.ogg",
+"audio/sons/voiture_choc_2.ogg",
+"audio/sons/voiture_choc_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -12,
+"win": 0.4
+},
+"pistolet_tir": {
+"files": [
+"audio/sons/pistolet_tir_1.ogg",
+"audio/sons/pistolet_tir_2.ogg",
+"audio/sons/pistolet_tir_3.ogg",
+"audio/sons/pistolet_tir_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -12,
+"win": 0.4
+},
+"pistolet_lointain": {
+"files": [
+"audio/sons/pistolet_lointain_1.ogg",
+"audio/sons/pistolet_lointain_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"pistolet_recharge": {
+"files": [
+"audio/sons/pistolet_recharge_1.ogg",
+"audio/sons/pistolet_recharge_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"balle_ricochet": {
+"files": [
+"audio/sons/balle_ricochet_1.ogg",
+"audio/sons/balle_ricochet_2.ogg",
+"audio/sons/balle_ricochet_3.ogg",
+"audio/sons/balle_ricochet_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"balle_impact": {
+"files": [
+"audio/sons/balle_impact_1.wav",
+"audio/sons/balle_impact_2.wav",
+"audio/sons/balle_impact_3.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"foule_acclamation": {
+"files": [
+"audio/sons/foule_acclamation_1.ogg",
+"audio/sons/foule_acclamation_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -20,
+"win": 0.4
+},
+"telephone": {
+"files": [
+"audio/sons/telephone.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"tonnerre": {
+"files": [
+"audio/sons/tonnerre_1.ogg",
+"audio/sons/tonnerre_2.ogg",
+"audio/sons/tonnerre_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -15,
+"win": 0.4
+},
+"tonnerre_lointain": {
+"files": [
+"audio/sons/tonnerre_lointain_1.ogg",
+"audio/sons/tonnerre_lointain_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -22,
+"win": 0.4
+},
+"ressac": {
+"files": [
+"audio/sons/ressac_1.ogg",
+"audio/sons/ressac_2.ogg",
+"audio/sons/ressac_3.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -22,
+"win": 0.4
+},
+"mouette": {
+"files": [
+"audio/sons/mouette_1.ogg",
+"audio/sons/mouette_2.ogg",
+"audio/sons/mouette_3.ogg",
+"audio/sons/mouette_4.ogg",
+"audio/sons/mouette_5.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -21,
+"win": 0.4
+},
+"oiseau": {
+"files": [
+"audio/sons/oiseau_1.ogg",
+"audio/sons/oiseau_2.ogg",
+"audio/sons/oiseau_3.ogg",
+"audio/sons/oiseau_4.ogg",
+"audio/sons/oiseau_5.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -24,
+"win": 0.4
+},
+"corne_brume": {
+"files": [
+"audio/sons/corne_brume_1.ogg",
+"audio/sons/corne_brume_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -18,
+"win": 0.4
+},
+"chien": {
+"files": [
+"audio/sons/chien_1.ogg",
+"audio/sons/chien_2.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -23,
+"win": 0.4
+},
+"miaou": {
+"files": [
+"audio/sons/miaou_1.ogg",
+"audio/sons/miaou_2.ogg",
+"audio/sons/miaou_3.ogg",
+"audio/sons/miaou_4.ogg"
+],
+"loop": false,
+"st": false,
+"head": false,
+"target": -23,
+"win": 0.4
+},
+"ui_survol": {
+"files": [
+"audio/sons/ui_survol.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -32,
+"win": 0.4
+},
+"ui_valide": {
+"files": [
+"audio/sons/ui_valide.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_retour": {
+"files": [
+"audio/sons/ui_retour.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_refus": {
+"files": [
+"audio/sons/ui_refus.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_onglet": {
+"files": [
+"audio/sons/ui_onglet.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -28,
+"win": 0.4
+},
+"ui_pause": {
+"files": [
+"audio/sons/ui_pause.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"ui_reprise": {
+"files": [
+"audio/sons/ui_reprise.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_carte": {
+"files": [
+"audio/sons/ui_carte.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_dialogue": {
+"files": [
+"audio/sons/ui_dialogue.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -30,
+"win": 0.4
+},
+"ui_notification": {
+"files": [
+"audio/sons/ui_notification.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_verrouillage": {
+"files": [
+"audio/sons/ui_verrouillage.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ui_mission": {
+"files": [
+"audio/sons/ui_mission.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"ui_objectif": {
+"files": [
+"audio/sons/ui_objectif.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"ui_reussite": {
+"files": [
+"audio/sons/ui_reussite.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"ui_echec": {
+"files": [
+"audio/sons/ui_echec.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"ui_collecte": {
+"files": [
+"audio/sons/ui_collecte.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -23,
+"win": 0.4
+},
+"ui_niveau": {
+"files": [
+"audio/sons/ui_niveau.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"ui_alerte": {
+"files": [
+"audio/sons/ui_alerte.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -21,
+"win": 0.4
+},
+"ui_compte": {
+"files": [
+"audio/sons/ui_compte.wav"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -26,
+"win": 0.4
+},
+"ui_sauvegarde": {
+"files": [
+"audio/sons/ui_sauvegarde.ogg"
+],
+"loop": false,
+"st": false,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"ville_jour_boucle": {
+"files": [
+"audio/sons/ville_jour_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"ville_nuit_boucle": {
+"files": [
+"audio/sons/ville_nuit_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -28,
+"win": 0.4
+},
+"ville_haute_boucle": {
+"files": [
+"audio/sons/ville_haute_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -27,
+"win": 0.4
+},
+"mer_boucle": {
+"files": [
+"audio/sons/mer_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"port_boucle": {
+"files": [
+"audio/sons/port_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -26,
+"win": 0.4
+},
+"pluie_boucle": {
+"files": [
+"audio/sons/pluie_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"pluie_abri_boucle": {
+"files": [
+"audio/sons/pluie_abri_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -25,
+"win": 0.4
+},
+"vent_boucle": {
+"files": [
+"audio/sons/vent_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -25,
+"win": 0.4
+},
+"oiseaux_boucle": {
+"files": [
+"audio/sons/oiseaux_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -29,
+"win": 0.4
+},
+"grillons_boucle": {
+"files": [
+"audio/sons/grillons_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -32,
+"win": 0.4
+},
+"foule_boucle": {
+"files": [
+"audio/sons/foule_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"foule_panique_boucle": {
+"files": [
+"audio/sons/foule_panique_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"vol_vent_grave_boucle": {
+"files": [
+"audio/sons/vol_vent_grave_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"vol_vent_medium_boucle": {
+"files": [
+"audio/sons/vol_vent_medium_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -21,
+"win": 0.4
+},
+"vol_vent_aigu_boucle": {
+"files": [
+"audio/sons/vol_vent_aigu_boucle.ogg"
+],
+"loop": true,
+"st": true,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"voiture_moteur_boucle": {
+"files": [
+"audio/sons/voiture_moteur_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -24,
+"win": 0.4
+},
+"voiture_roule_boucle": {
+"files": [
+"audio/sons/voiture_roule_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -22,
+"win": 0.4
+},
+"sirene_police_boucle": {
+"files": [
+"audio/sons/sirene_police_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"sirene_pompier_boucle": {
+"files": [
+"audio/sons/sirene_pompier_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"sirene_ambulance_boucle": {
+"files": [
+"audio/sons/sirene_ambulance_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -18,
+"win": 0.4
+},
+"voiture_alarme_boucle": {
+"files": [
+"audio/sons/voiture_alarme_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"alarme_boucle": {
+"files": [
+"audio/sons/alarme_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -20,
+"win": 0.4
+},
+"helicoptere_boucle": {
+"files": [
+"audio/sons/helicoptere_boucle.ogg"
+],
+"loop": true,
+"st": false,
+"head": true,
+"target": -19,
+"win": 0.4
+},
+"musique_nappe": {
+"files": [
+"audio/musique/noctis_nappe.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -22,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_theme": {
+"files": [
+"audio/musique/noctis_theme.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -21,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_pulse": {
+"files": [
+"audio/musique/noctis_pulse.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -21,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_ostinato": {
+"files": [
+"audio/musique/noctis_ostinato.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -20,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_percussions": {
+"files": [
+"audio/musique/noctis_percussions.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -20,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_cuivres": {
+"files": [
+"audio/musique/noctis_cuivres.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -20,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_boss": {
+"files": [
+"audio/musique/noctis_boss.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -19,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_tension": {
+"files": [
+"audio/musique/noctis_tension.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -22,
+"win": 0.4,
+"music": true,
+"sync": true
+},
+"musique_menu": {
+"files": [
+"audio/musique/noctis_menu.ogg"
+],
+"loop": true,
+"st": true,
+"head": false,
+"target": -19,
+"win": 0.4,
+"music": true,
+"sync": false
+},
+"musique_triomphe": {
+"files": [
+"audio/musique/noctis_triomphe.ogg"
+],
+"loop": false,
+"st": true,
+"head": false,
+"target": -17,
+"win": 0.4,
+"music": true,
+"sync": false
+},
+"musique_accent": {
+"files": [
+"audio/musique/noctis_accent.ogg"
+],
+"loop": false,
+"st": true,
+"head": false,
+"target": -17,
+"win": 0.4,
+"music": true,
+"sync": false
+}
+}
