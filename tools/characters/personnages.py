@@ -82,10 +82,10 @@ def tete_fine(b, n, F, h):
     m = b.w[b.t].mean(1)[:, [IDX['Head'], IDX['Neck']]].sum(1) > .55; o = [b.garde(np.where(m)[0]), b.garde(np.where(~m)[0])]; q = int(n*.68)
     return joint([simplifie(x, k, verrou=TN.bords(x)) for x, k in zip(o, (q, n-q)) if len(x.t)])
 def allege(c, n, k):
-    if 'taille' not in c.extra: return simplifie(c, n, poids_n=.2, poids_uv=.6)
+    if 'taille' not in c.extra: return simplifie(c, n, poids_n=.2, poids_uv=.6, grossier=k == 1)
     t = c.extra['taille'][c.t[:, 0]]; m = t > 0; a = simplifie(c.garde(np.where(~m)[0]), n, poids_n=.2, poids_uv=.6); g = np.where(t > (.11, .24)[k])[0]
     return joint([a, simplifie(c.garde(g), (1500, 260)[k], poids_n=.05, poids_uv=.0)]) if len(g) else a
-def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe, sourcil='eyebrow001', recolore=None, chaus=None, ton=None, plus=None, teinte=(1, 1, 1), poil=(1, 1, 1), tri0=(2700, 2200, 450, 1500), lods=(2000, 500), extra=None, atl=1024, civil=False, couvert=True, boss=None, orm=512, valeurs={}, nbp=None, denp=None):
+def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe, sourcil='eyebrow001', recolore=None, chaus=None, ton=None, plus=None, teinte=(1, 1, 1), poil=(1, 1, 1), tri0=(2500, 1950, 420, 1300), lods=(1700, 420), extra=None, atl=1024, civil=False, couvert=True, boss=None, orm=512, valeurs={}, nbp=None, denp=None):
     print('==', nom); h = H.Humain(macro, details, expr); L = []
     vt = [(surf(h.ajuste('clothes', chaussures)), tex_vet(chaussures, .55, recolore=chaus, t=512))] if not hab else [(surf(h.ajuste('clothes', hab)), tex_vet(hab, recolore=recolore)), (surf(h.ajuste('clothes', chaussures)), tex_vet(chaussures, .55, recolore=chaus, t=512))] if chaussures else [(surf(h.ajuste('clothes', hab)), tex_vet(hab, recolore=recolore))]
     FO = {'cligne': {'eye-left-closure': 1., 'eye-right-closure': 1.}, 'bouche': {'mouth-open': .9}}; H2 = {k: H.Humain(macro, details, {**expr, **x}) for k, x in FO.items()}
@@ -114,6 +114,8 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
     F = S.reperes(h.joints); T = S.decalages(h.joints, F); tis = [x for x, _ in vt[:1]] if hab else []
     if hab == 'female_elegantsuit01':   # ourlet de jupe droit
         v = tis[0].v; bas = v[:, 1].min(); r = TN.bords(tis[0]) & (v[:, 1] < bas+.09); y = np.median(v[r, 1]); v[r, 1] = y; q = (v[:, 1] < y) & ~r; v[q, 1] = y+.004
+        # l'étoffe tendue suit les deux cuisses à la fois : pas de fente entre les jambes, un peu d'aisance devant
+        W = tis[0].w; hy = h.joints['LeftUpperLeg'][1]; k = np.clip((hy+.02-v[:, 1])/.12, 0, 1); jb = [i for i, n in enumerate(NOMS) if 'Leg' in n]; tot = W[:, jb].sum(1); g = .5+.5*np.tanh(v[:, 0]/.13)*.72; t_ = np.maximum(tot, k*.88); W *= ((1-t_)/np.maximum(1-tot, 1e-6))[:, None]*(k > 0)[:, None]+(k <= 0)[:, None]; W[np.ix_(k > 0, jb)] = 0; W[k > 0, IDX['LeftUpperLeg']] = (t_*g)[k > 0]; W[k > 0, IDX['RightUpperLeg']] = (t_*(1-g))[k > 0]; W /= W.sum(1, keepdims=True); av_ = k*np.clip(v[:, 2]/.08, 0, 1); v[:, 2] += .018*av_
     if tis: vt[0] = (TN.couches(tis[0]), vt[0][1]); tis = [vt[0][0]]; b = TN.habille(b, bplein, tis)
     if tis and chaussures: vt[1] = (TN.sous(vt[1][0], tis), vt[1][1])
     if not boss or hab: TN.epaules([b]+[x for x, _ in vt], h.joints, F, T, bplein)
@@ -204,6 +206,15 @@ def collant(c):
     return f
 def ens(*fs): return lambda h, b: sum((f(h, b) for f in fs), [])
 NOIRC = (.35, .33, .33); BRUNC = (.8, .7, .6)
+TAILLES = dict(braise=1.76, givre=1.81, aiguilleur=1.86, voyou_1=1.80, voyou_2=1.88, voyou_3=1.77, voyou_4=1.71, civil_h_1=1.80, civil_h_2=1.84, civil_h_3=1.67, civil_h_4=1.77, civil_h_5=1.86, civil_h_6=1.71, civil_f_1=1.68, civil_f_2=1.74, civil_f_3=1.56, civil_f_4=1.65, civil_f_5=1.63, civil_f_6=1.71)
+def a_la_taille(macro, t):
+    """règle la morphologie pour atteindre la taille voulue (m)"""
+    a, b = .02, .98
+    for _ in range(9):
+        m = (a+b)/2
+        if H.Humain({**macro, 'height': m}, {}, {}).taille < t: a = m
+        else: b = m
+    return {**macro, 'height': (a+b)/2}
 LOOKS = {
  'braise': dict(macro=M(0, .5, .8, .46, .66, cau=.75, afr=.25), peau='middleage_caucasian_female', ton=(.88, .76, .66), yeux_c='ambre', hab=None, chaussures='shoes02', chaus=uni((.10, .085, .08)), coiffe='ponytail01', boss=C.braise, orm=1024, atl=1024, couvert=False, valeurs={'lueur': [1., .33, .06], 'lueur_force': 3.2}, nbp=[3600, 1400, 5600, 1500, 1200, 1900, 300], denp=[.8, .7, .6, .7], tri0=(0, 0, 0, 2600), lods=(3500, 900), teinte=(.16, .055, .035), poil=(.09, .05, .04)),
  'givre': dict(macro=M(1, .8, .45, .34, .58, cau=1), peau='old_caucasian_male', ton=(.80, .92, 1.04), yeux_c='glace', hab=None, chaussures='shoes02', chaus=uni((.22, .27, .32)), coiffe='short01', boss=C.givre, orm=1024, couvert=False, valeurs={'lueur': [.25, .65, 1.], 'lueur_force': 1.8}, nbp=[3600, 1300, 3600, 2600, 700, 1900, 3600, 300], denp=[.6, .7, .6, .6, .28], tri0=(0, 0, 0, 2000), lods=(3500, 900), teinte=(.86, .90, .94), poil=(.70, .76, .80)),
@@ -229,4 +240,4 @@ if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(TEX, exist_ok=True)
     for l in sys.argv[2:]:
         if l == 'noctis': noctis(out)
-        else: d = dict(details={}, expr={}); d.update(LOOKS[l]); humain(out, l, **d)[0].fin(out+'/'+l)
+        else: d = dict(details={}, expr={}); d.update(LOOKS[l]); d['macro'] = a_la_taille(d['macro'], TAILLES[l]); humain(out, l, **d)[0].fin(out+'/'+l)

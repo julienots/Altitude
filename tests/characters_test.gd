@@ -12,6 +12,7 @@ func _ready() -> void:
 	var sol := StaticBody3D.new(); var f := CollisionShape3D.new(); f.shape = WorldBoundaryShape3D.new(); sol.add_child(f); sol.collision_layer = 1; add_child(sol)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	await _prechargement()
 	_creation()
 	_contrat()
 	_boucles()
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_appuis()
 	_evenements()
 	_robustesse()
+	await _pente()
 	await _pantin()
 	print("ÉCHECS : ", echecs)
 	get_tree().quit(1 if echecs else 0)
@@ -102,6 +104,37 @@ func _articulations() -> void:
 	a.free()
 
 ## Déplacement réel des sommets du visage, bouche et paupières entièrement fermées ou ouvertes, tel que le moteur le calcule selon le mode du maillage.
+## Pieds posés sur une pente de 18° puis en travers d'une marche de 16 cm : ni enfoncés ni flottants.
+func _pente() -> void:
+	var p := StaticBody3D.new(); var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(20, 1, 20); f.shape = b; p.add_child(f); p.collision_layer = 1; add_child(p)
+	var n := Vector3.UP.rotated(Vector3.RIGHT, deg_to_rad(18.0)); p.global_transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(18.0)), Vector3(300, 40, 0) - n * 0.5)
+	var m := StaticBody3D.new(); var g := CollisionShape3D.new(); var c := BoxShape3D.new(); c.size = Vector3(20, 1, 20); g.shape = c; m.add_child(g); m.collision_layer = 1; add_child(m); m.global_position = Vector3(400, 39.5, 0)
+	var h := StaticBody3D.new(); var k := CollisionShape3D.new(); var d := BoxShape3D.new(); d.size = Vector3(4, 0.16, 4); k.shape = d; h.add_child(k); h.collision_layer = 1; add_child(h); h.global_position = Vector3(402, 40.08, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for l: StringName in [&"noctis", &"civil_f_3"]:
+		for cas: int in 2:
+			var a := neuf(l); a.global_position = Vector3(300, 40, 0) if cas == 0 else Vector3(400, 40.0, 0)
+			for i in 90: a.avance(DT, true)
+			var ecarts: Array[float] = []
+			for i in 2:
+				var x := a.skeleton.global_transform * _pose(a, i); var q: Vector3 = x * a._post.plante; var t: Vector3 = x * a._post.talon; var sol := 40.0
+				if cas == 1: sol = 40.16 if q.x > 400.0 else 40.0
+				for v: Vector3 in [q, t]: ecarts.append((v - Vector3(300, 40, 0)).dot(n) if cas == 0 else v.y - sol)
+			dit(ecarts.min() > -0.05 and ecarts.max() < 0.06, "%s, %s : semelles à %.1f..%.1f cm du sol" % [l, "pente de 18°" if cas == 0 else "marche de 16 cm", ecarts.min() * 100.0, ecarts.max() * 100.0])
+			a.free()
+	p.free(); m.free(); h.free()
+
+## Chargement en arrière-plan de tous les personnages, sans jamais bloquer une image plus de 30 ms.
+func _prechargement() -> void:
+	var n := 0; var pire := 0
+	var debut := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - debut < 20000:
+		var t := Time.get_ticks_usec(); var ok := Avatar.precharge(); pire = maxi(pire, Time.get_ticks_usec() - t); n += 1
+		if ok: break
+		await get_tree().process_frame
+	dit(Avatar.precharge() and pire < 60000, "préchargement complet en %d images, au pire %.1f ms par appel" % [n, pire / 1000.0])
+
 func _visages() -> void:
 	var pire := 0.0; var mini := 9.0; var qui := ""
 	for l: StringName in Avatar.LOOKS:

@@ -19,6 +19,8 @@ func go() -> void:
 	cam = Camera3D.new(); monde.add_child(cam); cam.current = true
 	var im: Image
 	if a[1] == "portrait": im = await portraits(a.slice(2))
+	elif a[1] == "gros": im = await gros(a.slice(2))
+	elif a[1] == "pantin": im = await pantin(a[2], int(a[3]))
 	else: im = await bandes(a[2], int(a[3]), int(a[4]), a.slice(5))
 	im.save_png(a[0]); print("planche ", a[0], " ", im.get_size()); quit()
 func prend() -> Image:
@@ -53,7 +55,7 @@ func bandes(l: String, n: int, w: int, acts: PackedStringArray) -> Image:
 	for act in acts:
 		var p := act.split(":"); var avs: Array[Avatar] = []; var duree := 1.0
 		for i in n:
-			var av := nouveau(l); av.position.x = i * pas; av.rotation.y = -PI * 0.5 - 0.35 if p[0] != "face" else PI; avs.append(av)
+			var av := nouveau(l.trim_suffix("^")); av.position.x = i * pas; av.rotation.y = PI + 0.3 if l.ends_with("^") else -PI * 0.5 - 0.35; avs.append(av)   # look^ : vu de face
 			var avant := av.global_basis * Vector3.FORWARD; var droite := av.global_basis * Vector3.RIGHT
 			match p[0]:
 				"loco": av.move_velocity = avant * float(p[1]); duree = 1.4 if float(p[1]) < 2.5 else 0.8
@@ -69,4 +71,35 @@ func bandes(l: String, n: int, w: int, acts: PackedStringArray) -> Image:
 			while t > 0.0: av.avance(minf(t, 1.0 / 60.0), true); t -= 1.0 / 60.0
 		var im := await prend(); im.convert(Image.FORMAT_RGBA8); out.blit_rect(im, Rect2i(0, 0, n * w, h), Vector2i(0, y)); y += h
 		for av in avs: av.free()
+	return out
+
+## Chute en pantin puis relevé, en temps réel de la physique : 2 rangées de n images.
+func pantin(l: String, n: int) -> Image:
+	var w := 230; var h := 300; var out := Image.create(n * w, h * 3, false, Image.FORMAT_RGBA8); vue.size = Vector2i(w, h)
+	var corps := StaticBody3D.new(); var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(60, 1, 60); cs.shape = b; corps.add_child(cs); corps.position.y = -0.5; corps.collision_layer = 1; monde.add_child(corps)
+	var av := nouveau(l); av.set_process(true); av.rotation.y = -PI * 0.5 - 0.35
+	for i in 20: await process_frame
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = 34.0
+	av.ragdoll(Vector3(0, 90, 260).rotated(Vector3.UP, av.rotation.y + PI * 0.2), av.anchor(&"chest"))
+	for k in n * 3:
+		var c := av.ragdoll_hips() if av.mode == Avatar.Mode.RAGDOLL else av.anchor(&"hips"); c.y = 0.7
+		cam.look_at_from_position(c + Vector3(0, 0.9, 4.6), c); var im := await prend(); im.convert(Image.FORMAT_RGBA8); out.blit_rect(im, Rect2i(0, 0, w, h), Vector2i((k % n) * w, (k / n) * h))
+		if k == n * 3 / 2 - 1: av.global_position = av.ragdoll_ground(); av.recover()
+		for i in 5: await process_frame
+	return out
+
+## Gros plans : look;action;angle(deg);hauteur;distance;temps — 4 par rangée. action comme pour « bande ».
+func gros(vues: PackedStringArray) -> Image:
+	var w := 460; var h := 460; var out := Image.create(4 * w, h * ceili(vues.size() / 4.0), false, Image.FORMAT_RGBA8); vue.size = Vector2i(w, h); cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = 36.0
+	for k in vues.size():
+		var c := vues[k].split(";"); var av := nouveau(c[0]); var p := c[1].split(":"); var avant := av.global_basis * Vector3.FORWARD
+		match p[0]:
+			"loco": av.move_velocity = avant * float(p[1])
+			"vol": av.mode = Avatar.Mode.FLY; av.move_velocity = avant * float(p[1]); av.boost = float(p[2]); av.bank = float(p[3]) if p.size() > 3 else 0.0
+			"air": av.mode = Avatar.Mode.AIR; av.move_velocity = Vector3(0, float(p[1]), 0) + avant * 5
+		for i in 60: av.avance(1.0 / 60.0, true)
+		if av.has_action(p[0]): av.play(p[0])
+		for i in int(float(c[5]) * 60.0): av.avance(1.0 / 60.0, true)
+		var o := (av.anchor(&"hips") + av.anchor(&"chest")) * 0.5; var d := Vector3(sin(deg_to_rad(float(c[2]))), float(c[3]), -cos(deg_to_rad(float(c[2]))))
+		cam.look_at_from_position(o + d * float(c[4]), o); var im := await prend(); im.convert(Image.FORMAT_RGBA8); out.blit_rect(im, Rect2i(0, 0, w, h), Vector2i((k % 4) * w, (k / 4) * h)); av.free()
 	return out

@@ -104,8 +104,8 @@ def detendu(m, ecart=.10, ouvre=9., appui=.012, epaules=4.):
     m.hip[:, 1] = (m.hip[:, 1]-m.hip[:, 1].mean())*.35+m.hip[:, 1].mean(); G, P = ref.fk(m); C = {}; F = {}; r0 = ref.F
     for c, sg in (('Left', 1), ('Right', -1)):
         f = IDX[c+'Foot']; av = ref.J[c+'Toes']-ref.J[c+'Foot']; a0 = np.arctan2(av[0], av[2]); d = (sg*np.radians(ouvre)-a0)/2; F[c] = qmul(np.array([0, np.sin(d), 0, np.cos(d)]), r0[f]); C[c] = np.array([sg*ecart+.004, ref.J[c+'Foot'][1], sg*dz/2-.02])
-    # bassin à la hauteur où la jambe la plus sollicitée est tendue à 99,3 %
-    lm = ref.jambe*.993; haut = np.min([C[c][1]+np.sqrt(np.maximum(lm**2-((P[:, IDX[c+'UpperLeg']]-C[c])[:, [0, 2]]**2).sum(1), .01))-P[:, IDX[c+'UpperLeg'], 1] for c in C], 0); m.hip[:, 1] += haut.min(); G, P = ref.fk(m)
+    # bassin à la hauteur où la jambe la plus sollicitée est tendue à 99,8 %
+    lm = ref.jambe*.9982; haut = np.min([C[c][1]+np.sqrt(np.maximum(lm**2-((P[:, IDX[c+'UpperLeg']]-C[c])[:, [0, 2]]**2).sum(1), .01))-P[:, IDX[c+'UpperLeg'], 1] for c in C], 0); m.hip[:, 1] += haut.min(); G, P = ref.fk(m)
     for c in C: f, to = IDX[c+'Foot'], IDX[c+'Toes']; G[:, f] = F[c]; G[:, to] = r0[to] if False else qmul(F[c], qmul(qinv(r0[f]), r0[to])); ik_jambe(G, P, c, np.broadcast_to(C[c], (m.n, 3)).copy(), ref)
     m.lq = S.local(G)
     for c, sg in (('Left', -1), ('Right', 1)): m = ajoute(m, c+'Shoulder', [0, 0, 1], sg*epaules, 'monde')
@@ -122,7 +122,7 @@ def charnieres(m, coude=-4., genou=-2.):
     return m
 def buste(m):
     """geste du haut du corps : l'inclinaison du bassin de la prise passe dans la colonne, car les jambes et le bassin joués seront ceux du repos ou de la marche"""
-    b = CLIPS['repos'][0].lq[:, 0].mean(0); b = b/np.linalg.norm(b); m = m.copie(); i = IDX['Spine']; m.lq[:, i] = qmul(qmul(np.broadcast_to(qinv(b), (m.n, 4)), m.lq[:, 0]), m.lq[:, i]); m.lq[:, 0] = b; return m
+    b = CLIPS['repos'][0].lq[:, 0].mean(0); b = b/np.linalg.norm(b); m = m.copie(); i = IDX['Spine']; z = qrot(m.lq[:, 0], np.broadcast_to([0, 0, 1.], (m.n, 3))); a = -.85*np.unwrap(np.arctan2(z[:, 0], z[:, 2]))/2; m.lq[:, 0] = qmul(np.stack([0*a, np.sin(a), 0*a, np.cos(a)], 1), m.lq[:, 0]); m.lq[:, i] = qmul(qmul(np.broadcast_to(qinv(b), (m.n, 4)), m.lq[:, 0]), m.lq[:, i]); m.lq[:, 0] = b; return m
 def croises(m):
     """bras croisés sur la poitrine"""
     m = vers(vers(m, 'LeftUpperArm', (.24, -.86, .46)), 'LeftLowerArm', (-.90, .20, .36)); m = vers(vers(m, 'RightUpperArm', (-.24, -.84, .52)), 'RightLowerArm', (.92, .30, .22)); return vers(vers(m, 'LeftHand', (-.85, .30, -.05)), 'RightHand', (.90, .20, -.10))

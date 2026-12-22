@@ -7,6 +7,8 @@ var os_mix: PackedInt32Array            # os inertialisés
 var hanches := -1; var colonne: PackedInt32Array; var cou := -1; var tete := -1
 var jambes: Array[PackedInt32Array] = [] # [cuisse, tibia, pied, orteils] gauche puis droite
 var l1 := 0.45; var l2 := 0.45; var balle := Vector3(0, 0.13, 0); var talon := Vector3.ZERO; var plante := Vector3.ZERO; var cheville := 0.08
+const CHEVILLE_REF := 0.0763            # hauteur de cheville du personnage de référence (Noé), à qui les mouvements sont calés
+var semelle := 0.0                      # correction : chaque morphologie a sa hauteur de pied
 
 # --- entrées écrites par Avatar
 var torsion := 0.0                      # lacet des hanches par rapport au regard (rad)
@@ -42,7 +44,7 @@ func prepare(sk: Skeleton3D) -> void:
 	# Points porteurs dans le repère du pied : talon et plante, au ras du sol.
 	var rp := sk.get_bone_global_rest(jambes[0][2]); var ro := sk.get_bone_global_rest(jambes[0][3]).origin; var av := Vector3(ro.x - rp.origin.x, 0, ro.z - rp.origin.z).normalized()
 	talon = rp.affine_inverse() * (Vector3(rp.origin.x, 0, rp.origin.z) - av * 0.055); plante = rp.affine_inverse() * Vector3(ro.x, 0, ro.z)
-	cheville = float(sk.get_meta(&"cheville", 0.08))
+	cheville = float(sk.get_meta(&"cheville", 0.08)); semelle = clampf(cheville - CHEVILLE_REF * sk.motion_scale, -0.03, 0.04)
 	_q0.resize(os_mix.size()); _q1.resize(os_mix.size()); _dec.resize(os_mix.size()); _vit.resize(os_mix.size())
 
 ## Demande une transition : la pose affichée rejoint la nouvelle cible avec sa vitesse, sans fondu mou.
@@ -128,9 +130,9 @@ func _pieds(sk: Skeleton3D, dt: float) -> void:
 	var vers_monde := sk.global_transform
 	var vers_local := vers_monde.affine_inverse()
 	var g: Array[Transform3D] = [sk.get_bone_global_pose(jambes[0][2]), sk.get_bone_global_pose(jambes[1][2])]
-	var sols := [sol_g, sol_d]
+	var sols := [sol_g + semelle, sol_d + semelle]
 	var cible: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-	var bas := 0.0
+	var bas := minf(sols[0], sols[1])
 	for k in 2:
 		var bt := g[k] * talon; var bp := g[k] * plante
 		var sur_talon := bt.y < bp.y - 0.012
@@ -151,7 +153,6 @@ func _pieds(sk: Skeleton3D, dt: float) -> void:
 		p += _ecart[k]
 		p.y += sols[k]
 		cible[k] = p
-		bas = minf(bas, sols[k])
 	_bassin = lerpf(_bassin, bas, 1.0 - exp(-dt * 12.0))
 	# Le bassin descend juste assez pour qu'une jambe porteuse atteigne son appui.
 	var portee := (l1 + l2) * 0.994; var creux := 0.0
