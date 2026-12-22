@@ -285,6 +285,8 @@ func _boss() -> void:
 			var n := corps.recu.size()
 			var borne: Array = {&"jet": [3, 9], &"boules": [1, 3], &"nova": [1, 1], &"pluie": [1, 7], &"souffle": [3, 9], &"pics": [1, 1], &"mur": [0, 1], &"blizzard": [1, 10], &"metal": [1, 4], &"drones": [1, 40], &"impulsion": [1, 1], &"seisme": [1, 1]}[att]
 			ok(n >= borne[0] and n <= borne[1], "%s : %d coups reçus, attendu %s" % [att, n, borne])
+			var issus := corps.recu.all(func(h): return h.source == b)
+			ok(issus, "%s : la source des coups est le boss" % att)
 			ok(b.recu.is_empty(), "%s : le boss ne se blesse pas" % att)
 			if att == &"mur":
 				ok(v._murs[0].collision_layer == 1, "le mur bloque")
@@ -297,6 +299,25 @@ func _boss() -> void:
 				ok(not dr.actif, "drone abattu")
 			v.annuler()
 			await tours(0.5)
+		# puissance : multiplie les dégâts ; annuler : plus aucun coup ensuite
+		var att0: StringName = {&"braise": &"nova", &"givre": &"pics", &"aiguilleur": &"impulsion"}[genre]
+		var forts: Array[float] = []
+		for f in [1.0, 2.0]:
+			neuf()
+			corps.position = Vector3(0, 0, -3)
+			v.puissance = f
+			await tours(0.1)
+			await tours(v.cast(att0, corps.global_position + Vector3.UP) + 1.0)
+			forts.append(corps.recu[0].amount if corps.recu.size() else 0.0)
+		v.puissance = 1.0
+		ok(forts[0] > 0.0 and is_equal_approx(forts[1], forts[0] * 2.0), "%s : puissance doublée %s" % [att0, forts])
+		neuf()
+		corps.position = Vector3(0, 0, -3)
+		v.cast(att0, corps.global_position + Vector3.UP)
+		await tours(0.1)
+		v.annuler()
+		await tours(2.0)
+		ok(corps.recu.is_empty(), "%s : annulée, ne frappe plus" % att0)
 		# esquive : hors de la zone annoncée, rien ne touche
 		if genre == &"givre":
 			neuf()

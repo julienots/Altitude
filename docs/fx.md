@@ -57,3 +57,20 @@ En plus : `fx.trace_pneu(a, b)` (freinage, un appel par segment roulé), `fx.foy
 
 ## Fonctionnement
 Les particules sont **sans état** : une réserve circulaire (`fx/lot.gd`) écrit une seule fois la naissance dans l'instance du MultiMesh, tout le mouvement vit dans le vertex shader. Rien n'est alloué ni compilé en combat. Les volutes sont des planches 8×8 issues d'une vraie simulation de gaz (`tools/fx/simuler_fumee.py`), éclairées par six directions et reliées par vecteurs de mouvement. L'adoucissement au contact du sol utilise la hauteur connue, jamais la profondeur de l'écran.
+
+Brouillard : `volume.gdshader` (alpha prémultiplié) coupe celui du moteur et le refait lui-même selon l'opacité ; `FX._suivre_brume()` relit l'environnement deux fois par seconde. Tout nouveau shader additif ou prémultiplié doit porter `fog_disabled` (contrôlé par `tests/fx_test.gd`).
+
+`nappe(point, r0, r1, hauteur, vie, couleur, regulier)` : rouleau de poussière au sol, un seul maillage ; `regulier` = vitesse constante, pour suivre un front de dégâts.
+
+## Mesures
+Machine d'essai sans carte graphique (rendu logiciel) : les temps par image n'y ont aucun sens et **aucune mesure n'a été faite sur téléphone**. Relevé par `tests/fx_banc.gd`, essai `mesure`, qualité 1. « Couches » = surface cumulée des vignettes de fumée, feu, lueur et air chaud divisée par l'écran, coins transparents compris : c'est une borne haute, qui n'inclut ni le rayon, ni l'onde, ni la nappe, ni le bouclier.
+
+| Scène | Particules | Couches max | Couches moy. | Appels de dessin (scène de 25 comprise) |
+|---|---|---|---|---|
+| explosion r = 3 m à 12 m | 170 | 2,8 | 2,1 | 33 |
+| trois explosions | 418 | 5,6 | 4,2 | 36 |
+| onde de choc | 157 | 6,7 | 4,6 | 35 |
+| rayon solaire tenu | 328 | 0,1 | 0,05 | 34 |
+| transformation | 137 | 0,04 | 0,01 | 30 |
+
+Naissances selon la qualité (une explosion et cinq impacts) : 171 / 334 / 494. Textures : 35 Mo en ASTC.
