@@ -74,6 +74,7 @@ func _build() -> void:
 		powers = VillainPowers.new()
 		add_child(powers)
 		powers.setup(self, avatar, kind)
+		if &"puissance" in powers: powers.set(&"puissance", float(_diff().degats))
 		powers.warn.connect(_on_warn)
 	if armor_max > 0.0:
 		_shell = MeshInstance3D.new()
@@ -95,7 +96,8 @@ func _on_warn(attack: StringName, point: Vector3, radius: float, delay: float) -
 	threat_left = threat_total
 	threat_hard = attack in [&"nova", &"pluie", &"blizzard", &"seisme", &"impulsion"]
 	threat.emit(self, delay, threat_hard)
-	if Game.missions: Game.missions.warn_ground(point, radius, delay)
+	# Les effets dessinent leur propre zone au sol ; celle-ci ne sert qu'à défaut.
+	if Game.missions and not powers.has_method(&"annuler"): Game.missions.warn_ground(point, radius, delay)
 
 func _think(dt: float) -> void:
 	_untouched += dt
@@ -143,6 +145,10 @@ func _fight(dt: float) -> void:
 		if _t > 4.0: _side = -_side; _t = 0.0
 		if _sees: _walk_to(goal, float(spec.vitesse) * 0.75, dt, true)
 		else: _walk_to(target.global_position, spec.vitesse, dt)
+
+func _interrupt() -> void:
+	if powers and _casting != &"" and powers.has_method(&"annuler"): powers.call(&"annuler")
+	super._interrupt()
 
 func _choose(dist: float) -> StringName:
 	var pool: Dictionary = spec.phases[phase].attaques
@@ -255,6 +261,7 @@ func take_hit(hit: Hit) -> void:
 	if hit.heavy and state != State.SCRIPT and not _sky and weak_left <= 0.0:
 		_knock(hit)
 	elif _casting == &"" or hit.heavy or hit.kind == &"shock":
+		_interrupt()
 		_casting = &""
 		_stagger(hit)
 

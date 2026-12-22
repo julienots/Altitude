@@ -84,7 +84,6 @@ func setup() -> void:
 	p.defeated.connect(_on_player_defeated)
 	p.suit_changed.connect(func(_on: bool) -> void: _apply_tint())
 	p.combo_changed.connect(_on_combo)
-	p.damaged.connect(_on_damaged)
 	p.landed.connect(_on_landed)
 	Game.settings_changed.connect(_on_settings)
 	p.freeze(true)
@@ -539,10 +538,6 @@ func _skill_tick(dt: float) -> void:
 
 func _on_combo(n: int) -> void:
 	if n >= 5 and progress.has(&"cadence"): Game.player.heal(1.6)
-
-func _on_damaged(h: Hit) -> void:
-	# Les pouvoirs des boss viennent d'un autre module : la difficulté s'applique ici.
-	if h.source == boss and boss != null and progress.difficulty == 0 and Game.player.health > 0.0: Game.player.heal(h.amount * 0.5)
 
 func _on_landed(fall: float) -> void:
 	if not progress.has(&"seisme") or fall < 20.0 or not Game.player.suited: return

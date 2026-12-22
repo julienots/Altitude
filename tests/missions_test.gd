@@ -37,6 +37,7 @@ func run() -> void:
 	elif "branche2" in want: await test_story([&"livrer"])
 	for w in want: if not m.Story.find(StringName(w)).is_empty(): await one(StringName(w))
 	if want.is_empty() or "jetons" in want: await test_tokens()
+	if want.is_empty() or "duels" in want: await test_duels()
 	if want.is_empty() or "monde" in want: await test_world()
 	if want.is_empty() or "fuites" in want: await test_leaks()
 	save.erase()
@@ -355,6 +356,61 @@ func test_tokens() -> void:
 	for e in gang: if is_instance_valid(e): e.queue_free()
 	await ticks(3)
 	ok(_squad.count() == 0, "jetons rendus")
+
+## Chaque boss affronté avec les seuls boutons : frapper, esquiver les annonces, percer l'armure avec le bon pouvoir. Aucun soin offert.
+func test_duels() -> void:
+	print("Boss à la main")
+	if m.state == m.State.TITLE: m.new_game(1); m.abandon()
+	m.progress.from_dict({"difficulte": 1})
+	m.progress.done[&"prologue"] = 1
+	m._apply_progress()
+	for d in [[&"chaleur", &"braise"], [&"quai9", &"contremaitre"], [&"zero", &"givre"], [&"aiguilleur", &"aiguilleur"]]:
+		var def: Dictionary = m.Story.find(d[0])
+		var at := 0
+		for i in def.etapes.size(): if def.etapes[i].type == &"boss" and def.etapes[i].genre == d[1]: at = i; break
+		m.start_mission(d[0], at)
+		await ticks(5)
+		var t := 0
+		var lost := 0
+		var taken := 0.0
+		var health := p.health
+		while m.runner.active and m.runner.index == at and t < 60 * 300 or m.state == m.State.DEFEAT:
+			t += 1
+			if m.state == m.State.DEFEAT:
+				lost += 1
+				G.hud.menus.close()
+				if lost > 6: break
+				m.retry()
+				await ticks(5)
+				health = p.health
+				continue
+			var b = m.boss
+			if b and is_instance_valid(b):
+				var gap: Vector3 = b.global_position - p.global_position
+				G.camera.yaw = atan2(-gap.x, -gap.z)
+				var flat := Vector2(gap.x, gap.z).length()
+				var danger: bool = b.threat_left > 0.0 and b.threat_left < 0.3
+				G.input.touch_stick = Vector2(0, -1) if flat > 2.2 else Vector2.ZERO
+				if danger and t % 3 == 0: G.input.touch_stick = Vector2(1, 0.4); G.input.set_held(&"dodge", true)
+				else: G.input.set_held(&"dodge", false)
+				if gap.y > 3.0 and not p.flying: G.input.set_held(&"up", t % 60 < 40)
+				elif p.flying and gap.y < 1.0: G.input.set_held(&"up", false); G.input.set_held(&"down", true)
+				else: G.input.set_held(&"down", false); G.input.set_held(&"up", false)
+				G.input.set_held(&"attack", t % 22 < 3 and flat < 4.0)
+				if b.armor > 0.0:
+					var beam: bool = d[1] == &"givre"
+					G.input.set_held(&"solaire", beam and flat < 25.0 and t % 200 < 120)
+					G.input.set_held(&"onde", not beam and flat < 7.0 and t % 90 < 3)
+				else: G.input.set_held(&"solaire", false); G.input.set_held(&"onde", t % 400 < 3 and flat < 6.0)
+			await ticks(1)
+			if p.health < health: taken += health - p.health
+			health = p.health
+		G.input.touch_stick = Vector2.ZERO
+		G.input.release_all()
+		print("  %s : %.0f s, %.0f dégâts reçus, %d défaite(s)" % [d[1], t / 60.0, taken, lost])
+		ok(t < 60 * 300 and lost <= 4, "%s se bat avec les boutons" % d[1])
+		m.abandon()
+		await ticks(10)
 
 func test_world() -> void:
 	print("Ville vivante")
