@@ -72,6 +72,7 @@ var _ram_cooldown := 0.0
 var _wanted := Vector3.ZERO
 var _sonic := false
 var _clock := 0.0
+var _step_lag := 0.0          # retard visuel du corps après une marche
 var _shape: CollisionShape3D
 
 func _init() -> void:
@@ -232,6 +233,7 @@ func _move_foot(dt: float) -> void:
 	else: _turn_to(goal, 10.0 if is_on_floor() else 4.0, dt)
 	var was_air := not is_on_floor()
 	_fall_speed = -velocity.y
+	if velocity.y <= 0.1: _step_lag = minf(_step_lag + Step.climb(self, dt), 0.45)
 	move_and_slide()
 	_push_objects()
 	if is_on_floor():
@@ -437,6 +439,7 @@ func _move_attack(dt: float) -> void:
 	var y := velocity.y
 	velocity = velocity.move_toward(want, (260.0 if _state_time < _lunge_time else 70.0) * dt)
 	if not flying: velocity.y = -1.5 if is_on_floor() else y - GRAVITY * dt
+	if not flying and velocity.y <= 0.1: _step_lag = minf(_step_lag + Step.climb(self, dt), 0.45)
 	move_and_slide()
 	if not _attack_hit_done and _state_time > _attack_fallback + 0.12: _strike()
 	if _queued != &"" and _state_time > _state_length * 0.62: _attack(_queued == &"heavy")
@@ -551,6 +554,7 @@ func _move_dodge(dt: float) -> void:
 	var y := velocity.y
 	velocity = _dodge_dir * push
 	if not flying: velocity.y = -1.5 if is_on_floor() else y - GRAVITY * dt
+	if not flying and velocity.y <= 0.1: _step_lag = minf(_step_lag + Step.climb(self, dt), 0.45)
 	move_and_slide()
 	if u >= 1.0: _end_action()
 
@@ -710,6 +714,8 @@ func _guard_world(dt: float) -> void:
 		_safe = Transform3D(Basis(Vector3.UP, heading), global_position + Vector3.UP * 0.05)
 
 func _drive_avatar(dt: float) -> void:
+	_step_lag *= exp(-13.0 * dt)
+	avatar.position.y = -_step_lag
 	avatar.rotation.y = heading
 	avatar.move_velocity = velocity
 	if flying: avatar.mode = Avatar.Mode.FLY

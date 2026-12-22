@@ -61,7 +61,12 @@ func walk_to(p: Vector3, speed := 1.6) -> void:
 	goal = p
 	pace = speed
 	act(&"")
-	_path = Game.city.path_on_sidewalks(global_position, p) if Game.city and global_position.distance_to(p) > 14.0 else PackedVector3Array()
+	_path = PackedVector3Array()
+	var direct := global_position.distance_to(p)
+	if Game.city == null or direct < 14.0: return
+	# Sur une place dégagée on coupe tout droit ; les trottoirs servent quand un mur ou une rue longue s'interpose.
+	if direct < 45.0 and Terrain.sees(global_position + Vector3.UP * 0.6, p + Vector3.UP * 0.6, 1 | 32): return
+	_path = Game.city.path_on_sidewalks(global_position, p)
 
 func run_from(p: Vector3) -> void:
 	mode = Mode.FLEE
@@ -139,6 +144,7 @@ func _physics_process(dt: float) -> void:
 	avatar.rotation.y = heading
 	avatar.move_velocity = velocity
 	avatar.mode = Avatar.Mode.GROUND
+	Step.climb(self, dt)
 	move_and_slide()
 	if want.length() > 0.5 and get_real_velocity().length() < want.length() * 0.2: _stuck += dt
 	else: _stuck = 0.0
