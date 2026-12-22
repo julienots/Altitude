@@ -202,6 +202,21 @@ func essai_transfo_gros() -> void:
 	await attendre(0.2)
 	await bande("transfo_gros", [0.4, 0.55, 0.75, 1.0, 1.4, 1.65, 1.8, 1.92, 2.05], func(): transfo.toggle(true))
 
+func essai_transfo_chute() -> void:
+	vider()
+	transfo.instant(false)
+	corps.position = Vector3(0, 60, 0)
+	av.pose = &"chute"
+	av.move_velocity = Vector3(0, -18, 0)
+	var suivre := func():
+		corps.position.y -= 18.0 / 30.0
+		cadre(corps.position + Vector3(2.0, 1.9, -2.2), corps.position + Vector3(0, 1.0, 0), 50)
+	await attendre(0.2, suivre)
+	await bande("transfo_chute", [0.5, 0.9, 1.3, 1.6, 1.9, 2.4], func(): transfo.toggle(true), suivre)
+	av.pose = &"debout"
+	av.move_velocity = Vector3.ZERO
+	corps.position = Vector3.ZERO
+
 func essai_transfo_course() -> void:
 	vider()
 	transfo.instant(false)
