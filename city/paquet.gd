@@ -13,3 +13,4 @@ static func lire(r: Resource) -> Dictionary:
 	for k in d.s:
 		var a := ArrayMesh.new(); a.set("_surfaces", d.s[k]); m[k] = a
 	return {"m": m, "o": d.o}
+static func fiche(r: Resource) -> Dictionary: return bytes_to_var((r.get_meta("z") as PackedByteArray).decompress(r.get_meta("n"), FileAccess.COMPRESSION_ZSTD))

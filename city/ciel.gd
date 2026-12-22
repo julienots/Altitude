@@ -134,7 +134,7 @@ func apply(force: bool) -> void:
 		m.set_shader_parameter(&"nuit", night); m.set_shader_parameter(&"mouille", wet); m.set_shader_parameter(&"heure", hour)
 		m.set_shader_parameter(&"rebond", sc); m.set_shader_parameter(&"rebond_force", se * 0.045 * clear * day)
 		m.set_shader_parameter(&"jour_interieur", ji); m.set_shader_parameter(&"jour", day)
-		m.set_shader_parameter(&"ciel_teinte", fc)
+		m.set_shader_parameter(&"ciel_teinte", fc); m.set_shader_parameter(&"force", wet); m.set_shader_parameter(&"vent", 0.3 + cover * 0.35 + wet * 0.6)
 	if dir.distance_to(_shadow_dir) > 0.012 or force:
 		_shadow_dir = dir
 		var hz := Vector2(dir.x, dir.z); shadow_mat.set_shader_parameter("vers_soleil", hz.normalized()); shadow_mat.set_shader_parameter("pente", dir.y / maxf(hz.length(), 0.02))

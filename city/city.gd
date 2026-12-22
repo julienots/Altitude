@@ -3,6 +3,10 @@ class_name City extends Node3D
 signal load_progress(ratio: float)
 const Ciel := preload("res://city/ciel.gd")
 const Secteurs := preload("res://city/secteurs.gd")
+const Reseau := preload("res://city/reseau.gd")
+const Circulation := preload("res://city/circulation.gd")
+const Decor := preload("res://city/decor.gd")
+const Passants := preload("res://city/passants.gd")
 var spawn_point := Transform3D(Basis(), Vector3(0, 6.2, 60))
 var time_of_day: float:
 	get: return sky.hour
@@ -13,11 +17,16 @@ var sky: Ciel = Ciel.new()
 var sectors: Secteurs = Secteurs.new()
 var data: Dictionary            # fiche générale (bâtiments, rues, lieux…)
 var sea: MeshInstance3D
+var reseau := Reseau.new()
+var trafic: Circulation = Circulation.new()
+var decor: Decor = Decor.new()
+var passants: Passants = Passants.new()
 var _focus := Vector3.ZERO
 
 func setup() -> void:
 	load_progress.emit(0.0)
-	data = load("res://city/data/ville.res").get_meta("d")
+	data = Secteurs.Paquet.fiche(load("res://city/data/ville.res")); var q: int = clampi(int(Game.settings.get("qualite", 1)), 0, 2)
+	reseau.setup(data); _qualite(q)
 	sectors.info = data.batiments
 	sectors.setup(PackedVector3Array(data.teintes))
 	add_child(sectors)
@@ -31,10 +40,17 @@ func setup() -> void:
 	await sectors.load_base(PackedStringArray(data.bases))
 	var rel: Dictionary = Secteurs.Paquet.lire(load("res://city/data/relief.res"))
 	sectors._mesh(self, rel.m.relief, sectors.mats.relief, Vector3.ZERO)
-	_sea()
-	sky.apply(true)
+	_sea(); load_progress.emit(0.84)
+	add_child(trafic); trafic.setup(data, sectors); add_child(decor); decor.setup(data, sectors, trafic); add_child(passants); passants.setup(reseau, trafic, sectors)
+	sky.apply(true); load_progress.emit(0.93)
+	trafic.remplir(spawn_point.origin); passants.remplir(spawn_point.origin); decor.update(spawn_point.origin, Vector3.ZERO, 0.0, sky.night, 0.0, true)
 	sectors.update(spawn_point.origin, 0.0, true); sectors.update(spawn_point.origin, 0.0, true)
 	load_progress.emit(1.0)
+
+func _qualite(q: int) -> void:
+	trafic.cible = [26, 40, 54][q]; passants.max_avatars = [5, 9, 14][q]; passants.cible = [36, 60, 84][q]; decor.portee = [0.7, 1.0, 1.25][q]; sectors.detail_radius = [62.0, 85.0, 110.0][q]
+	sky.sun.directional_shadow_max_distance = [80.0, 115.0, 140.0][q]; sky.env.glow_enabled = q > 0
+	get_viewport().get_tree().root.positional_shadow_atlas_size = 0 if q == 0 else 1024
 
 func _sea() -> void:
 	# anneaux de plus en plus lâches, recentrés sous la caméra
@@ -74,6 +90,7 @@ func update_focus(p: Vector3, velocity: Vector3) -> void:
 	var dt := get_process_delta_time()
 	sectors.update(p + velocity * 0.6, dt)
 	var c := get_viewport().get_camera_3d()
+	trafic.nuit = sky.night; trafic.update(p, velocity, c); passants.update(p, c, sky.night, sky.wet); decor.update(p, velocity, dt, sky.night, sky.wet)
 	if sea: var q := c.global_position if c else p; sea.position = Vector3(snappedf(q.x, 4.0), 0, snappedf(q.z, 4.0))
 
 func _process(dt: float) -> void:
@@ -84,20 +101,23 @@ func floor_height(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP, Vector3(p.x, -50, p.z), 1)
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	return r.position.y if r else 0.0
-func district(_p: Vector3) -> String: return "Port Azur"
-func street_name(_p: Vector3) -> String: return "Avenue du Parc"
-func surface(_p: Vector3) -> StringName: return &"asphalte"
-func water_height(_p: Vector3) -> float: return 0.0
+func district(p: Vector3) -> String: return reseau.district(p)
+func street_name(p: Vector3) -> String: return reseau.street_name(p)
+func surface(p: Vector3) -> StringName: return reseau.surface(p, _ground(p))
+func _ground(p: Vector3) -> float: return reseau.nodes[reseau.proche(p)].y if absf(p.x) < 1300.0 and p.y > 6.5 else 6.0
+func water_height(p: Vector3) -> float: return 5.86 if _bassin(p) else 0.0
+func _bassin(p: Vector3) -> bool: return p.y > 4.0 and p.y < 7.0 and Vector2((p.x + 315.0) / 30.0, (p.z - 195.0) / 17.0).length() < 1.0 and reseau.sol(p) == &"eau"
 func set_time(h: float, duration := 0.0) -> void: sky.set_hour(h, duration)
 func set_weather(w: StringName, duration := 4.0) -> void: weather = w; sky.set_weather(w, duration)
 func place(id: StringName) -> Transform3D:
 	var l: Dictionary = data.lieux.get(String(id), {})
 	if l.is_empty(): push_warning("lieu inconnu : %s" % id); return spawn_point
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(l.cap)), Vector3(l.x, l.y, l.z))
-func random_street_point(c: Vector3, rmin: float, rmax: float) -> Vector3:
-	var a := randf() * TAU
-	return Vector3(c.x, 6, c.z) + Vector3(cos(a), 0, sin(a)) * randf_range(rmin, rmax)
-func path_on_sidewalks(a: Vector3, b: Vector3) -> PackedVector3Array: return PackedVector3Array([a, b])
-func scare(_p: Vector3, _radius: float) -> void: pass
+func random_street_point(c: Vector3, rmin: float, rmax: float) -> Vector3: return reseau.trottoir(c, rmin, rmax)
+func path_on_sidewalks(a: Vector3, b: Vector3) -> PackedVector3Array: return reseau.path(a, b)
+func path_on_roads(a: Vector3, b: Vector3) -> PackedVector3Array: return trafic.itineraire(a, b)
+func scare(p: Vector3, radius: float) -> void: trafic.effrayer(p, radius)
+func affoler(p: Vector3, r: float) -> void: passants.affoler(p, r)
+func conducteur(x: Transform3D) -> void: passants.conducteur(x)
 func map_texture() -> Texture2D: return load("res://city/tex/plan.png")
 func world_to_map(p: Vector3) -> Vector2: return Vector2(p.x + 1280.0, p.z + 1120.0) / 2240.0

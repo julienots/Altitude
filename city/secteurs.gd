@@ -31,6 +31,9 @@ func setup(teintes: PackedVector3Array) -> void:
 	mats.ajoure = shader_material("ajoure", p); mats.ajoure_masse = shader_material("ajoure", p); mats.ajoure_masse.set_shader_parameter("masse", true)
 	mats.sol = shader_material("sol", {"mat_c": mc, "mat_n": mn}); mats.sol.set_meta(&"temps", true)
 	mats.relief = shader_material("relief", {"mat_c": mc, "mat_n": mn}); mats.ombre = shader_material("ombre_portee")
+	mats.voiture = shader_material("voiture"); mats.tache = shader_material("tache"); mats.arbre = shader_material("arbre", {"feuillage": load("res://city/tex/feuillage.png")}); mats.arbre_loin = shader_material("arbre_loin", {"atlas": load("res://city/tex/arbres_loin.png")})
+	mats.halo = shader_material("halo"); mats.oiseau = shader_material("oiseau"); mats.foule = shader_material("foule"); mats.pluie = shader_material("pluie")
+	for k in ["arbre", "oiseau", "foule", "pluie"]: mats[k].set_meta(&"temps", true)
 
 func common(monde: Texture2D, lampes: Texture2D, ombre: Texture2D) -> Array[ShaderMaterial]:
 	var l: Array[ShaderMaterial] = []
@@ -39,7 +42,7 @@ func common(monde: Texture2D, lampes: Texture2D, ombre: Texture2D) -> Array[Shad
 	return l
 
 func _mesh(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) -> MeshInstance3D:
-	var i := MeshInstance3D.new(); i.mesh = mesh; i.material_override = mat; i.position = pos; i.cast_shadow = shadow; parent.add_child(i); return i
+	var i := MeshInstance3D.new(); i.mesh = mesh; i.material_override = mat; i.position = pos; i.layers = 2; i.cast_shadow = shadow; parent.add_child(i); return i
 
 func load_base(files: PackedStringArray) -> void:
 	for f in files: ResourceLoader.load_threaded_request("res://city/data/" + f)

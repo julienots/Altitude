@@ -122,8 +122,19 @@ def _(o): o.ring(0,0,[(.055,0),(.05,.1),(.04,.12),(.04,.88),(.055,.9),(.055,.96)
 def _(o):
     for s in(-1,1): o.q2([(0,0,-.10),(0,0,.12),(s*.55,.02,.10),(s*.5,.02,-.02)],(0,1,0),PE,P_NEUTRE,1,col=[.80,.80,.80]); o.q2([(0,-.01,-.10),(0,-.01,.12),(s*.55,.01,.10),(s*.5,.01,-.02)],(0,-1,0),PE,P_NEUTRE,1,col=[.9,.9,.9]); o.q2([(s*.4,.022,-.015),(s*.4,.022,.10),(s*.55,.022,.10),(s*.5,.022,-.02)],(0,1,0),PE,P_NEUTRE,1,col=[.12,.12,.13])
     o.beam((0,0,-.24),(0,0,.24),.09,.08,PE,P_NEUTRE,1,[.92,.92,.90]); o.beam((0,.02,-.32),(0,.02,-.22),.05,.05,PE,P_NEUTRE,1,[.92,.92,.90]); o.beam((0,.01,-.38),(0,.01,-.32),.02,.02,PE,P_NEUTRE,1,[.85,.6,.15])
+def silhouette():
+    """Passant lointain : 9 volumes ; CUSTOM0 = (zone de couleur, balancement, côté, 0) lus par le shader foule."""
+    M=Mesh()
+    def tr(P,n,zone,bal,cote,sx=1.):
+        a=np.linspace(0,2*np.pi,n+1)
+        for (r0,x0,y0,z0),(r1,x1,y1,z1) in zip(P[:-1],P[1:]):
+            for i in range(n):
+                q=np.array([(x0+math.cos(a[i])*r0*sx,y0,z0+math.sin(a[i])*r0),(x0+math.cos(a[i+1])*r0*sx,y0,z0+math.sin(a[i+1])*r0),(x1+math.cos(a[i+1])*r1*sx,y1,z1+math.sin(a[i+1])*r1),(x1+math.cos(a[i])*r1*sx,y1,z1+math.sin(a[i])*r1)]); nn=np.array([(math.cos(a[k]),.1,math.sin(a[k])) for k in(i,i+1,i+1,i)]); M.add(q,nn,q[:,:2],[[0,1,2],[0,2,3]],col=(.735,.735,.735,.9),cus=(zone,bal,cote,0))
+    for s in(0,1):
+        x=.095*(1 if s else -1); tr([(.075,x,.92,0),(.058,x,.5,.0),(.042,x,.09,0)],5,1,1,s); tr([(.05,x,.10,-.09),(.05,x,.02,-.09),(.001,x,.0,-.05)],4,3,1,s,1.); X=.215*(1 if s else -1); tr([(.052,X*.93,1.42,0),(.042,X*1.08,1.14,0),(.032,X*1.12,.86,-.04)],5,0,2,s); tr([(.036,X*1.12,.86,-.04),(.03,X*1.12,.76,-.05),(.001,X*1.12,.74,-.05)],4,2,2,s)
+    tr([(.12,0,.88,0),(.115,0,1.05,0),(.135,0,1.32,0),(.10,0,1.46,0),(.05,0,1.5,0)],8,0,0,0,1.45); tr([(.05,0,1.48,0),(.05,0,1.56,0)],5,2,0,0); tr([(.045,0,1.53,-.02),(.088,0,1.61,-.01),(.092,0,1.69,0)],7,2,0,0,.85); tr([(.098,0,1.66,.015),(.095,0,1.74,.015),(.05,0,1.785,.01),(.001,0,1.79,.01)],7,4,0,0,.88); return M
 if __name__=="__main__":
     pk=Pack(TMP+"/objets"); tot=0
     for n,f in OBJ.items():
         o=Obj(fer="26302f" if n not in("abribus","mupi8") else "3a4044",volet="3f5648",trim="b9b8ae"); f(o); D,F,AD,AF=o.finish(); pk.add("objets",n+"_o",D.arrays()); pk.add("objets",n+"_a",AD.arrays()) if AD.count else None; t=D.tris+AD.tris; tot+=t; print(n,t,end="  ")
-    pk.close(); print("\ntotal",tot)
+    m=silhouette(); pk.add("objets","silhouette",m.arrays()); print("silhouette",m.tris); pk.close(); print("\ntotal",tot)
