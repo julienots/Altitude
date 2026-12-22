@@ -464,3 +464,18 @@ func essai_lumiere() -> void:
 	await bande("lum_a", [0.1, 0.2], func(): pass)
 	s.shadow_enabled = false
 	await bande("lum_b", [0.1, 0.2], func(): pass)
+
+func essai_transfo_fin() -> void:
+	vider()
+	transfo.instant(false)
+	cadre(Vector3(0.35, 1.72, -1.45), Vector3(0, 1.45, 0), 48)
+	await attendre(0.2)
+	await bande("transfo_fin", [0.45, 1.3, 2.12, 2.6], func(): transfo.toggle(true), Callable(), 2)
+
+func essai_transfo_retour() -> void:
+	vider()
+	transfo.instant(true)
+	cadre(Vector3(0.9, 1.5, -2.35), Vector3(0, 1.02, 0), 50)
+	await attendre(0.2)
+	await bande("transfo_retour", [0.3, 0.6, 0.9, 1.2, 1.5, 1.9], func(): transfo.toggle(false))
+	transfo.instant(true)

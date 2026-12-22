@@ -30,10 +30,11 @@ void fragment() {
 	float d = n1 * 0.68 + n2 * 0.42;
 	float bas = smoothstep(0.0, 0.22, st.y) * smoothstep(1.0, 0.82, st.y);
 	float seuil = mix(0.12, 0.58, age);
-	float op = smoothstep(seuil, seuil + 0.42, d) * f * f * (1.6 - 0.6 * f) * bas;
+	float op = smoothstep(seuil, seuil + 0.34, d) * f * f * (1.6 - 0.6 * f) * bas;
 	float rase = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));   // pas de feuillet vu par la tranche
 	op *= smoothstep(0.04, 0.5, rase);
-	ALBEDO = teinte.rgb * mix(0.72, 1.12, n2);
+	// creux sombres, crêtes claires : le rouleau se détache même sur un sol de sa couleur
+	ALBEDO = teinte.rgb * mix(0.42, 1.55, smoothstep(0.25, 0.75, n2 * 0.6 + n1 * 0.4)) * mix(0.62, 1.1, sin(st.y * PI));
 	NORMAL = normalize(nv + vec3(n1 - 0.5, n2 - 0.5, 0.0) * 1.5);
 	ALPHA = clamp(op * teinte.a * smoothstep(0.0, 0.04, age) * pow(1.0 - age, 1.3) * smoothstep(0.3, 1.8, -VERTEX.z), 0.0, 1.0);
 	ROUGHNESS = 1.0;

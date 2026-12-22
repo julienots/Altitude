@@ -20,7 +20,8 @@ void vertex() {
 	float l = length(s);
 	s = l > 0.02 ? s / l : vec3(1.0, 0.0, 0.0);
 	float pix = -q.z * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
-	float w = max(rayon * serre, abs(pix) * 9.0);
+	float bout = L * (1.0 - x);
+	float w = max(rayon * serre, abs(pix) * 9.0) * (1.0 + 0.8 * exp(-bout * 6.0));   // le jet s'écrase sur l'obstacle
 	VERTEX = q + s * (UV.y - 0.5) * 2.0 * w;
 	uvr = vec3(x * L, (UV.y - 0.5) * 2.0, L);
 	proche = smoothstep(0.15, 0.9, -q.z);
@@ -41,5 +42,7 @@ void fragment() {
 	float tir = 0.92 + 0.08 * sin(t * 113.0) + 0.12 * (n1 - 0.5);
 	float e = (coeur * (1.55 + mach * 0.8) + gaine * 0.62 + meches * 0.42 + voile) * tir * force;
 	e *= smoothstep(1.0, 0.82, r);
+	float bout = uvr.z - x;
+	e *= smoothstep(-0.02, 0.16 + 0.18 * n2, bout) * (1.0 + 0.5 * exp(-bout * 4.0));
 	ALBEDO = incandescence(e) * proche * smoothstep(0.0, 0.12, force);
 }

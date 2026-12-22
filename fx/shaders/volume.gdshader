@@ -34,7 +34,12 @@ void vertex() {
 		repere = vec4(c, d, -d, c);
 		vec3 q = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 		vec2 coin = (UV * 2.0 - 1.0) * vec2(1.0, -1.0);
-		q.xy += (coin.x * repere.xy + coin.y * repere.zw) * s;
+		vec2 o = (coin.x * repere.xy + coin.y * repere.zw) * s;
+		// une bouffée lancée s'étire le long de sa course, puis redevient ronde en freinant
+		vec2 vv = (mat3(VIEW_MATRIX) * v).xy;
+		float vit = length(vv);
+		if (vit > 0.5) o += vv / vit * dot(o, vv / vit) * min(vit * exp(-k * t) * 0.16, 1.5);
+		q.xy += o;
 		// un peu vers la caméra : le volume ne s'enfonce pas dans le mur qui le porte
 		q *= 1.0 - min(0.35 * s / max(-q.z, 0.3), 0.3);
 		float f = boucle ? mod(t * cadence + INSTANCE_CUSTOM.x * 10.0 + 640.0, 64.0) : pow(u, hate) * 62.99;

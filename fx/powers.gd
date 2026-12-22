@@ -156,7 +156,10 @@ func _finir() -> void:
 	active = &""
 	match p:
 		&"solaire":
-			if FX.courant: FX.courant.couper_rayons()
+			if FX.courant:
+				FX.courant.couper_rayons()
+				if _dernier != Vector3.INF: FX.courant.trace(FX.Trace.BRULURE, _dernier + _derniere_n * 0.002, _derniere_n, 0.95, 40.0, 1.9)
+				_dernier = Vector3.INF
 			Sound.at(&"solaire_fin", _centre())
 		&"metal": _lancer()
 		&"onde":
@@ -282,7 +285,8 @@ func _solaire(dt: float) -> void:
 		if h:
 			var nn: Vector3 = h.normal
 			fx.impact(&"beam", _bout, nn, f)
-			fx.eclair(_bout + nn * 0.08, 0.5, 1.5, 0.10, Color(1.0, 0.70, 0.36, 0.95))
+			fx.eclair(_bout + nn * 0.10, 0.9, 1.9, 0.11, Color(1.0, 0.66, 0.32, 2.0))
+			fx.etincelles(_bout, (nn + _dir_rayon.bounce(nn)) * 0.5, 7, 11.0, 0.5, Color(1, 1, 1, 1), 0.9, Vector3.ZERO, 0.007)
 			fx.lumiere(_bout + nn * 0.45, Color(1.0, 0.62, 0.30), 4.5 * f, 8.0, 0.16)
 			_marquer(h, fx)
 

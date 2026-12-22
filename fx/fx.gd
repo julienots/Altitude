@@ -369,7 +369,9 @@ func impact(kind: StringName, point: Vector3, normal: Vector3, strength := 1.0) 
 					debris(point + Vector3.UP * 0.1, n, int(5 * s), &"beton")
 					couronne(point, 0.6, 9.0 * s, int(10 * s), 0.8 * s, c, 2.4, 0.05)
 			else:
-				for i in _nb(int(6 + 4 * s)): volute(point + n * 0.1, _autour(n, 0.7) * 3.2 * s, 0.22, 1.5 * s, _g.randf_range(0.9, 1.9), c, 2.4, 0.2)
+				for i in _nb(int(9 + 5 * s)):
+					var k := _g.randf()
+					volute(point + n * 0.08, _autour(n, 0.55 + 0.5 * k) * lerpf(9.0, 2.5, k) * s, 0.16, lerpf(0.9, 1.9, k) * s, _g.randf_range(0.5, 1.5), Color(pous.r * 0.85, pous.g * 0.85, pous.b * 0.85, lerpf(0.42, 0.22, k)), 4.2, 0.55)
 				gravats(point + n * 0.05, n, int(24 * s), 5.0 * s, 0.06, pous * 0.8)
 				debris(point + n * 0.15, n, int(3 * s), &"beton")
 				trace(Trace.ECLAT, point, n, 0.7 + 0.9 * s, 45.0)
@@ -414,6 +416,7 @@ func impact(kind: StringName, point: Vector3, normal: Vector3, strength := 1.0) 
 
 func explosion(point: Vector3, radius: float, power: float) -> void:
 	var r := maxf(radius, 0.8)
+	var dure := clampf(r / 3.0, 0.42, 1.0)      # une petite charge ne bouche pas la vue longtemps
 	var sol := hauteur_sol(point, r * 1.6 + 1.0)
 	var bas := point.y - sol < r * 1.5
 	var rel := sol - point.y if bas else -99.0
@@ -422,15 +425,15 @@ func explosion(point: Vector3, radius: float, power: float) -> void:
 	eclair(point, r * 1.6, r * 4.6, 0.11, Color(1.0, 0.86, 0.62, 1.4))
 	lumiere(point + Vector3.UP * r * 0.35, Color(1.0, 0.56, 0.24), 7.0 * minf(power, 1.6), r * 6.0 + 5.0, 0.75)
 	onde(point, r * 0.35, r * 3.4, 0.36, 1.2, 0.35)
-	naitre(&"explosion", point + Vector3.UP * r * 0.75, Vector3.UP * 0.9, 4.6, 0.8, r * 2.9, r * 4.0, -0.25, Color(0.13, 0.12, 0.11, 1.0), _g.randf_range(-0.35, 0.35), 0.0, rel - r * 0.75 if bas else -99.0, 1.25)
+	naitre(&"explosion", point + Vector3.UP * r * 0.75, Vector3.UP * 0.9, 4.6 * dure, 0.8, r * 2.9, r * 4.0, -0.25, Color(0.13, 0.12, 0.11, 1.0), _g.randf_range(-0.35, 0.35), 0.0, rel - r * 0.75 if bas else -99.0, 1.25)
 	if qualite() > 0:
 		var d := _dans_disque(r * 0.6)
-		naitre(&"explosion", point + d + Vector3.UP * r * 0.15, d.normalized() * 1.6 + Vector3.UP * 0.9, 3.8, 1.5, r * 1.7, r * 2.6, -0.3, Color(0.10, 0.095, 0.09, 0.95), _g.randf_range(-1.2, 1.2), 0.0, rel - r * 0.15 if bas else -99.0, 1.1, 0.06)
+		naitre(&"explosion", point + d + Vector3.UP * r * 0.15, d.normalized() * 1.6 + Vector3.UP * 0.9, 3.8 * dure, 1.5, r * 1.7, r * 2.6, -0.3, Color(0.10, 0.095, 0.09, 0.95), _g.randf_range(-1.2, 1.2), 0.0, rel - r * 0.15 if bas else -99.0, 1.1, 0.06)
 	for i in _nb(5):
 		var v := _autour(Vector3.UP * 0.5, 0.8)
 		naitre(&"boule", point + v * r * 0.4, v * r * 2.4, _g.randf_range(0.45, 0.85), 2.6, r * 0.8, r * 1.7, -1.0, Color(0.07, 0.065, 0.06, 0.85), _g.randf() * TAU, 0.0, -99.0, 1.2, _g.randf() * 0.12)
 	for i in _nb(4):
-		volute(point + _dans_disque(r * 0.5) + Vector3.UP * r * 0.5, Vector3.UP * _g.randf_range(1.0, 2.4) + _dans_disque(1.0), r * 1.3, r * 2.8, _g.randf_range(3.6, 6.0), Color(0.09, 0.085, 0.08, 0.5), 0.7, -0.35, -99.0, _g.randf_range(0.1, 1.1))
+		volute(point + _dans_disque(r * 0.5) + Vector3.UP * r * 0.5, Vector3.UP * _g.randf_range(1.0, 2.4) + _dans_disque(1.0), r * 1.3, r * 2.8, _g.randf_range(3.6, 6.0) * dure, Color(0.09, 0.085, 0.08, 0.5), 0.7, -0.35, -99.0, _g.randf_range(0.1, 1.1))
 	etincelles(point, Vector3.UP * 0.35, 46, r * 5.0 + 5.0, 1.3, Color(1, 1, 1, 1), 1.0, Vector3.ZERO, 0.012)
 	braises(point + Vector3.UP * r * 0.5, r, 16, 2.2, 2.6)
 	gravats(point, Vector3.UP * 0.6, 34, r * 3.0 + 3.0, 0.09, Color(0.08, 0.075, 0.07), &"gravats", 1.2, 0.9)
