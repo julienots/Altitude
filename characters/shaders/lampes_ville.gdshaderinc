@@ -4,15 +4,14 @@ global uniform sampler2D ville_lampes : source_color, filter_linear_mipmap, repe
 global uniform float ville_nuit;
 vec3 _lampe(vec2 p) { vec3 l = textureLod(ville_lampes, p / 1792.0 + 0.5, 0.0).rgb; return l * l; }
 vec3 eclairage_lampes(vec3 v, vec3 n, vec3 vue, mat4 inv_vue, vec3 albedo, float rugosite, float metal) {
-	if (ville_nuit < 0.01) return vec3(0.0);
 	vec3 w = (inv_vue * vec4(v, 1.0)).xyz;
 	vec3 nw = normalize(mat3(inv_vue) * n), vw = normalize(mat3(inv_vue) * vue);
-	// Lueur de la ville renvoyée par les nuages : elle remplit les ombres et détache la silhouette, même loin des lampes.
+	// Lueur de la ville renvoyée par les nuages : elle remplit les ombres et détache la silhouette, même loin des lampes ou à contre-jour.
 	float rasant = 1.0 - clamp(dot(nw, vw), 0.0, 1.0);
 	float ciel_haut = 0.55 + 0.45 * nw.y;
-	vec3 ciel = ville_nuit * vec3(0.62, 0.74, 1.0) * ciel_haut * (albedo * (1.0 - metal * 0.6) * 0.34 + 0.006 + 0.085 * rasant * rasant * rasant);
+	vec3 ciel = max(ville_nuit, 0.42) * vec3(0.62, 0.74, 1.0) * ciel_haut * (albedo * (1.0 - metal * 0.6) * 0.34 + 0.006 + 0.085 * rasant * rasant * rasant);
 	float haut = exp(-max(w.y - 7.5, 0.0) * 0.17) * step(5.0, w.y);
-	if (haut < 0.01) return ciel;
+	if (haut < 0.01 || ville_nuit < 0.01) return ciel;
 	vec3 l0 = _lampe(w.xz);
 	const float ECART = 4.0;
 	const vec3 GRIS = vec3(0.3, 0.6, 0.1);
