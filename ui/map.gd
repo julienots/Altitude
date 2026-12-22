@@ -5,6 +5,7 @@ const Overlay := preload("res://ui/overlay.gd")
 const World := preload("res://missions/world.gd")
 const Lore := preload("res://missions/lore.gd")
 signal closed
+var _plan: Texture2D
 var zoom := 1.0
 var center := Vector2(0.5, 0.5)     # 0..1 sur la carte
 var chosen := {}
@@ -116,7 +117,9 @@ func places() -> Array:
 func _draw() -> void:
 	if Game.city == null: return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.085, 0.115, _a))
-	var tex := Game.city.map_texture()
+	# Le dessin ne garde pas la texture en vie : sans cette référence, elle serait libérée aussitôt et la carte resterait blanche.
+	if _plan == null: _plan = Game.city.map_texture()
+	var tex := _plan
 	var r := Rect2(_to_screen(Vector2.ZERO), Vector2.ONE * _side())
 	if tex: draw_texture_rect(tex, r, false, Color(0.86, 0.88, 0.9, _a))
 	else: _grid(r)
