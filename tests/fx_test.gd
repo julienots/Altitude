@@ -331,6 +331,7 @@ func _generiques() -> void:
 	ok(fx._cone.global_basis.is_finite() and fx._base_vers(Vector3.ZERO) == Basis.IDENTITY, "vitesse nulle pendant le mur du son")
 	for d in [Vector3.UP, Vector3.DOWN, Vector3.FORWARD]: ok(fx._base_vers(d).is_finite() and absf(fx._base_vers(d).determinant()) > 0.9, "base vers %s" % d)
 	_brouillard()
+	await _qualites()
 	await tours(1.0)
 	var posee := false
 	for d in fx._debris: if not d.freeze and d.position.y < 1.0: posee = true
@@ -374,3 +375,20 @@ func _brouillard() -> void:
 	get_world_3d().environment = avant
 	fx._suivre_brume()
 	ok(m.get_shader_parameter(&"brume_loi").x == 0.0, "brouillard levé")
+
+## Les trois niveaux de qualité : tous les effets passent, et le nombre de particules suit le réglage.
+func _qualites() -> void:
+	var avant: int = Game.settings.qualite
+	var nes: Array[int] = []
+	for q in 3:
+		Game.settings.qualite = q
+		var n := 0
+		for l in fx.lots.values(): n -= l.emis
+		fx.explosion(Vector3(0, 1, -6), 3.0, 1.0)
+		for k in [&"concrete", &"metal", &"ice", &"fire", &"water"]: fx.impact(k, Vector3(2, 0, -4), Vector3.UP, 1.0)
+		for l in fx.lots.values(): n += l.emis
+		nes.append(n)
+		await tours(0.1)
+	Game.settings.qualite = avant
+	print("particules nées par qualité : ", nes)
+	ok(nes[0] < nes[1] and nes[1] < nes[2], "la qualité règle le nombre de particules")
