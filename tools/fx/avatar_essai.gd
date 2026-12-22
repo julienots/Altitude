@@ -46,7 +46,7 @@ func play(a: StringName, _s := 1.0, _b := 0.12) -> float:
 func current_action() -> StringName: return _act
 func stop_action(_b := 0.2) -> void: _act = &""
 
-func _os(n: String, e: Vector3) -> void:
+func _plier(n: String, e: Vector3) -> void:
 	var i := sk.find_bone(n)
 	sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion.from_euler(e))
 
@@ -74,7 +74,7 @@ func _process(dt: float) -> void:
 				var x := 0.18 if c[0] == "L" else -0.18
 				viser("Arm" + c[0], "Elbow" + c[0], Vector3(x, -1, -0.8 * s))
 				viser("Elbow" + c[0], "Wrist" + c[0], Vector3(-x, -0.25, -0.8 * s + 1.0))
-			_os("Spine", Vector3(0.18, 0, 0))
+			_plier("Spine", Vector3(0.18, 0, 0))
 		&"chute", &"vol":
 			for c in [["L", 1.0], ["R", -1.0]]:
 				viser("Arm" + c[0], "Elbow" + c[0], Vector3(c[1] * 0.9, 0.35 + 0.1 * sin(t), -0.1))

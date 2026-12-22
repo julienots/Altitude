@@ -37,6 +37,14 @@ void fragment() {
 	vec2 org = vec2(mod(info.x, 4.0), floor(info.x / 4.0)), ech = vec2(0.25, 0.5), u = st;
 	bool long_ = bande.x > 0.0;
 	if (long_) u.x = fract(u.x * bande.x);
+	float serpente = 0.5, coeur = 0.5;
+	if (long_) {   // sillon fondu : le bruit du monde casse la répétition du motif
+		vec2 m = vec2(monde.x + monde.z, monde.y + monde.z * 0.37);
+		serpente = texture(bruit, m * 0.55).g;
+		coeur = texture(bruit, m * 1.7 + 0.31).g;
+		u.y += (serpente - 0.5) * 0.34;
+		u.x = fract(u.x + serpente * 0.9);
+	}
 	vec3 o = normalize(oeil);
 	float h = textureLod(traces_n, (clamp(u, 0.01, 0.99) + org) * ech, 1.0).b - 0.5;
 	u += o.xy * vec2(1.0, -1.0) * h * 0.11;
@@ -50,6 +58,11 @@ void fragment() {
 		float ordre = abs(info.x - 4.0) < 0.5 ? a.b : length(st - 0.5) * 1.9;
 		vis = 1.0 - smoothstep(info.y * 1.12 - 0.10, info.y * 1.12, ordre);
 		front = vis * (1.0 - smoothstep(0.0, 0.14, info.y * 1.12 - ordre));
+	}
+	if (long_) {
+		float axe = abs(st.y - 0.5 + (serpente - 0.5) * 0.34) * 2.0;
+		a.b = mix(a.b, smoothstep(0.62, 0.05, axe + (coeur - 0.5) * 0.7), 0.75);
+		a.a *= smoothstep(1.0, 0.55, axe + (coeur - 0.5) * 0.5);
 	}
 	ALBEDO = a.r * teinte.rgb;
 	ROUGHNESS = a.g;

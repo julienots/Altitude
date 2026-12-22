@@ -9,6 +9,12 @@ one() {
   export XDG_DATA_HOME="$OUT/donnees_$n"; mkdir -p "$XDG_DATA_HOME"
   if grep -q '^extends SceneTree' "$1"; then a=(--script "$1"); else a=(--fixed-fps 60 --script tests/run.gd -- "res://$1" $volet); fi
   timeout "${LIMITE:-900}" "$GODOT" --headless "${a[@]}" > "$OUT/$n.log" 2>&1; c=$?
+  # En accéléré, le serveur audio de Godot 4.7.2 peut lire un réglage de bus déjà libéré (gardé deux images seulement :
+  # audio_server.cpp, bus_details_graveyard). Un plantage du moteur est donc annoncé, puis rejoué une seule fois.
+  if [ $c -eq 134 ] || [ $c -eq 139 ]; then
+    cp "$OUT/$n.log" "$OUT/$n.plantage.log"; echo "PLANTAGE DU MOTEUR $n (code $c), relancé une fois : $OUT/$n.plantage.log"
+    timeout "${LIMITE:-900}" "$GODOT" --headless "${a[@]}" > "$OUT/$n.log" 2>&1; c=$?
+  fi
   # Une erreur de script compte comme un échec, même si le test sort à 0.
   e=$(grep -c 'SCRIPT ERROR' "$OUT/$n.log")
   [ $c -eq 0 ] && [ "$e" -eq 0 ] && r=OK || r=ÉCHEC
