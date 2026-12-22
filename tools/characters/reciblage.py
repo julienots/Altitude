@@ -98,6 +98,11 @@ def ik_jambe(G, P, c, cible, ref):
         for t in range(len(G)): G[t, i] = qmul(qbetween(o[t], nw[t]), G[t, i])
     aim(a, K-H, K2-H); aim(b, A-K, A2-K2); P[:, b] = K2; P[:, f] = A2; P[:, to] = A2+qrot(G[:, f], np.broadcast_to(ref.T[to], A2.shape)); return np.linalg.norm(A2-cible, axis=1).max()
 
+def garde_pieds(a, b, ref):
+    """b avec les pieds (place et orientation) de a : on peut animer le bassin sans décoller les appuis"""
+    Ga, Pa = ref.fk(a); b = b.copie(); G, P = ref.fk(b)
+    for c in ('Left', 'Right'): f, to = IDX[c+'Foot'], IDX[c+'Toes']; rt = qmul(qinv(Ga[:, f]), Ga[:, to]); G[:, f] = Ga[:, f]; G[:, to] = qmul(G[:, f], rt); ik_jambe(G, P, c, Pa[:, f], ref)
+    b.lq = S.local(G); return b
 def appuis(ref, m, vmax=.55, hmax=.045, boucle=False, v0=np.zeros(3)):
     """Fenêtres d'appui par pied : balle ou talon bas et lent (vitesse relative au tapis v0)."""
     G, P = ref.fk(m); out = {}
@@ -211,6 +216,20 @@ def aplat(ref, m, ct, frac=(.35, .55)):
         # rotation autour de l'axe transversal du pied, exprimée dans son repère
         x = qrot(qinv(ref.F[f]), np.array([1., 0, 0])); q = np.concatenate([x*np.sin(an/2), [np.cos(an/2)]]); m.lq[:, f] = qmul(m.lq[:, f], np.broadcast_to(q, (m.n, 4)))
     return m
+def cale(ref, r, v, T, fen, nb):
+    """verrouille les appuis d'un cycle déjà calé en phase"""
+    r = r.copie(); r.fps = nb/T; k3 = 3; w = Mouv(np.concatenate([r.lq[:-1]]*k3+[r.lq[-1:]]), np.concatenate([r.hip[:-1]]*k3+[r.hip[-1:]]), r.fps); w.hip = w.hip+np.outer(np.arange(w.n)/w.fps, [0, 0, v]); K = {}
+    for i in range(w.lq.shape[1]): w.lq[:, i] = qcont(w.lq[:, i][:, None])[:, 0]
+    for c in fen:
+        k = np.zeros(w.n, bool)
+        for j in range(-1, 4): k[max(0, int(round((fen[c][0]+j)*nb))):max(0, int(round((fen[c][1]+j)*nb))+1)] = True
+        K[c] = k
+    w = verrouille(ref, w, K, fondu=min(.09, T*.12)); r = Mouv(w.lq[nb:2*nb+1], w.hip[nb:2*nb+1]-np.outer(np.arange(nb, 2*nb+1)/r.fps, [0, 0, v]), nb); r.hip[:, 2] -= r.hip[:, 2].mean(); return ferme(r)
+def entre(ref, a, b, u):
+    """allure intermédiaire : mélange de deux cycles (Mouv, méta) puis appuis reverrouillés à la foulée moyenne"""
+    (A, ma), (B, mb) = a, b; q = B.lq*np.where((A.lq*B.lq).sum(-1, keepdims=True) < 0, -1, 1); r = Mouv(qnorm(A.lq*(1-u)+q*u), A.hip*(1-u)+B.hip*u, A.fps); l = lambda x, y: x*(1-u)+y*u
+    f, T = l(ma['foulee'], mb['foulee']), l(ma['duree'], mb['duree']); fen = {c: [l(x, y) for x, y in zip(ma['appuis'][c], mb['appuis'][c])] for c in ma['appuis']}
+    return cale(ref, r, f/T, T, fen, A.n-1), dict(vitesse=f/T, duree=T, foulee=f, appuis=fen)
 def cycle(ref, m, vitesse=None, tapis=None, nb=32, allonge=1., duree=None):
     """m : exactement une foulée complète (première et dernière image équivalentes), dans le monde ou sur tapis.
     Renvoie un Mouv sur place de nb+1 images couvrant 1 phase, frappe gauche à 0 et droite à 0,5, et ses métadonnées."""
@@ -228,11 +247,6 @@ def cycle(ref, m, vitesse=None, tapis=None, nb=32, allonge=1., duree=None):
     a0 = [a for a, b in segments(ct['Left']) if a >= N*.5][0]; b0 = [a for a, b in segments(ct['Right']) if a > a0][0]; t0, tr = a0/w.fps, (b0-a0)/w.fps
     # recale en phase (frappe droite à 0,5), puis verrouille dans le temps uniforme du jeu : la vitesse d'appui reste exactement celle de la foulée
     ph = np.linspace(0, 1, nb+1); ts = np.interp(ph, [0, .5, 1], [0, tr, T]); r = echant(w, t0+ts); r.hip = r.hip-np.outer(ts, [0, 0, v]); r.hip[:, 2] -= r.hip[:, 2].mean(); r = ferme(r); fen = {}
-    for c in ct: sg = [(a, b) for a, b in segments(ct[c]) if a >= (a0 if c == 'Left' else b0)][0]; fen[c] = [float(np.interp((sg[0]-a0)/w.fps, [0, tr, T], [0, .5, 1])), float(np.interp(((sg[1]-a0)/w.fps), [0, tr, T, T+tr], [0, .5, 1, 1.5]))]
-    r.fps = nb/T; w = tuile(r); K = {}
-    for c in ct:
-        k = np.zeros(w.n, bool)
-        for j in range(-1, 4): k[max(0, int(round((fen[c][0]+j)*nb))):max(0, int(round((fen[c][1]+j)*nb)))] = True
-        K[c] = k
-    w = verrouille(ref, w, K, fondu=min(.09, T*.12)); r = Mouv(w.lq[nb:2*nb+1], w.hip[nb:2*nb+1]-np.outer(np.arange(nb, 2*nb+1)/r.fps, [0, 0, v]), nb); r.hip[:, 2] -= r.hip[:, 2].mean()
+    for c in ct: sg = [(a, b) for a, b in segments(ct[c]) if a >= (a0 if c == 'Left' else b0)][0]; fen[c] = [float(np.interp((sg[0]-a0)/w.fps, [0, tr, T], [0, .5, 1])), float(np.interp(((sg[1]-1-a0)/w.fps), [0, tr, T, T+tr], [0, .5, 1, 1.5]))]
+    r = cale(ref, r, v, T, fen, nb)
     return ferme(r), dict(vitesse=float(v), duree=float(T), foulee=float(v*T), appuis=fen)

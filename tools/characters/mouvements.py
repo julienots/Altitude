@@ -131,8 +131,17 @@ def tout():
     def tapis(nom, m, duree, **k):
         r, meta = cycle(ref, m, tapis=naturelle(m), duree=duree, **k); clip(nom, nivelle(redos(r, 11. if 'sprint' in nom else 0.), 3.), True, loco=True, **meta); print(nom, meta)
     tapis('sprint', coupe(m2m('sprint'), 0, .8, 60), .58)
-    tapis('marche_f', coupe(m2m('walk-female'), 0, 1.333, 60), 1.12)
-    tapis('recul', coupe(m2m('walk-backwards'), 0, .933, 60), .80)
+    # allures intermédiaires : sans elles, le mélange de deux foulées très différentes traînerait les pieds
+    for nom, a, b, u in (('petit_trot', 'marche_vive', 'trot', .5), ('foulee_1', 'course', 'sprint', .34), ('foulee_2', 'course', 'sprint', .67)):
+        x, y = CLIPS[a], CLIPS[b]; r, me = entre(ref, (x[0], x[2]), (y[0], y[2]), u); clip(nom, r, True, loco=True, **me); print(nom, me)
+    # marche féminine et recul : dérivés de la marche capturée (les cycles de bibliothèque patinent pendant l'appui)
+    c, _, me = CLIPS['marche']; t = np.linspace(0, 2*np.pi, c.n); f = c.copie(); f.hip[:, 0] *= 1.25
+    f = garde_pieds(c, ajoute(ajoute(f, 'Hips', [0, 0, 1], 3.2*np.sin(t+.5)), 'Hips', [0, 1, 0], 3.*np.cos(t)), ref)
+    for n, k in (('Spine', -.6), ('Chest', -.4)): f = ajoute(ajoute(f, n, [0, 0, 1], 3.2*k*np.sin(t+.5)), n, [0, 1, 0], 3.*k*np.cos(t))
+    for q, sg in (('Left', -1), ('Right', 1)): f = ajoute(f, q+'UpperArm', [0, 0, 1], -sg*4., 'monde')
+    clip('marche_f', f, True, **me)
+    r = Mouv(c.lq[::-1].copy(), c.hip[::-1].copy(), c.fps); ap = {k: [(-me['appuis'][k][1])%1., (-me['appuis'][k][1])%1.+me['appuis'][k][1]-me['appuis'][k][0]] for k in me['appuis']}
+    clip('recul', nivelle(r, 0.), True, loco=True, vitesse=-me['vitesse'], duree=me['duree'], foulee=-me['foulee'], appuis=ap)
     # --- fuite : haut du corps de la course, bras affolés, coup d'œil en arrière (calé sur la phase des jambes)
     c, _, me = CLIPS['course']; f = amplifie(c, 1.3, c.lq.mean(0)/np.linalg.norm(c.lq.mean(0), axis=-1, keepdims=True)); f = ajoute(ajoute(f, 'Spine', [1, 0, 0], 7.), 'Neck', [0, 1, 0], 16*np.sin(np.linspace(0, 2*np.pi, c.n))); clip('flee', f, True, loco=True, haut=True)
     # --- repos

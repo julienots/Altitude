@@ -53,7 +53,8 @@ func _contrat() -> void:
 	for m in a.suit_meshes + a.civil_meshes:
 		for i in m.mesh.get_surface_count():
 			if not (m.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_CUSTOM0): dit(false, "CUSTOM0 absent de %s" % m.name)
-	for k in 30: a.avance(DT, true)
+	a.stop_action(0.0)
+	for k in 60: a.avance(DT, true)
 	var y := {}
 	for n: StringName in [&"hand_l", &"hand_r", &"head", &"chest", &"hips", &"foot_l", &"foot_r"]:
 		y[n] = a.anchor(n); if not y[n].is_finite(): dit(false, "ancre %s" % n)
@@ -105,18 +106,22 @@ func _appuis() -> void:
 			var a := neuf(l); var pire := 0.0; var pas := [0]; var n := 0
 			a.footstep.connect(func(_f, _p, _s): pas[0] += 1)
 			a.move_velocity = Vector3(0, 0, -v); a.lod = 0
-			var debut := [Vector3.ZERO, Vector3.ZERO]; var pris := [false, false]; var fini := true
+			var chemin := [0.0, 0.0]; var av := [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]; var pris := [false, false]; var fini := true
 			for k in 300:
 				a.global_position.z -= v * DT
 				a.avance(DT, true)
 				if k < 90: continue
 				for i in 2:
-					var sk := a.skeleton; var b: Vector3 = sk.global_transform * (_pose(a, i) * a._post.balle)
+					# chemin parcouru au sol, cumulé sur l'appui, par le point porteur (le plus bas du talon et de la plante)
+					var g := a.skeleton.global_transform * _pose(a, i); var t: Vector3 = g * a._post.talon; var b: Vector3 = g * a._post.plante
 					if not b.is_finite(): fini = false
 					if a._post.appui[i]:
-						if not pris[i]: pris[i] = true; debut[i] = b; n += 1
-						else: pire = maxf(pire, Vector2(b.x - debut[i].x, b.z - debut[i].z).length())
+						if not pris[i]: pris[i] = true; chemin[i] = 0.0; n += 1
+						else:
+							var d: Vector3 = (t - av[i][0]) if t.y < b.y - 0.012 else (b - av[i][1])
+							chemin[i] += Vector2(d.x, d.z).length(); pire = maxf(pire, chemin[i])
 					else: pris[i] = false
+					av[i] = [t, b]
 			dit(fini and pire < 0.03 and n >= 4 and pas[0] >= 4, "%s à %.1f m/s : glissement %.1f cm sur %d appuis, %d pas" % [l, v, pire * 100.0, n, pas[0]])
 			a.free()
 
