@@ -480,7 +480,7 @@ static func aiguilleur() -> Dictionary:
 				"avant": func(r) -> void: Game.player.set_suited(true); r.npc(&"aiguilleur", &"aiguilleur", [&"tour_helion_toit", Vector3(0, 0, -3)], &"", [&"tour_helion_toit", Vector3(0, 0, 8)]),
 				"lignes": [["aiguilleur", "La climatisation."], ["noctis", "Coupez le réacteur, Hélion."], ["aiguilleur", "J'ai passé ma vie à aiguiller des trains, des bateaux, du courant. Vous savez ce qui déraille, à chaque fois ? Quelqu'un."],
 					["aiguilleur", "Plus personne ne déraillera."], ["noctis", "Il y a huit cent mille personnes en bas."], ["aiguilleur", "Justement."]]},
-			{"type": &"boss", "reprise": true, "retour": [&"tour_helion_toit", Vector3(0, 0, 8)], "texte": "Arrête l'Aiguilleur", "genre": &"aiguilleur", "ou": [&"tour_helion_toit", Vector3(0, 0, -3)], "musique": &"boss",
+			{"type": &"boss", "reprise": true, "retour": [&"tour_helion_toit", Vector3(0, 0, 8)], "texte": "Arrête l'Aiguilleur", "genre": &"aiguilleur", "arene": 13.0, "ou": [&"tour_helion_toit", Vector3(0, 0, -3)], "musique": &"boss",
 				"avant": func(r) -> void:
 					Game.player.set_suited(true)
 					if braise_with_us() and r.actor(&"braise") == null: _braise_ally(r, [&"tour_helion_toit", Vector3(-4, 0, 7)]),

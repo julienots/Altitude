@@ -377,7 +377,9 @@ func test_duels() -> void:
 	m._apply_progress()
 	var blows := {}
 	p.damaged.connect(func(h: Hit) -> void: blows[h.kind] = blows.get(h.kind, 0.0) + h.amount)
+	var only := OS.get_environment("BOSS")
 	for d in [[&"chaleur", &"braise"], [&"quai9", &"contremaitre"], [&"zero", &"givre"], [&"aiguilleur", &"aiguilleur"]]:
+		if only != "" and only != String(d[1]): continue
 		var def: Dictionary = m.Story.find(d[0])
 		var at := 0
 		for i in def.etapes.size(): if def.etapes[i].type == &"boss" and def.etapes[i].genre == d[1]: at = i; break
@@ -403,6 +405,7 @@ func test_duels() -> void:
 			var b = m.boss
 			if b and is_instance_valid(b):
 				foe = [b.phase, b.health, b.armor]
+				if t % 600 == 0 and OS.get_environment("DETAIL") != "": print("    %d s : phase %d, vie %.0f, armure %.0f, boss %s état %d, joueur %s état %d vol %s, énergie %.0f" % [t / 60, b.phase, b.health, b.armor, b.global_position.snappedf(0.1), b.state, p.global_position.snappedf(0.1), p.state, p.flying, p.powers.energy])
 				var gap: Vector3 = b.global_position - p.global_position
 				G.camera.yaw = atan2(-gap.x, -gap.z)
 				var flat := Vector2(gap.x, gap.z).length()
@@ -411,6 +414,10 @@ func test_duels() -> void:
 				if danger and t % 3 == 0: G.input.touch_stick = Vector2(1, 0.4); G.input.set_held(&"dodge", true)
 				else: G.input.set_held(&"dodge", false)
 				if gap.y > 3.0 and not p.flying: G.input.set_held(&"up", t % 60 < 40)
+				elif p.flying and gap.y > 1.2:
+					# Éjecté du toit : il remonte en s'écartant du mur, comme le ferait un joueur.
+					G.input.set_held(&"down", false); G.input.set_held(&"up", true)
+					if gap.y > 3.0: G.input.touch_stick = Vector2(0, 0.5)
 				elif p.flying and gap.y < 1.0: G.input.set_held(&"up", false); G.input.set_held(&"down", true)
 				else: G.input.set_held(&"down", false); G.input.set_held(&"up", false)
 				G.input.set_held(&"attack", t % 22 < 3 and flat < 4.0)
