@@ -136,7 +136,7 @@ class Agir extends Base:
 		m().withdraw(run, id)
 		left -= 1
 		if call_back.is_valid(): call_back.call(run)
-		Sound.ui(&"objectif")
+		Sound.ui(&"ui_objectif")
 		if left <= 0: done = true
 	func count() -> String: return "%d / %d" % [total - left, total] if total > 1 else ""
 
@@ -242,7 +242,7 @@ class Porter extends Base:
 		carrying = null
 		saved += 1
 		m().progress.stats.sauves += 1
-		Sound.ui(&"objectif")
+		Sound.ui(&"ui_objectif")
 		if saved >= def.qui.size(): done = true; return
 		for id in def.qui:
 			if run.actor(id) and not run.actor(id).rescued: _offer(id)
@@ -270,7 +270,7 @@ class Anneaux extends Base:
 	func tick(_dt: float) -> void:
 		if i < rings.size() and rings[i].crossed(p()):
 			rings[i].burst()
-			Sound.at(&"anneau", rings[i].global_position, 0.0, 1.0 + 0.04 * i)
+			Sound.at(&"vol_frolement", rings[i].global_position, 0.0, 1.0 + 0.04 * i)
 			i += 1
 			_focus()
 	func end() -> void:

@@ -53,7 +53,7 @@ func destroy() -> void:
 	if Game.fx:
 		Game.fx.explosion(global_position + Vector3.UP * 0.8, 3.0, maxf(0.4, explode))
 		Game.fx.debris(global_position + Vector3.UP * 0.8, Vector3.UP, 14, &"metal")
-	Sound.at(&"explosion_petite", global_position)
+	Sound.at(&"explosion_voiture", global_position)
 	body.visible = false
 	broken.emit(self)
 	get_tree().create_timer(3.0, false).timeout.connect(queue_free)

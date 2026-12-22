@@ -66,7 +66,7 @@ static func glint(e: Enemy, delay: float, hard: bool) -> void:
 	t.tween_property(m, "scale", Vector3.ONE * (1.5 if hard else 1.0), delay * 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	t.tween_property(m, "scale", Vector3.ONE * 0.05, delay * 0.65).set_ease(Tween.EASE_IN)
 	t.tween_callback(m.queue_free)
-	Sound.at(&"alerte_coup", e.chest(), -6.0, 0.8 if hard else 1.0)
+	Sound.at(&"alerte_attaque", e.chest(), -6.0, 0.8 if hard else 1.0)
 
 static func flash(e: Node, at: Vector3) -> void:
 	var m := _quad(Color(1.0, 0.75, 0.4), 0.7)

@@ -78,7 +78,7 @@ func launch(k: StringName) -> void:
 	event_id = k
 	_center = c if not def.has("centre") else def.centre
 	missions.toast.emit(def.titre, def.resume, def.icone)
-	Sound.ui(&"alerte_delit")
+	Sound.ui(&"ui_alerte")
 	event.start(def)
 
 func _hard() -> int: return clampi(int(missions.progress.done.size() / 4.0), 0, 2)
@@ -172,7 +172,7 @@ func _won(def: Dictionary) -> void:
 	missions.progress.gain(def.xp)
 	missions.progress.respect(def.reputation)
 	missions.toast.emit(def.titre + " : réglé", "+%d XP" % def.xp, "check")
-	Sound.ui(&"delit_regle")
+	Sound.ui(&"ui_reussite")
 	_cheer()
 	_close_later()
 
@@ -296,7 +296,7 @@ func _collect(id: StringName) -> void:
 	p.found[id] = true
 	if is_instance_valid(_items[id].node): _items[id].node.queue_free()
 	_items.erase(id)
-	Sound.ui(&"objet_trouve")
+	Sound.ui(&"ui_collecte")
 	match s[1]:
 		&"fragment":
 			p.gain(20)
@@ -358,6 +358,6 @@ func _race_done() -> void:
 		missions.progress.medals[r[0]] = t
 		missions.progress.gain({"or": 60, "argent": 40, "bronze": 25, "": 10}[m])
 	missions.toast.emit("Médaille d'%s" % m if m in ["or", "argent"] else ("Médaille de bronze" if m == "bronze" else "Parcours fini"), clock(t) + ("  nouveau record" if t < best else ""), "trophy")
-	Sound.ui(&"defi_fini")
+	Sound.ui(&"ui_reussite")
 	stop_event()
 	missions.save()

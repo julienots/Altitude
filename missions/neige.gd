@@ -40,7 +40,7 @@ func _ready() -> void:
 	_p.draw_pass_1 = q
 	_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_p)
-	_wind = Sound.loop(&"blizzard", self, -2.0)
+	_wind = Sound.loop(&"glace_blizzard_boucle", self, -2.0)
 	_env = get_world_3d().environment
 	if _env:
 		for k in ["fog_enabled", "fog_light_color", "fog_density", "fog_sky_affect"]: _before[k] = _env.get(k)

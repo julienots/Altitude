@@ -73,7 +73,7 @@ func setup() -> void:
 	world.setup()
 	progress.level_up.connect(func(l: int) -> void:
 		toast.emit("Niveau %d" % l, "Un point de compétence à dépenser.", "star")
-		Sound.ui(&"niveau")
+		Sound.ui(&"ui_niveau")
 		_apply_progress()
 		Game.player.heal(9999.0))
 	progress.reputation_up.connect(func(t: String) -> void: toast.emit(t, "Port Azur te connaît mieux.", "user-bolt"))
@@ -98,6 +98,14 @@ func title_view() -> void:
 	Game.input.enabled = false
 	Sound.music(&"menu")
 	if Game.player.avatar: Game.player.avatar.visible = true
+	# Le héros attend sur le toit de la tour ; la caméra tourne lentement autour de lui et de la ville.
+	Game.player.set_suited(true)
+	place_player(&"tour_helion_toit")
+	Game.player.freeze(true)
+	cinema.play([
+		{"sur": &"joueur", "de": Vector3(2.0, 1.2, 3.8), "a": Vector3(-0.6, 1.5, 4.4), "vise": Vector3(1.5, 1.7, -3), "duree": 16.0, "fov": 44.0, "doux": false},
+		{"sur": &"tour_helion_toit", "de": Vector3(60, 24, 70), "a": Vector3(20, 30, 92), "vise": Vector3(12, -4, 0), "duree": 16.0, "fov": 46.0, "doux": false, "mur": false},
+		{"sur": &"joueur", "de": Vector3(1.2, 1.35, -2.8), "a": Vector3(2.4, 1.5, -2.2), "vise": Vector3(0.9, 1.45, 0), "duree": 14.0, "fov": 34.0, "doux": false}], runner.frame, true)
 
 func has_save() -> bool: return Save.exists()
 
@@ -130,6 +138,7 @@ func continue_game() -> bool:
 	return true
 
 func _begin_play() -> void:
+	cinema.stop()
 	_set_state(State.PLAY)
 	Game.input.enabled = true
 	Game.player.freeze(false)
@@ -197,7 +206,7 @@ func start_mission(id: StringName, at := 0) -> void:
 	unmark(self, &"histoire")
 	clear_interactions(self)
 	mission_started.emit(def)
-	Sound.ui(&"mission")
+	Sound.ui(&"ui_mission")
 	runner.start(def, clampi(at, 0, def.etapes.size() - 1))
 	save()
 
@@ -262,7 +271,7 @@ func _defeat(reason: String, minor: bool) -> void:
 	set_cinema(false)
 	cinema.stop()
 	Sound.music(&"silence")
-	Sound.ui(&"defaite")
+	Sound.ui(&"ui_echec")
 	_set_state(State.DEFEAT)
 	Game.input.enabled = false
 	Game.input.release_all()
@@ -312,7 +321,7 @@ func _next_line() -> void:
 	_line_left = l[2] if l.size() > 2 else clampf(1.1 + String(l[1]).length() * 0.052, 1.8, 7.5)
 	_saying = true
 	line.emit(l[0], l[1], _line_left)
-	Sound.ui(&"voix_radio" if not in_cinema else &"voix")
+	Sound.ui(&"ui_dialogue")
 
 func talking() -> bool: return _saying
 
@@ -336,7 +345,7 @@ func flash(c: Color, d: float) -> void: flashed.emit(c, d)
 
 func quake(n: float) -> void:
 	if Game.fx and Game.camera: Game.fx.shake.emit(n, Game.camera.global_position)
-	Sound.at(&"grondement", Game.player.global_position)
+	Sound.at(&"seisme", Game.player.global_position)
 
 ## Zone de danger au sol, remplie au rythme de l'attaque annoncée.
 func warn_ground(at: Vector3, radius: float, delay: float) -> void:
@@ -491,7 +500,7 @@ func _apply_progress() -> void:
 func buy_skill(s: StringName) -> bool:
 	if not progress.buy(s): return false
 	_apply_progress()
-	Sound.ui(&"competence")
+	Sound.ui(&"ui_reussite")
 	save()
 	return true
 

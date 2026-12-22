@@ -47,7 +47,7 @@ func _ready() -> void:
 		add_child(r)
 		_wheels.append(r)
 	max_health = health
-	_engine = Sound.loop(&"moteur_fourgon", self, -2.0)
+	_engine = Sound.loop(&"voiture_roule_boucle", self, -2.0)
 	rotation.y = heading
 
 static func road(a: Vector3, b: Vector3) -> PackedVector3Array:
@@ -67,7 +67,7 @@ func _stop() -> void:
 	active = false
 	health = 0.0
 	remove_from_group(&"breakables")
-	Sound.at(&"crissement", global_position)
+	Sound.at(&"voiture_freinage", global_position)
 	if Game.fx: Game.fx.explosion(global_position + Vector3.UP * 1.2 + forward() * 2.0, 1.8, 0.3)
 	stopped.emit()
 
@@ -131,4 +131,4 @@ func _fire_back(dt: float) -> void:
 	var b := Bolt.new()
 	b.setup(self, back, (to + Vector3(randf_range(-1, 1), randf_range(-.6, .6), randf_range(-1, 1))).normalized() * 60.0, 6.0, &"bullet")
 	get_parent().add_child(b)
-	Sound.at(&"tir_fusil", back)
+	Sound.at(&"pistolet_tir", back)

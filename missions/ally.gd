@@ -122,4 +122,4 @@ func _fire() -> void:
 	var b := Bolt.new()
 	b.setup(self, from, (_target.chest() - from).normalized() * (34.0 if style == &"feu" else 60.0), power, &"fire" if style == &"feu" else &"bullet")
 	get_parent().add_child(b)
-	Sound.at(&"feu_jet" if style == &"feu" else &"tir_pistolet", from, -3.0)
+	Sound.at(&"feu_boule" if style == &"feu" else &"pistolet_tir", from, -3.0)

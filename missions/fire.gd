@@ -89,7 +89,7 @@ func put_out() -> void:
 	if not burning: return
 	burning = false
 	for p in _parts: p.emitting = false
-	Sound.at(&"vapeur", global_position)
+	Sound.at(&"feu_impact", global_position)
 	if _loop: _loop.stop()
 	if _light: create_tween().tween_property(_light, "light_energy", 0.0, 0.6)
 	extinguished.emit()

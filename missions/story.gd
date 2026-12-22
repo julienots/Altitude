@@ -6,7 +6,7 @@ const Ally := preload("res://missions/ally.gd")
 const NAMES := {
 	"noe": "Noé", "noctis": "Noctis", "samir": "Samir", "maya": "Maya", "ferrand": "Commissaire Ferrand", "braise": "Braise", "ines": "Inès", "givre": "Givre",
 	"anton": "Anton", "helion": "Marc Hélion", "aiguilleur": "L'Aiguilleur", "vidal": "Vidal", "ribes": "Dr Ribes", "garde": "Garde", "civil": "Passant", "civile": "Passante",
-	"gamin": "Gamin", "voyou": "Voyou", "radio": "Radio"}
+	"gamin": "Gamin", "rene": "René", "voyou": "Voyou", "radio": "Radio"}
 const COLORS := {
 	"noe": Color("e9e4d8"), "noctis": Color("e9e4d8"), "samir": Color("8fc3a3"), "maya": Color("e6a6b4"), "ferrand": Color("9fb4d6"), "braise": Color("ff9a5c"), "ines": Color("ff9a5c"),
 	"givre": Color("9fdcff"), "anton": Color("9fdcff"), "helion": Color("c5b3f0"), "aiguilleur": Color("c5b3f0"), "vidal": Color("e0b070")}
@@ -40,7 +40,7 @@ static func _boom(r, where, radius := 6.0, power := 1.0) -> void:
 	if Game.fx:
 		Game.fx.explosion(at + Vector3.UP * 1.5, radius, power)
 		Game.fx.shake.emit(0.9, Game.camera.global_position if Game.camera else at)
-	Sound.at(&"explosion", at)
+	Sound.at(&"explosion_proche", at)
 
 # =====================================================================================================================
 static func prologue() -> Dictionary:
@@ -136,7 +136,7 @@ static func _wheel(r, id: StringName) -> void:
 	if v == null: return
 	var w: Node3D = v.find_child("volant", true, false)
 	if w: w.create_tween().tween_property(w, "rotation:z", w.rotation.z + 5.0, 0.9).set_trans(Tween.TRANS_CUBIC)
-	Sound.at(&"vapeur", v.global_position)
+	Sound.at(&"feu_impact", v.global_position)
 
 static func _flames(r) -> void:
 	for i in 4:
@@ -223,11 +223,19 @@ static func chaleur() -> Dictionary:
 				"lignes": [["ferrand", "On m'a dit que tu passerais. On m'a pas dit que tu serais aussi grand."], ["ferrand", "Trois incendies. Un entrepôt, un garage, un bureau. Tous à la famille Hélion."],
 					["noctis", "Et le quatrième ?"], ["ferrand", "Le chantier de la rue du Phare. Il fume depuis dix minutes. Je peux envoyer six hommes, ou toi."], ["noctis", "Gardez vos hommes."]]},
 			{"type": &"aller", "texte": "Rejoins le chantier", "ou": &"chantier", "rayon": 26.0, "nom": "Chantier"},
-			{"type": &"dire", "reprise": true, "retour": [&"chantier", Vector3(0, 0, 14)], "musique": &"tension",
+			{"type": &"porter", "reprise": true, "retour": [&"chantier", Vector3(0, 0, 20)], "texte": "Sors le gardien de nuit", "qui": [&"rene"], "vers": [&"chantier", Vector3(3, 0, 24)], "label": "Porter René", "limite": 70.0, "trop_tard": "La fumée a eu le gardien avant toi.", "musique": &"tension",
 				"avant": func(r) -> void:
 					Game.player.set_suited(true)
 					r.fire(&"f1", [&"chantier", Vector3(-9, 0, -4)], 1.4)
 					r.fire(&"f2", [&"chantier", Vector3(9, 0, -5)], 1.5)
+					r.npc(&"rene", &"civil_h_3", [&"chantier", Vector3(-6, 0, 0)], &"cower_loop"),
+				"radio": [["noctis", "Il y a quelqu'un, là-dedans."]], "pris": [["rene", "Je dormais. Je vous jure que d'habitude je dors pas."]], "apres": [["noctis", "Votre nom ?"], ["rene", "René. Elle est encore au fond, la dame. Elle parlait toute seule."]]},
+			{"type": &"dire", "reprise": true, "retour": [&"chantier", Vector3(0, 0, 14)], "musique": &"tension",
+				"avant": func(r) -> void:
+					Game.player.set_suited(true)
+					if r.actor(&"f1") == null:
+						r.fire(&"f1", [&"chantier", Vector3(-9, 0, -4)], 1.4)
+						r.fire(&"f2", [&"chantier", Vector3(9, 0, -5)], 1.5)
 					r.npc(&"braise", &"braise", [&"chantier", Vector3(0, 0, 3)], &"", [&"chantier", Vector3(0, 0, 14)]),
 				"lignes": [["braise", "Ce chantier est à lui. Comme le labo. Comme tous ceux qui sont morts dedans."], ["noctis", "Et le gardien de nuit ? Il est à lui aussi ?"], ["braise", "…Quel gardien ?"],
 					["noctis", "Je l'ai sorti en arrivant. Il s'appelle René."], ["braise", "Je savais pas. J'ai regardé, je te jure que j'ai… Recule. Ça remonte."], ["braise", "Je peux plus l'arrêter. RECULE !"]]},
@@ -323,7 +331,7 @@ static func _etai(i: int) -> Dictionary:
 		var e: Node3D = r.actor(id)
 		if e:
 			e.create_tween().tween_property(e.body, "rotation:z", 0.0, 0.35).set_trans(Tween.TRANS_BACK)
-			Sound.at(&"coup_metal", e.global_position)}
+			Sound.at(&"tole_impact", e.global_position)}
 
 static func _evacuate(r, u: float) -> void:
 	for i in 6:

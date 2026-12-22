@@ -2,6 +2,7 @@ extends Node
 ## Cadrages de cinématique. Prend la caméra du jeu, évite les murs, rend la main sans saut.
 const Terrain := preload("res://missions/terrain.gd")
 var running := false
+var loop := false
 var _shots: Array = []
 var _i := -1
 var _t := 0.0
@@ -11,8 +12,9 @@ var _shake := 0.0
 func _init() -> void: process_priority = 60
 
 ## Un plan : {sur: cible, de: décalage local, a: décalage final, vise: décalage visé, sujet: autre cible visée, duree, fov}
-func play(shots: Array, resolve: Callable) -> void:
+func play(shots: Array, resolve: Callable, turn := false) -> void:
 	if shots.is_empty(): return
+	loop = turn
 	_shots = shots
 	_resolve = resolve
 	_i = 0
@@ -40,8 +42,8 @@ func _process(dt: float) -> void:
 	if not running or get_tree().paused: return
 	_t += dt / maxf(Engine.time_scale, 0.05)
 	var d := float(_shots[_i].get("duree", 3.0))
-	if _t >= d and _i < _shots.size() - 1:
-		_i += 1
+	if _t >= d and (_i < _shots.size() - 1 or loop):
+		_i = (_i + 1) % _shots.size()
 		_t = 0.0
 		d = float(_shots[_i].get("duree", 3.0))
 	_place(clampf(_t / d, 0.0, 1.0))

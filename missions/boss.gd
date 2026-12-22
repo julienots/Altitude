@@ -103,7 +103,7 @@ func _think(dt: float) -> void:
 	if armor_max > 0.0:
 		if armor <= 0.0:
 			_armor_back -= dt
-			if _armor_back <= 0.0: armor = armor_max; Sound.at(&"bouclier", chest())
+			if _armor_back <= 0.0: armor = armor_max; Sound.at(&"arcane_ouverture", chest())
 		if _shell:
 			_shell.visible = armor > 0.0
 			(_shell.material_override as ShaderMaterial).set_shader_parameter(&"solidite", armor / armor_max)
@@ -232,7 +232,7 @@ func take_hit(hit: Hit) -> void:
 		if armor <= 0.0:
 			_armor_back = 13.0 if phase < 2 else 10.0
 			if Game.fx: Game.fx.impact(&"ice" if kind == &"givre" else &"glass", chest(), Vector3.UP, 2.0)
-			Sound.at(&"bouclier_brise", chest())
+			Sound.at(&"glace_bris", chest())
 			weak_left = maxf(weak_left, 1.8)
 			_poise = 0.0
 		elif Game.fx: Game.fx.impact(&"ice" if kind == &"givre" else &"metal", hit.point, -hit.direction, 0.6)

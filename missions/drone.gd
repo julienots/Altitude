@@ -24,7 +24,7 @@ func _build() -> void:
 		if r: _rotors.append(r)
 	_orbit = randf() * TAU
 	_height = randf_range(2.6, 5.0)
-	_hum = Sound.loop(&"drone", self, -8.0)
+	_hum = Sound.loop(&"drone_boucle", self, -8.0)
 
 func chest() -> Vector3: return global_position
 func can_be_grabbed() -> bool: return not out
@@ -80,7 +80,7 @@ func _aim(dt: float) -> void:
 	Gear.laser_aim(self, muzzle(), _aim_dir)
 	if _t < _length: return
 	_shoot(muzzle() + _aim_dir * 20.0, 46.0, float(spec.tir.degats), &"bullet_drone")
-	Sound.at(&"tir_drone", global_position)
+	Sound.at(&"drone_tir", global_position)
 	_shots -= 1
 	if _shots > 0:
 		_go(State.AIM, 0.24)
@@ -136,7 +136,7 @@ func _tick_out(dt: float) -> void:
 		if is_on_floor() or get_slide_collision_count() > 0 or _t > 4.0:
 			_length = 1.0
 			if Game.fx: Game.fx.explosion(global_position, 1.6, 0.35)
-			Sound.at(&"explosion_petite", global_position)
+			Sound.at(&"explosion_voiture", global_position)
 			if _hum: _hum.stop()
 			visible = false
 			_t = 58.0

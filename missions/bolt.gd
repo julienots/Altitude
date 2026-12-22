@@ -69,11 +69,11 @@ func _physics_process(dt: float) -> void:
 		if c.has_method(&"take_hit") and not (c is Enemy and source is Enemy):
 			c.take_hit(Hit.make(damage, kind if kind != &"bullet_drone" else &"bullet", velocity, r.position, 2.0, source))
 		if Game.fx: Game.fx.impact(&"fire" if kind == &"fire" else &"bullet", r.position, r.normal, 0.6)
-		Sound.at(&"impact_balle", r.position, -4.0)
+		Sound.at(&"balle_impact", r.position, -4.0)
 		queue_free()
 		return
 	var p := Game.player
 	if p and not _near_miss and next.distance_to(p.global_position + Vector3.UP * 1.4) < 1.1:
 		_near_miss = true
-		Sound.at(&"balle_sifflante", next)
+		Sound.at(&"balle_ricochet", next)
 	global_position = next

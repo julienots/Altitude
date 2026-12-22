@@ -569,7 +569,7 @@ func _shoot(at: Vector3, speed: float, dmg: float, k: StringName) -> void:
 	b.setup(self, from, (at - from).normalized() * speed, damage(dmg), k)
 	get_parent().add_child(b)
 	if k == &"bullet":
-		Sound.at(&"tir_pistolet" if kind == &"tireur" else &"tir_fusil", from)
+		Sound.at(&"pistolet_tir", from, 0.0, 1.0 if kind == &"tireur" else 0.86)
 		Gear.flash(self, from)
 	else: Sound.at(&"coup_air", from)
 
@@ -594,7 +594,7 @@ func _charge(dt: float) -> void:
 		# Raté : le mur l'assomme, c'est le moment de frapper.
 		if Game.fx:
 			Game.fx.impact(&"concrete", global_position + Vector3.UP * 1.2 + _charge_dir * 0.6, -_charge_dir, 1.0)
-		Sound.at(&"impact_beton", global_position)
+		Sound.at(&"beton_impact", global_position)
 		_poise = 0.0
 		Squad.release(self)
 		_cool = 1.5
@@ -902,7 +902,7 @@ func _move_body(dt: float) -> void:
 
 func _check_water() -> void:
 	if Game.city and global_position.y < Game.city.water_height(global_position) - 0.5 and global_position.y < 2.0:
-		Sound.at(&"plongeon", global_position)
+		Sound.at(&"plouf", global_position)
 		_leave(&"eau")
 
 func _drive_avatar(_dt: float) -> void:
@@ -916,4 +916,5 @@ func _play(a: StringName, speed := 1.0, blend := 0.1) -> float: return avatar.pl
 func _on_step(_foot: StringName, at: Vector3, how_fast: float) -> void:
 	if at.distance_to(_player_pos()) > 22.0: return
 	var ground: StringName = Game.city.surface(at) if Game.city else &"beton"
-	Sound.at(StringName("pas_" + String(ground)), at, lerpf(-20.0, -9.0, clampf(how_fast / 8.0, 0.0, 1.0)), randf_range(0.88, 1.0))
+	if Sound.has_method(&"step"): Sound.step(ground, at, how_fast * 0.7, spec.get("exo", false))
+	else: Sound.at(StringName("pas_" + String(ground)), at, lerpf(-20.0, -9.0, clampf(how_fast / 8.0, 0.0, 1.0)), randf_range(0.88, 1.0))
