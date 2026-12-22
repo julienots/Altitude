@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add, unshaded, cull_back, shadows_disabled, depth_draw_never;
+render_mode blend_add, unshaded, cull_back, shadows_disabled, fog_disabled, depth_draw_never;
 // Champ ou carapace d'un boss : liseré, mailles qui se fissurent quand la solidité baisse.
 uniform vec4 teinte : source_color = vec4(0.6, 0.85, 1.0, 1.0);
 uniform float solidite : hint_range(0.0, 1.0) = 1.0;

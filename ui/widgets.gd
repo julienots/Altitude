@@ -32,7 +32,7 @@ class Entry extends Button:
 		var to := 1.0 if button_pressed or is_pressed() or picked else (0.55 if is_hovered() and not disabled else 0.0)
 		if not is_equal_approx(_u, to): _u = move_toward(_u, to, dt * 7.0); queue_redraw()
 	func _draw() -> void:
-		var x := 6.0 + _u * 12.0
+		var x := 1.0 + _u * 12.0
 		var col := Color(S.PAPER.lerp(S.GOLD, _u), 0.38 if disabled else 1.0)
 		var y := size.y * 0.5 + big * 0.34 - (9.0 if note != "" else 0.0)
 		var tw := S.font(&"texte").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
@@ -42,7 +42,7 @@ class Entry extends Button:
 			x += big * 1.45
 		draw_string(S.font(&"texte"), Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, big, col)
 		if note != "": draw_string(S.font(&"texte"), Vector2(x, y + 24), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - x, 17, Color(S.PAPER, 0.6))
-		var a := Vector2(6 if not center else x, size.y - 5)
+		var a := Vector2(1 if not center else x, size.y - 5)
 		draw_line(a, a + Vector2(24, 0), Color(S.PAPER, 0.16), 1.2, true)
 		if _u > 0.01: draw_line(a, a + Vector2((tw + 24) * _u, 0), Color(S.GOLD, 0.95), 1.8, true)
 

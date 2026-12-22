@@ -134,6 +134,7 @@ func _show(n: StringName, quiet := false) -> void:
 func _process(dt: float) -> void:
 	var real := minf(dt / maxf(Engine.time_scale, 0.05), 0.1)
 	var on := current != &"" and current != &"bilan" and current != &"carte"
+	if is_instance_valid(_card): _card.visible = current == &""
 	_veil.modulate.a = move_toward(_veil.modulate.a, 1.0 if on else 0.0, real * (4.0 if current != &"chargement" else 99.0))
 	_veil.visible = _veil.modulate.a > 0.01
 	if current == &"chargement" and is_instance_valid(_screen):

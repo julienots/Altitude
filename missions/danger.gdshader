@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode blend_add, unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_draw_never;
 uniform float avance = 0.0; uniform float opacite = 1.0;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0; float r = length(p);

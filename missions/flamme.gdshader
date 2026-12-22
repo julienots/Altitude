@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_premul_alpha, unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode blend_premul_alpha, unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_draw_never;
 // Langue de feu : bruit étiré qui monte, cœur presque blanc, bords rouges, base ancrée.
 uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
 varying float graine; varying float age;

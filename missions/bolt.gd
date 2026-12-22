@@ -43,6 +43,7 @@ static func _mesh(k: StringName) -> Mesh:
 		mesh = c
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.disable_fog = true
 		mat.albedo_color = {&"bullet": Color(1.0, 0.72, 0.35), &"fire": Color(1.0, 0.45, 0.12)}.get(k, Color(0.45, 0.85, 1.0))
 	mesh.material = mat
 	_meshes[k] = mesh

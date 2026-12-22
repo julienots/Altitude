@@ -91,6 +91,7 @@ static func laser(e: Enemy, on: bool) -> void:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_fog = true
 		m.albedo_color = Color(1.0, 0.16, 0.08, 0.8)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		l.material_override = m
