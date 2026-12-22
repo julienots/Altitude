@@ -45,15 +45,32 @@ func common(monde: Texture2D, lampes: Texture2D, ombre: Texture2D) -> Array[Shad
 func _mesh(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = mesh; i.material_override = mat; i.position = pos; i.layers = 2; i.cast_shadow = shadow; parent.add_child(i); return i
 
+signal _image                  # une image passée ; signal interne : l'attente disparaît avec le nœud s'il est détruit
+var _attendus := []            # chemins demandés et pas encore récupérés
+
+func _process(_dt: float) -> void: _image.emit()
+
+func _exit_tree() -> void:
+	# rien ne doit survivre au nœud : ni tâche de fond, ni ressource en cours, ni maillage libéré après le moteur de rendu
+	for key in _sector:
+		var s: Dictionary = _sector[key]
+		if s.state == 4: WorkerThreadPool.wait_for_task_completion(s.task)
+		elif s.state == 1: _attendus.append(s.path)
+	for path in _attendus:
+		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]: ResourceLoader.load_threaded_get(path)
+	for i in _shown: for n in _shown[i].n: if is_instance_valid(n): n.queue_free()
+	_attendus.clear(); _sector.clear(); _shown.clear(); _masses.clear()
+
 func load_base(files: PackedStringArray) -> void:
-	for f in files: ResourceLoader.load_threaded_request("res://city/data/" + f)
+	for f in files: ResourceLoader.load_threaded_request("res://city/data/" + f); _attendus.append("res://city/data/" + f)
 	var n := 0
 	for f in files:
 		var path := "res://city/data/" + f
-		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await get_tree().process_frame
-		var r: Resource = ResourceLoader.load_threaded_get(path)
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await _image
+		var r: Resource = ResourceLoader.load_threaded_get(path); _attendus.erase(path)
 		if r: _add_base(f.get_basename().trim_prefix("base_"), Paquet.lire(r))
 		n += 1; progress.emit(float(n) / files.size())
+	set_process(false)
 	for i in info.size():
 		var s: String = info[i].s
 		if not _by_sector.has(s): _by_sector[s] = []
