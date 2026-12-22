@@ -27,8 +27,12 @@ def recolore(nom, haut=None, bas=None, second=None, motif=None, c_bas=1., c_haut
             mauvais = dil(((a.max(2)-a.min(2)) > .05) | (lum(a) < .72), iterations=4) & h; a = combler(a, ~mauvais, h)
             if haut is not None: a = teint(a, h, haut, 1.6)
         elif nom in ('male_casualsuit05', 'male_casualsuit03', 'female_elegantsuit01'):
-            if nom == 'male_casualsuit03': b = b & ~dil(r > g*1.18, iterations=6) & dil(bl > r*1.12, iterations=5); h = ~b
-            ray = dil(r > g*1.18, iterations=6) & h; uni = h & ~ray
+            # classement par voisinage : rayures rouges de la chemise contre bleu du jean ou uni de la jupe
+            cs, cb = gf((r > g*1.18).astype(np.float32), 7), gf((bl > r*1.12).astype(np.float32), 7)
+            if nom == 'male_casualsuit03': b = (cb > cs) & (cb > 1e-6); h = ~b; ray = h
+            elif nom == 'female_elegantsuit01': ray = (cs > .06) | dil(r > g*1.18, iterations=6); b = ~ray; h = ray
+            else: ray = (dil(r > g*1.18, iterations=6) | (cs > .10)) & h; 
+            uni = h & ~ray
             if nom == 'male_casualsuit05' and haut is not None: a = teint(a, uni, haut, c_haut)
             s = second if nom == 'male_casualsuit05' else haut
             if s is not None: t = np.clip((lum(a)-.12)/.33, 0, 1)[..., None]; s0, s1 = (s if isinstance(s[0], (tuple, list)) else (s, tuple(np.array(s)*.82))); a = np.where(ray[..., None], np.array(s0)*(1-t)+np.array(s1)*t, a)
@@ -37,6 +41,12 @@ def recolore(nom, haut=None, bas=None, second=None, motif=None, c_bas=1., c_haut
         if bas is not None: a = teint(a, b, bas, c_bas)
         if motif is not None: a = motif(a, h, x, y)
         return np.clip(a, 0, 1).astype(np.float32)
+    return f
+def salopette(toile, usee=0.):
+    """bleu de travail : liserés blancs du patron effacés, toile reteintée, tee-shirt gardé"""
+    def f(a):
+        x, y = grille(a); tee = (x > .315) & (x < .69) & (y < .345); blanc = dil(a.min(2) > .62, iterations=3) & ~tee; bleu = (a[..., 2] > a[..., 0]*1.2) & ~blanc; a = np.where(blanc[..., None], combler(a, bleu, np.ones_like(bleu)), a)
+        a = teint(a, dil(bleu, iterations=2) & ~tee | blanc, toile, 1.1); a = np.where(tee[..., None], a*.88, a); return (usure(usee)(a, None, x, y) if usee else a).clip(0, 1).astype(np.float32)
     return f
 def rayures(c, n=26, l=.5):
     def m(a, h, x, y): k = ((y*n) % 1 < l) & h & (y < .42); g = lum(a)/max(np.median(lum(a)[h]), .02); return np.where(k[..., None], np.clip(np.array(c)*g[..., None], 0, 1), a)

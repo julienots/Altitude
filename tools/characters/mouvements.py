@@ -91,6 +91,22 @@ def nivelle(m, tang=2.):
 def centre(m, f=None):
     """face à +Z et pieds de part et d'autre de l'origine (moyenne du clip, ou image f)"""
     c = np.median([cap(m, i) for i in range(0, m.n, 5)]) if f is None else cap(m, f); m = tourne(m, -c, np.zeros(3)); _, Q = ref.fk(m); q = Q[:, [IDX['LeftFoot'], IDX['RightFoot']]].mean(1); q = q.mean(0) if f is None else q[f]; m.hip = m.hip-q*[1, 0, 1]+[0, 0, .02]; return m
+def ecarte_bras(m, d):
+    """les marqueurs collés au buste rentrent les coudes : on rend au bras son écart naturel"""
+    for c, sg in (('Left', 1), ('Right', -1)): m = ajoute(m, c+'UpperArm', [0, 0, 1], sg*d, 'monde')
+    return m
+def detendu(m, ecart=.10, ouvre=9., appui=.012, epaules=4.):
+    """station debout de passant : pieds sous le bassin, posés à plat et immobiles, jambes presque tendues, épaules relâchées"""
+    m = m.copie(); G, P = ref.fk(m); dz = np.clip((P[:, IDX['LeftFoot'], 2]-P[:, IDX['RightFoot'], 2]).mean(), -.07, .07); cx = P[:, [IDX['LeftFoot'], IDX['RightFoot']], 0].mean(); m.hip[:, 0] = (m.hip[:, 0]-m.hip[:, 0].mean())*.6+appui; m.hip[:, 2] -= P[:, [IDX['LeftFoot'], IDX['RightFoot']], 2].mean()
+    m.hip[:, 1] = (m.hip[:, 1]-m.hip[:, 1].mean())*.35+m.hip[:, 1].mean(); G, P = ref.fk(m); C = {}; F = {}; r0 = ref.F
+    for c, sg in (('Left', 1), ('Right', -1)):
+        f = IDX[c+'Foot']; av = ref.J[c+'Toes']-ref.J[c+'Foot']; a0 = np.arctan2(av[0], av[2]); d = (sg*np.radians(ouvre)-a0)/2; F[c] = qmul(np.array([0, np.sin(d), 0, np.cos(d)]), r0[f]); C[c] = np.array([sg*ecart+.004, ref.J[c+'Foot'][1], sg*dz/2-.02])
+    # bassin à la hauteur où la jambe la plus sollicitée est tendue à 99,3 %
+    lm = ref.jambe*.993; haut = np.min([C[c][1]+np.sqrt(np.maximum(lm**2-((P[:, IDX[c+'UpperLeg']]-C[c])[:, [0, 2]]**2).sum(1), .01))-P[:, IDX[c+'UpperLeg'], 1] for c in C], 0); m.hip[:, 1] += haut.min(); G, P = ref.fk(m)
+    for c in C: f, to = IDX[c+'Foot'], IDX[c+'Toes']; G[:, f] = F[c]; G[:, to] = r0[to] if False else qmul(F[c], qmul(qinv(r0[f]), r0[to])); ik_jambe(G, P, c, np.broadcast_to(C[c], (m.n, 3)).copy(), ref)
+    m.lq = S.local(G)
+    for c, sg in (('Left', -1), ('Right', 1)): m = ajoute(m, c+'Shoulder', [0, 0, 1], sg*epaules, 'monde')
+    return ecarte_bras(m, 8.5)
 CLIPS = {}
 def charnieres(m, coude=-4., genou=-2.):
     """aucun coude ni genou au-delà de la ligne droite"""
@@ -113,7 +129,7 @@ def tout():
     _mains()
     # --- locomotion : vraie capture (CMU), appuis verrouillés, une phase = une foulée
     def loco(nom, m, tmin, tmax, **k):
-        e = cherche_cycle(ref, m, tmin, tmax); r, meta = cycle(ref, coupe(m, e[1]/m.fps, e[2]/m.fps, 60), **k); r.fps = 32; clip(nom, nivelle(r, 3.), True, loco=True, **meta); print(nom, 'raccord %.4f' % e[0], {a: (round(b, 2) if isinstance(b, float) else b) for a, b in meta.items()})
+        e = cherche_cycle(ref, m, tmin, tmax); r, meta = cycle(ref, coupe(m, e[1]/m.fps, e[2]/m.fps, 60), **k); r.fps = 32; clip(nom, nivelle(ecarte_bras(r, 7. if 'marche' in nom else 3.), 3.), True, loco=True, **meta); print(nom, 'raccord %.4f' % e[0], {a: (round(b, 2) if isinstance(b, float) else b) for a, b in meta.items()})
     loco('marche', cmu('16_15', fps=60), .9, 1.4)
     loco('marche_vive', cmu('16_21', fps=60), .8, 1.2)
     loco('trot', cmu('09_01', fps=60), .55, .9)
@@ -145,12 +161,12 @@ def tout():
     # --- fuite : haut du corps de la course, bras affolés, coup d'œil en arrière (calé sur la phase des jambes)
     c, _, me = CLIPS['course']; f = amplifie(c, 1.3, c.lq.mean(0)/np.linalg.norm(c.lq.mean(0), axis=-1, keepdims=True)); f = ajoute(ajoute(f, 'Spine', [1, 0, 0], 7.), 'Neck', [0, 1, 0], 16*np.sin(np.linspace(0, 2*np.pi, c.n))); clip('flee', f, True, loco=True, haut=True)
     # --- repos
-    clip('repos', nivelle(au_sol(boucle(centre(cmu('82_08', .2, 6.6, s=2.))))), True)
-    clip('repos_2', nivelle(au_sol(boucle(centre(cmu('18_08', 2.5, 8.5, s=2.))))), True)
-    clip('repos_f', nivelle(souffle(m2m('idle-subtle'))), True)
+    clip('repos', detendu(nivelle(boucle(centre(cmu('82_08', .2, 6.6, s=2.))))), True)
+    clip('repos_2', detendu(nivelle(boucle(centre(cmu('18_08', 2.5, 8.5, s=2.)))), .09, 12., .02), True)
+    clip('repos_f', detendu(nivelle(inverse(boucle(centre(cmu('18_08', 2.5, 8.5, s=2.))))), .075, 7., -.022), True)
     clip('repos_heros', nivelle(souffle(m2m('idle-a'), 1.4), 1.), True)
     clip('repos_combat', m2m('fighting-idle'), True)
-    clip('repos_regarde', nivelle(au_sol(boucle(centre(cmu('139_02', .1, 6.4, s=2.)))), 8.), True)
+    clip('repos_regarde', detendu(nivelle(boucle(centre(cmu('139_02', .1, 6.4, s=2.))), 8.), .14, 14., 0.), True)
     # --- air et vol
     clip('chute', ferme(droit(m2m('jump-air'))), True)
     clip('chute_libre', ferme(droit(m2m('freefall'))), True)

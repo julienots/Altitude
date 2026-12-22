@@ -38,7 +38,7 @@ def joint(L):
 def surf(p, col=(0, 0, 0, 1), extra=None):
     t = tri(p.f); return Surf(p.v, normales(p.v, t, p.lien), p.uv, p.w, t, np.tile(np.array(col, float), (len(p.v), 1)), extra)
 
-def simplifie(s, cible, verrou=None, err=1.0, poids_n=.35, poids_uv=.4):
+def simplifie(s, cible, verrou=None, err=1.0, poids_n=.35, poids_uv=.4, grossier=False):
     """meshoptimizer avec attributs ; ne crée aucun sommet, donc UV, poids et normales restent exacts."""
     if len(s.t) <= cible: return s
     v = np.ascontiguousarray(s.v, np.float32); ind = np.ascontiguousarray(s.t.reshape(-1), np.uint32); at = np.ascontiguousarray(np.concatenate([s.n, s.uv], 1), np.float32); out = np.zeros_like(ind)
@@ -48,6 +48,9 @@ def simplifie(s, cible, verrou=None, err=1.0, poids_n=.35, poids_uv=.4):
     if len(t) > cible*1.25:      # topologie trop morcelée : version libre
         r = mo.simplify_with_attributes(out, ind, v, at, np.array([.05]*3+[.0]*2, np.float32), target_index_count=cible*3, target_error=1.0, options=40); t2 = out[:int(r)].reshape(-1, 3).astype(int)
         if len(t2) > cible*.4: t = t2
+        if len(t) > cible*1.6 and grossier: 
+            _ms.lib.meshopt_simplifySloppy.argtypes = [_u, _u, _z, _f, _z, _z, _z, _c.c_float, _f]; _ms.lib.meshopt_simplifySloppy.restype = _z
+            r = mo.simplify_sloppy(out, ind, v, target_index_count=cible*3, target_error=1.0); t3 = out[:int(r)].reshape(-1, 3).astype(int); t = t3 if len(t3) > cible*.3 else t
     k = np.zeros(len(s.t), bool); q = Surf(s.v, s.n, s.uv, s.w, t, s.col, s.extra); return q.garde(np.arange(len(t)))
 
 # ---------------------------------------------------------------- atlas
