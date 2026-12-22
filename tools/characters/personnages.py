@@ -94,6 +94,9 @@ def loin(corps, poils, im, n, J, **o_):
         pl = nd.minimum_filter(a[..., 3], 5) > 235; pl = pl if pl.any() else a[..., 3] >= a[..., 3].max()-1; q = np.argwhere(pl); f = np.stack([nd.uniform_filter(a[..., i], 5) for i in range(3)], -1)[pl]; y, x = q[np.linalg.norm(f-np.median(f, axis=0), axis=1).argmin()]
         h = s.garde(np.where(g)[0]); h.uv[:] = [(x+.5)/256, (y+.5)/256]; o.append(('cheveux', h))
     return o
+def qbet(a, b):
+    """quaternions menant a vers b, ligne à ligne"""
+    q = np.concatenate([np.cross(a, b), 1+np.sum(a*b, 1, keepdims=True)], 1); return q/np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
 def tuiles(s):
     s.extra['piece'] = np.floor(s.uv[:, 0]*16); return s
 def allege(c, n, k):
@@ -165,8 +168,11 @@ def noctis(out):
     parts, J, Fa, cv, cw, cape = armure_brute(h, F, T); noms = NOMS+N.CAPE; J2 = dict(J); J2.update(cape); bd = liaisons(J2, Fa, noms)
     # palette provisoire : un texel par matériau
     mats = {}; L = []; C = []
+    toile = np.concatenate([p['v'] for p in parts if p['groupe'] == 'Cape'])
     for p in parts:
         if p['groupe'] == 'Mains': continue
+        if p['groupe'] == 'Cape':
+            v_ = N.recentre_cape(p['v'], toile); n0, n1 = (normales(x, p['t'], soude(p['v'])) for x in (p['v'], v_)); d_ = qbet(n0, n1); p['n'] = S.qrot(d_, p['n']); p['v'] = v_
         k = mats.setdefault(p['mat'], len(mats)); v = p['v']; w = np.zeros((len(v), len(noms)))
         if p['groupe'] == 'Cape':
             for j in range(4):

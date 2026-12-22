@@ -15,7 +15,7 @@ static func cape(sk: Skeleton3D) -> SpringBoneSimulator3D:
 		s.set_root_bone_name(i, "Cape_%s0" % c); s.set_end_bone_name(i, "Cape_%s6" % c)
 		s.set_extend_end_bone(i, true); s.set_end_bone_length(i, 0.12); s.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
 		s.set_rotation_axis(i, SkeletonModifier3D.ROTATION_AXIS_ALL)
-		s.set_radius(i, 0.035); s.set_stiffness(i, 0.55); s.set_drag(i, 0.32); s.set_gravity(i, 1.3); s.set_gravity_direction(i, Vector3.DOWN)
+		s.set_radius(i, 0.035); s.set_stiffness(i, 0.42); s.set_drag(i, 0.34); s.set_gravity(i, 1.6); s.set_gravity_direction(i, Vector3.DOWN)
 		var raide := Curve.new(); raide.add_point(Vector2(0, 1)); raide.add_point(Vector2(0.35, 0.45)); raide.add_point(Vector2(1, 0.16)); s.set_stiffness_damping_curve(i, raide)
 		s.set_enable_all_child_collisions(i, true)
 	for c: Array in [[&"LeftUpperLeg", 0.105, 0.46, 0.22], [&"RightUpperLeg", 0.105, 0.46, 0.22], [&"LeftLowerLeg", 0.085, 0.46, 0.2], [&"RightLowerLeg", 0.085, 0.46, 0.2], [&"Hips", 0.15, 0.36, 0.0], [&"UpperChest", 0.17, 0.42, 0.1]]:

@@ -32,6 +32,13 @@ def lire():
             a = p['attributes']; v = g.acc(a['POSITION'])*ECH; n = g.acc(a['NORMAL']); t = g.acc(p['indices']).reshape(-1, 3); jt = g.acc(a['JOINTS_0']); w = g.acc(a['WEIGHTS_0']); sk = g.j['skins'][0]['joints']; mat = g.j['materials'][p['material']]
             pm = mat['pbrMetallicRoughness']; out.append(dict(groupe=k, mat=mat['name'], v=v, n=n, t=t, os=[names[sk[i]] if i < len(sk) else '' for i in range(len(sk))], j=jt, w=w, ao=g.acc(a['COLOR_0'])[:, 0], couleur=pm['baseColorFactor'][:3], metal=pm['metallicFactor'], rug=pm['roughnessFactor'], emis=mat.get('emissiveFactor')))
     return out, g
+def recentre_cape(v, tout):
+    """la cape d'origine est sculptée soufflée d'un côté (-0,35 à +0,88 m) : recentrée par tranches de hauteur, plis conservés"""
+    from scipy.ndimage import gaussian_filter1d
+    y = np.linspace(tout[:, 1].min(), tout[:, 1].max(), 40); lo, hi = [], []
+    for a in y: x = tout[np.abs(tout[:, 1]-a) < .05, 0]; lo.append(x.min()); hi.append(x.max())
+    lo, hi = gaussian_filter1d(lo, 1.5), gaussian_filter1d(hi, 1.5); c, d = np.interp(v[:, 1], y, (lo+hi)/2), np.interp(v[:, 1], y, (hi-lo)/2); but = np.interp(v[:, 1], [0, .5, 1., 1.3], [.52, .50, .43, .36]); k = np.clip((1.45-v[:, 1])/.2, 0, 1); k = k*k*(3-2*k)
+    r = v.copy(); r[:, 0] = v[:, 0]*(1-k)+(v[:, 0]-c)/d*but*k; return r
 def rig_cape(g):
     N = g.j['nodes']; par = {}; 
     for i, n in enumerate(N):
@@ -42,6 +49,7 @@ def rig_cape(g):
     for i, n in enumerate(N):
         for c, l in (('Mid', 'M'), ('Left', 'L'), ('Right', 'R')):
             if n['name'].startswith(c) and n['name'][-1].isdigit(): pos[f'Cape_{l}{n["name"][-1]}'] = gp(i)*ECH
+    for q in pos.values(): q[0] *= np.interp(q[1], [.16, 1.44], [.72, 1.])      # chaînes latérales resserrées avec la toile
     return pos
 def poids(v, groupe, corps_v, corps_w, k=12):
     al = GROUPES.get(groupe); ok = np.ones(len(corps_v), bool)

@@ -485,7 +485,7 @@ func _souffle_cape(dt: float) -> void:
 	var v := move_velocity if mode != Mode.RAGDOLL else Vector3.ZERO
 	var s := v.length()
 	var raf := 0.35 + 0.25 * sin(_vent_t * 1.7) + 0.18 * sin(_vent_t * 4.3 + 1.0) + minf(s * 0.02, 1.0) * sin(_vent_t * 19.0) * 0.5
-	var brise := Vector3(0.55, 0.05, 0.3) * raf
+	var brise := Vector3(0.38 * sin(_vent_t * 0.43), 0.03, 0.22 + 0.2 * sin(_vent_t * 0.31 + 2.0)) * raf   # la brise tourne : la cape retombe entre deux souffles
 	_cape.external_force = brise - v.limit_length(40.0) * 0.045
 
 var _tour := 0

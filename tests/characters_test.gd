@@ -20,6 +20,7 @@ func _ready() -> void:
 	_articulations()
 	_visages()
 	_appuis()
+	_marche_debout()
 	_evenements()
 	_robustesse()
 	await _pente()
@@ -264,3 +265,14 @@ func _silhouettes() -> void:
 					if r < pire: pire = r; ou = i
 				dit(pire > 0.62, "%s %s LOD%d : carrure conservée à %d %% au pire (tranche %d)" % [l, groupe, n, roundi(pire * 100.0), ou])
 		a.free()
+
+## On marche debout : au milieu de l'appui le genou est presque tendu (un marcheur réel : 5 à 20°).
+func _marche_debout() -> void:
+	for l: StringName in [&"noctis", &"civil_h_1", &"civil_f_3"]:
+		var a := neuf(l); var v := a.global_basis * Vector3.FORWARD * 1.3; a.move_velocity = v; var angles: Array[float] = []
+		for i in 180:
+			a.global_position += v * DT; a.avance(DT, true)
+			if i < 60: continue
+			var j: PackedInt32Array = a._post.jambes[0]; var h := a.skeleton.get_bone_global_pose(j[0]).origin; var k := a.skeleton.get_bone_global_pose(j[1]).origin; var c := a.skeleton.get_bone_global_pose(j[2]).origin
+			if c.y < a._post.cheville + 0.02 and absf(c.z - h.z) < 0.08: angles.append(rad_to_deg((k - h).angle_to(c - k)))
+		angles.sort(); dit(angles.size() > 5 and angles[angles.size() / 2] < 20.0, "%s marche debout : genou à %.0f° au milieu de l'appui" % [l, angles[angles.size() / 2] if angles.size() else -1.0]); a.free()
