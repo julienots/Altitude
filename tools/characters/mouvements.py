@@ -1,0 +1,196 @@
+"""Bibliothèque d'animations : chaque entrée = source, découpe, corrections, évènements. Sortie : mouvements.bin/json (lus par construire.gd).
+usage : python mouvements.py dossier_sortie [--planche image.png noms…]"""
+import json, os, sys
+import numpy as np
+from reciblage import *
+import humain as H
+from maillage import Ecrivain
+P = os.environ.get('ALT_SOURCES', '/tmp/claude-0/s/270480241889/scratchpad/persos')
+M2M = P+'/m2mapp/static/assets/human/animations/'; CMUD = P+'/cmu-mocap/data/'
+NOE = ({'gender': 1., 'age': .42, 'muscle': .72, 'weight': .47, 'height': .66, 'caucasian': 1., 'proportions': .9}, {}, {})
+ref = Ref(H.Humain(*NOE).joints)
+_c = {}
+def m2m(n, a=0, b=None, v=1.):
+    if n not in _c: _c[n] = recible(load_glb(M2M+n+'.glb', fps=60), ref, UE)
+    m = _c[n]; return coupe(m, a, b if b else (m.n-1)/m.fps, 30, v)
+def cmu(n, a=0, b=None, v=1., cad=120, s=1.2, fps=30):
+    k = (n, s)
+    if k not in _c: _c[k] = lisse(recible(load_bvh(f'{CMUD}{int(n.split("_")[0]):03d}/{n}.bvh', fps=120), ref, CMU, .115), s*2)
+    m = _c[k].copie(); m.fps = cad; return mains(coupe(m, a, b if b else (m.n-1)/m.fps, fps, v), 'relax')
+DOIGTS = [i for i, n in enumerate(NOMS) if any(k in n for k in ('Thumb', 'Index', 'Middle', 'Ring', 'Little'))]
+BRAS = {s: [i for i, n in enumerate(NOMS) if n.startswith(s) and any(k in n for k in ('Shoulder', 'Arm', 'Hand', 'Thumb', 'Index', 'Middle', 'Ring', 'Little'))] for s in ('Left', 'Right')}
+JAMBES = [i for i, n in enumerate(NOMS) if any(k in n for k in ('Leg', 'Foot', 'Toes'))]
+TRONC = [IDX[n] for n in ('Spine', 'Chest', 'UpperChest', 'Neck', 'Head')]
+MAINS = {}
+def _mains():
+    for k, n, t, s in (('relax', 'idle-subtle', .5, None), ('poing', 'fighting-idle', .2, 'Right'), ('ouvert', 'spell-simple-idle', .5, 'Left')):
+        m = m2m(n, t, t+.1); q = m.lq[0]
+        if s:   # une seule main valable : miroir vers l'autre
+            r = inverse(m).lq[0]; o = 'Left' if s == 'Right' else 'Right'; q = q.copy()
+            for i in DOIGTS:
+                if NOMS[i].startswith(o): q[i] = r[i]
+        MAINS[k] = q
+def mains(m, g, d=None):
+    if not MAINS: _mains()
+    d = d or g; m = m.copie()
+    for i in DOIGTS: m.lq[:, i] = MAINS[g if NOMS[i].startswith('Left') else d][i]
+    return m
+def melange(a, b, w):
+    w = np.asarray(w, float).reshape(-1, 1, 1); q = np.where((a.lq*b.lq).sum(-1, keepdims=True) < 0, -b.lq, b.lq); return Mouv(qnorm(a.lq*(1-w)+q*w), a.hip*(1-w[:, 0])+b.hip*w[:, 0], a.fps)
+def enchaine(a, b, f=.15):
+    """a puis b avec recouvrement adouci de f secondes"""
+    k = max(2, int(round(f*a.fps))); k = min(k, a.n-1, b.n-1); w = np.linspace(0, 1, k); w = w*w*(3-2*w); x = Mouv(a.lq[-k:], a.hip[-k:], a.fps); y = Mouv(b.lq[:k], b.hip[:k], a.fps); z = melange(x, y, w)
+    return Mouv(np.concatenate([a.lq[:-k], z.lq, b.lq[k:]]), np.concatenate([a.hip[:-k], z.hip, b.hip[k:]]), a.fps)
+def tenir(m, f, d):
+    """maintien vivant de l'image f pendant d secondes"""
+    n = int(round(d*m.fps))+1; return Mouv(np.repeat(m.lq[f:f+1] if f >= 0 else m.lq[f:][:1], n, 0), np.repeat(m.hip[f:f+1] if f >= 0 else m.hip[f:][:1], n, 0), m.fps)
+def souffle(m, amp=1., per=None):
+    """respiration : poitrine, épaules, tête ; périodique sur la durée"""
+    m = m.copie(); T = (m.n-1)/m.fps; k = max(1, round(T/(per or 3.6))); ph = np.linspace(0, 2*np.pi*k, m.n); s = np.sin(ph)
+    def add(n, ax, a):
+        a = np.radians(a)*amp/2; q = np.concatenate([np.outer(np.sin(a), ax), np.cos(a)[:, None]], 1); m.lq[:, IDX[n]] = qmul(m.lq[:, IDX[n]], q)
+    add('Chest', [1, 0, 0], -1.3*s); add('UpperChest', [1, 0, 0], -1.1*s); add('Neck', [1, 0, 0], 1.4*np.sin(ph-.4)); add('Head', [0, 1, 0], 1.2*np.sin(ph*1.0+1.)); m.hip[:, 1] += -.003*amp*np.cos(ph-.3)+.0; m.hip[:, 0] += .004*amp*np.sin(ph+.8); return m
+def boucle(m, f=.25):
+    """raccord : fondu de la fin vers le début puis fermeture exacte"""
+    k = max(2, int(f*m.fps)); 
+    if m.n > 3*k:
+        w = np.linspace(0, 1, k); w = w*w*(3-2*w); a = Mouv(m.lq[-k:], m.hip[-k:], m.fps); b = Mouv(m.lq[:k], m.hip[:k], m.fps); z = melange(a, b, w); return ferme(Mouv(np.concatenate([z.lq[:1]*0+m.lq[k-1:k], m.lq[k:-k], z.lq]), np.concatenate([m.hip[k-1:k], m.hip[k:-k], z.hip]), m.fps))
+    return ferme(m)
+def greffe(base, src, os):
+    n = base.n; s = src if src.n == n else echant(src, np.linspace(0, (src.n-1)/src.fps, n)); m = base.copie(); m.lq[:, os] = s.lq[:, os]; return m
+def ajoute(m, n, ax, deg, espace='local'):
+    """rotation additionnelle (deg scalaire ou courbe) dans le repère local de l'os, ou global ('monde')"""
+    m = m.copie(); a = np.radians(np.broadcast_to(np.asarray(deg, float), (m.n,)))/2; q = np.concatenate([np.outer(np.sin(a), np.array(ax, float)), np.cos(a)[:, None]], 1); i = IDX[n]
+    if espace == 'local': m.lq[:, i] = qmul(m.lq[:, i], q)
+    else:
+        G, _ = ref.fk(m); g = qmul(q, G[:, i]); m.lq[:, i] = g if PAR[i] < 0 else qmul(qinv(G[:, PAR[i]]), g)
+    return m
+def amplifie(m, k, base=None):
+    """amplifie l'écart à la pose de base (première image)"""
+    from scipy.spatial.transform import Rotation as R
+    m = m.copie(); b = m.lq[0] if base is None else base
+    for i in range(len(NOMS)):
+        d = qmul(np.broadcast_to(qinv(b[i]), m.lq[:, i].shape), m.lq[:, i]); m.lq[:, i] = qmul(np.broadcast_to(b[i], d.shape), R.from_rotvec(R.from_quat(d).as_rotvec()*k).as_quat())
+    m.hip = m.hip[0]+(m.hip-m.hip[0])*k; return m
+def surplace(m, garde=0.):
+    m = m.copie(); d = m.hip-m.hip[0]; m.hip[:, 0] -= d[:, 0]*(1-garde); m.hip[:, 2] -= d[:, 2]*(1-garde); return m
+def au_sol(m, appui=True, libre=False):
+    """recale la hauteur, verrouille les pieds en appui"""
+    b = sol(ref, m); m = m.copie(); m.hip[:, 1] -= np.percentile(b, 10)
+    if appui: m = verrouille(ref, m, appuis(ref, m, vmax=.35, hmax=.05), fondu=.1)
+    return m
+def droit(m, y0=None):
+    """en l'air : garde les hanches à hauteur debout, le déplacement appartient au contrôleur"""
+    m = m.copie(); m.hip[:, 1] = np.minimum(m.hip[:, 1], y0 or HAUT); return m
+HAUT = float(ref.J['LeftUpperLeg'][1])
+def nivelle(m, tang=2.):
+    """regard moyen à l'horizontale (tang degrés vers le bas)"""
+    G, _ = ref.fk(m); f = qrot(G[:, IDX['Head']], np.broadcast_to([0, 0, 1.], (m.n, 3))); d = tang+np.degrees(np.median(np.arctan2(f[:, 1], np.hypot(f[:, 0], f[:, 2])))); return ajoute(ajoute(m, 'Neck', [1, 0, 0], d*.45), 'Head', [1, 0, 0], d*.55)
+def centre(m, f=None):
+    """face à +Z et pieds de part et d'autre de l'origine (moyenne du clip, ou image f)"""
+    c = np.median([cap(m, i) for i in range(0, m.n, 5)]) if f is None else cap(m, f); m = tourne(m, -c, np.zeros(3)); _, Q = ref.fk(m); q = Q[:, [IDX['LeftFoot'], IDX['RightFoot']]].mean(1); q = q.mean(0) if f is None else q[f]; m.hip = m.hip-q*[1, 0, 1]+[0, 0, .02]; return m
+CLIPS = {}
+def clip(nom, m, boucle=False, **meta): 
+    m = lisse(m, 0); CLIPS[nom] = (m, boucle, meta)
+def frappe(m, eff, axe=(0, .15, 1), dans=(.1, .8)):
+    G, Q = ref.fk(m); x = (Q[:, IDX[eff]]-m.hip*[1, 0, 1])@np.array(axe); a, b = int(dans[0]*m.n), int(dans[1]*m.n); return float((a+np.argmax(x[a:b]))/m.fps)
+def action(nom, m, eff=None, haut=False, **k):
+    if eff: k['hit'] = max(0., frappe(m, eff, *k.pop('vise', ()))-.02)
+    clip(nom, m, False, haut=haut, **k)
+
+def tout():
+    _mains()
+    # --- locomotion : vraie capture (CMU), appuis verrouillés, une phase = une foulée
+    def loco(nom, m, tmin, tmax, **k):
+        e = cherche_cycle(ref, m, tmin, tmax); r, meta = cycle(ref, coupe(m, e[1]/m.fps, e[2]/m.fps, 60), **k); r.fps = 32; clip(nom, nivelle(r, 3.), True, loco=True, **meta); print(nom, 'raccord %.4f' % e[0], {a: (round(b, 2) if isinstance(b, float) else b) for a, b in meta.items()})
+    loco('marche', cmu('16_15', fps=60), .9, 1.4)
+    loco('marche_vive', cmu('16_21', fps=60), .8, 1.2)
+    loco('trot', cmu('09_01', fps=60), .55, .9)
+    loco('course', mains(cmu('104_48', fps=60), 'poing'), .5, .8)
+    def naturelle(m):
+        G, Q = ref.fk(m); o = []
+        for c in ('Left', 'Right'):
+            b = ref.semelle(G, Q, c)[1]; v = np.gradient(b[:, 2])*m.fps; o += list(v[b[:, 1] < b[:, 1].min()+.025])
+        return -np.median(o)
+    for n in ('sprint', 'walk-female', 'walk-backwards', 'jog', 'run-female', 'walk', 'walk-relaxed'): x = m2m(n); print('vitesse naturelle', n, round(naturelle(x), 2), 'durée', round((x.n-1)/x.fps, 2))
+    def redos(m, d):
+        """relève le buste de d degrés sans toucher aux jambes"""
+        for n, k in (('Spine', .4), ('Chest', .35), ('UpperChest', .25)): m = ajoute(m, n, [1, 0, 0], -d*k)
+        return m
+    def tapis(nom, m, vit, duree=None, **k):
+        T = (m.n-1)/m.fps; r, meta = cycle(ref, m, tapis=vit*(duree or T)/T, duree=duree, **k); clip(nom, nivelle(redos(r, 11. if 'sprint' in nom else 0.), 3.), True, loco=True, **meta); print(nom, meta)
+    sp = coupe(m2m('sprint'), 0, .8, 60); G, Q = ref.fk(sp); tapis('sprint', sp, 8.0, .58); tapis('sprint_heros', sp, 12., .47)
+    tapis('marche_f', coupe(m2m('walk-female'), 0, 1.333, 60), 1.25)
+    tapis('recul', coupe(m2m('walk-backwards'), 0, .967, 60), -1.3)
+    # --- repos
+    clip('repos', nivelle(au_sol(boucle(centre(cmu('82_08', .2, 6.6, s=2.))))), True)
+    clip('repos_2', nivelle(au_sol(boucle(centre(cmu('18_08', 2.5, 8.5, s=2.))))), True)
+    clip('repos_f', souffle(m2m('idle-subtle')), True)
+    clip('repos_heros', souffle(m2m('idle-a'), 1.4), True)
+    clip('repos_combat', m2m('fighting-idle'), True)
+    clip('repos_regarde', nivelle(au_sol(boucle(centre(cmu('139_02', .1, 6.4, s=2.)))), 8.), True)
+    # --- air et vol
+    clip('chute', ferme(droit(m2m('jump-air'))), True)
+    clip('chute_libre', ferme(droit(m2m('freefall'))), True)
+    clip('vol_repos', ferme(souffle(droit(m2m('levitate-idle')), 1.5, 2.)), True)
+    vol()
+    actions()
+def redresse(m):
+    """convertit un vol horizontal en repère debout : le pivot d'Avatar rendra l'inclinaison"""
+    m = m.copie(); m = ajoute(m, 'Hips', [1, 0, 0], -90, 'monde'); m.hip[:] = [0, HAUT, 0]; return m
+def vol():
+    s = redresse(m2m('flying-forward-super')); r = inverse(s); deux = greffe(s, r, BRAS['Left']) if frappe(s, 'RightHand', (0, 1, 0)) else s
+    # bras tendu = celui de droite dans la source ; version deux poings = miroir sur l'autre bras
+    clip('vol_un', ferme(s), True); clip('vol_deux', ferme(deux), True); clip('vol_bas', ferme(redresse(m2m('flying-forward'))), True)
+def actions():
+    def g(n, *a, **k): return au_sol(m2m(n, *a, **k))
+    action('jump_start', droit(m2m('jump-start', .06, .75, 1.15)), haut=False)
+    action('land_light', au_sol(m2m('jump-land', .08, 1.15, 1.45)))
+    l3 = m2m('land-three-point', .5, 1.45, 1.1); b = sol(ref, l3); i = int(np.argmax(b < .06)); l3 = au_sol(Mouv(l3.lq[max(i-1, 0):], l3.hip[max(i-1, 0):], 30)); k = m2m('kneel', .7, 1.75, 1.35); rel = Mouv(k.lq[::-1].copy(), k.hip[::-1].copy(), 30)
+    action('land_heavy', enchaine(surplace(l3), au_sol(rel), .35), hit=.04)
+    action('takeoff', enchaine(droit(m2m('jump-start', 0., .22)), droit(m2m('victory', .6, 1.0)), .1), release=.1)
+    for c, n in (('l', 'left'), ('r', 'right'), ('b', 'back')): action('dodge_'+c, g('dodge-'+n, .05, .85, 1.45))
+    action('punch_1', g('fighting-left-jab', .02, .74, 1.5), 'LeftHand'); action('punch_2', g('fighting-right-jab', .02, .76, 1.45), 'RightHand')
+    action('punch_3', au_sol(enchaine(m2m('melee-hook', 0, .44, 1.), m2m('melee-hook-rec', .06, .6, 1.35), .07)), 'RightHand')
+    action('punch_4', g('punch-cross', .1, .95, 1.4), 'RightHand')
+    action('kick_1', g('kick-front', .12, 1.05, 1.45), 'LeftFoot'); action('kick_2', g('kick-roundhouse', .12, 1.05, 1.35), 'LeftFoot'); action('kick_3', g('kick-spin', .1, 1.35, 1.45), 'LeftFoot')
+    up = m2m('power-burst', .35, 1.05, 1.5); action('uppercut', au_sol(enchaine(enchaine(m2m('fighting-idle', 0, .2), up, .12), m2m('fighting-idle', 0, .35), .22)), 'LeftHand', vise=((0, 1, .2),))
+    action('ground_slam', g('attack-ground-pound', .1, 1.25, 1.25), hit=.42)
+    hc = m2m('hit-chest'); hh = m2m('hit-head')
+    action('hit_front', au_sol(amplifie(hc, 2.2))); action('hit_back', au_sol(amplifie(hc, -1.8))); action('hit_l', au_sol(amplifie(hh, 2.6))); action('hit_r', au_sol(amplifie(inverse(hh), 2.6)))
+    action('hit_heavy', g('idle-shield-break', .05, 1.0, 1.1))
+    kb = m2m('hit-knockback', 0, .5); action('knockdown', au_sol(enchaine(kb, tenir(kb, -1, .35), .08), False), hit=.3)
+    action('getup_back', au_sol(m2m('laytoidle', .05, 1.55, 1.05)))
+    action('getup_front', au_sol(centre(cmu('140_01', .6, 3.6, 1.6, s=2.), -1)))
+    action('death', au_sol(m2m('death-b', 0, 1.9)), fin='tient')
+    clip('block_loop', au_sol(boucle(m2m('reject', 1.25, 1.9))), True)
+    leg = m2m('fighting-idle'); se = m2m('spell-simple-idle', 0, 1.65); mir = inverse(se)
+    def lance(bg, bd, tr, n=1.65): 
+        x = greffe(m2m('fighting-idle', 0, n), bg, BRAS['Left']); x = greffe(x, bd, BRAS['Right']); return au_sol(ferme(greffe(x, tr, TRONC)))
+    clip('cast_beam_loop', lance(m2m('fighting-idle'), mir, mir), True)
+    tb = m2m('two-hand-blast'); lev = m2m('levitate-entrance', 0, 1.65)
+    fi = m2m('fighting-idle', 0, .3); bl = tenir(tb, 3, .2); action('cast_push', au_sol(enchaine(enchaine(fi, bl, .16), m2m('fighting-idle', .3, .7), .25)), hit=.2, release=.2)
+    clip('cast_pull_loop', lance(lev, lev, lev), True)
+    action('cast_throw', g('throw-ball', .35, 1.45, 1.25), 'RightHand')
+    sh = m2m('idle-shield', 0, 1.65); clip('cast_shield_loop', lance(sh, inverse(sh), sh), True)
+    action('transform', g('sword-block', 0, 1.2, .72), hit=.5); action('awaken', g('power-burst', .1, 2.3, 1.1), hit=.9)
+    clip('talk_1', m2m('idle-talking'), True, haut=True); clip('talk_2', au_sol(boucle(centre(cmu('137_23', 31., 38., s=2.)))), True, haut=True); clip('phone_loop', m2m('idle-talkingphone'), True, haut=True)
+    clip('sit_loop', souffle(m2m('sitting-idle')), True); clip('lean_loop', souffle(m2m('idle-rail')), True); clip('cower_loop', souffle(ferme(tenir(m2m('crouch-idle'), 5, 2.)), 1.5, 1.), True)
+    clip('cheer', m2m('cheer-two-arms'), False, haut=True); action('point', mains(m2m('salute', .1, 1.6, 1.2), 'relax'), haut=True); action('taunt', g('insult'), haut=True)
+    clip('pistol_aim', m2m('pistol-idle-aim'), True, haut=True); action('pistol_shoot', m2m('pistol-shoot'), haut=True, hit=.06)
+
+if __name__ == '__main__':
+    out = sys.argv[1]; tout()
+    if '--planche' in sys.argv:
+        i = sys.argv.index('--planche'); sys.path.insert(0, P+'/work'); import stick
+        class C: pass
+        L = []
+        for n in (sys.argv[i+2:] or CLIPS):
+            m, b, meta = CLIPS[n]; G, Q = ref.fk(m); c = C(); c.gp, c.par, c.names, c.n, c.fps = Q, PAR, NOMS, m.n, m.fps; L.append((n+(' *' if b else ''), c))
+        stick.sheet(L, sys.argv[i+1], k=14, h=100, w=84)
+    e = Ecrivain(); e.d = {'os': NOMS, 'clips': []}
+    for n, (m, b, meta) in CLIPS.items():
+        bas = ref.bassin(m); lq = m.lq.copy()
+        for i in range(lq.shape[1]): lq[:, i] = qcont(lq[:, i][:, None])[:, 0]
+        e.d['clips'].append({'nom': n, 'n': m.n, 'duree': 1. if meta.get('loco') else (m.n-1)/m.fps, 'boucle': b, 'q': e.pose(lq, np.float32), 'h': e.pose(bas, np.float32), 'meta': meta})
+    os.makedirs(out, exist_ok=True); open(out+'/mouvements.bin', 'wb').write(e.b); json.dump(e.d, open(out+'/mouvements.json', 'w')); print(len(CLIPS), 'clips', len(e.b)//1000, 'ko')
