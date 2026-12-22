@@ -157,7 +157,8 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
     return e, h, F, T
 def armure_brute(noe, F, T):
     """Noctis lié au squelette de Noé : surfaces par matériau, dans la pose de liaison de l'armure."""
-    parts, g = N.lire(); J = N.articulations(noe); Fa = S.reperes(J); b = noe.corps(False); cv = S.peau(b.v, b.w, noe.joints, F, Fa, np.array([J[n] for n in NOMS])); cape = N.rig_cape(g); return parts, J, Fa, cv, b.w, cape
+    parts, g = N.lire(); J = N.articulations(noe); Fa = S.reperes(J); a_ = np.radians(11.)/2; Fa[IDX['Head']] = S.qmul(np.array([np.sin(a_), 0, 0, np.cos(a_)]), Fa[IDX['Head']])   # le casque d'origine est modelé tête penchée de 11°
+    b = noe.corps(False); cv = S.peau(b.v, b.w, noe.joints, F, Fa, np.array([J[n] for n in NOMS])); cape = N.rig_cape(g); return parts, J, Fa, cv, b.w, cape
 def noctis(out):
     macro, det, exp = NOE; h = H.Humain(*NOE)
     e, h, F, T = humain(out, 'noe', macro, det, exp, 'young_caucasian_male', 'noisette', 'male_casualsuit05', 'shoes05', 'short02', civil=True, teinte=(.27, .18, .12), poil=(.2, .14, .1), tri0=(5200, 6200, 1500, 2200), lods=(3000, 700), extra=cape_extra(h))

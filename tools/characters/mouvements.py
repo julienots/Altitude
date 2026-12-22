@@ -143,7 +143,7 @@ def tout():
     _mains()
     # --- locomotion : vraie capture (CMU), appuis verrouillés, une phase = une foulée
     def loco(nom, m, tmin, tmax, **k):
-        e = cherche_cycle(ref, m, tmin, tmax); r, meta = cycle(ref, coupe(m, e[1]/m.fps, e[2]/m.fps, 60), **k); r.fps = 32; clip(nom, nivelle(ecarte_bras(r, 7. if 'marche' in nom else 3.), 3.), True, loco=True, **meta); print(nom, 'raccord %.4f' % e[0], {a: (round(b, 2) if isinstance(b, float) else b) for a, b in meta.items()})
+        e = cherche_cycle(ref, m, tmin, tmax); r, meta = cycle(ref, coupe(m, e[1]/m.fps, e[2]/m.fps, 60), **k); r.fps = 32; r = debout(ref, r, meta['appuis'], 0. if nom == 'marche' else 3.) if 'marche' in nom else r; clip(nom, nivelle(ecarte_bras(r, 7. if 'marche' in nom else 3.), .5), True, loco=True, **meta); print(nom, 'raccord %.4f' % e[0], {a: (round(b, 2) if isinstance(b, float) else b) for a, b in meta.items()})
     loco('marche', cmu('16_15', fps=60), .9, 1.4)
     loco('marche_vive', cmu('16_21', fps=60), .8, 1.2)
     loco('trot', cmu('09_01', fps=60), .55, .9)
@@ -159,7 +159,7 @@ def tout():
         for n, k in (('Spine', .4), ('Chest', .35), ('UpperChest', .25)): m = ajoute(m, n, [1, 0, 0], -d*k)
         return m
     def tapis(nom, m, duree, **k):
-        r, meta = cycle(ref, m, tapis=naturelle(m), duree=duree, **k); clip(nom, nivelle(redos(r, 11. if 'sprint' in nom else 0.), 3.), True, loco=True, **meta); print(nom, meta)
+        r, meta = cycle(ref, m, tapis=naturelle(m), duree=duree, **k); clip(nom, nivelle(redos(r, 11. if 'sprint' in nom else 0.), .5), True, loco=True, **meta); print(nom, meta)
     tapis('sprint', coupe(m2m('sprint'), 0, .8, 60), .58)
     # allures intermédiaires : sans elles, le mélange de deux foulées très différentes traînerait les pieds
     for nom, a, b, u in (('petit_trot', 'marche_vive', 'trot', .5), ('foulee_1', 'course', 'sprint', .34), ('foulee_2', 'course', 'sprint', .67)):
