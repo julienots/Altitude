@@ -396,7 +396,6 @@ def assign(P,H):
             p=Point(mid[i]+nn[i]*.45); hit=[j for j in tree.query(p,predicate="intersects") if B[j] is not l]
             if hit: kinds.append("mitoyen"); nb.append(hit[0]); continue
             nb.append(-1); kinds.append("rue" if q.exterior.distance(Point(mid[i]))<(3.4 if l["zone"] in("residence","docks","affaires") else .8) and not l.get("inner") else "cour")
-        l["c0"]=c; l["ci"]=inset(c,np.array([(.006+.008*(B.index(l)%4) if k=="mitoyen" else 0.) for k in kinds])) if "mitoyen" in kinds else c   # murs mitoyens jamais dans le même plan
         l["kinds"]=kinds; l["nb"]=nb; s=[i for i,k in enumerate(kinds) if k=="rue"]
         S=np.vstack([c[i]+e[i]*u for i in s for u in(0,.5,1)]) if s else c
         l["y"]=float(H(S).max())+SW; f=l["ch"]; l["gmin"]=float(min(f(c).min(),H(S).min()))-.6; l["top"]=l["y"]+l["hr"]+l["n"]*l["he"]
@@ -516,7 +515,6 @@ if __name__=="__main__":
         for p,y,sx,sy,sz,a in b.boxes: hulls.append(dict(b=[round(float(x),3) for x in(p[0],y+sy/2,p[1],sx,sy,sz,a)]))
         info.append(dict(id=i,x=round(o[0],2),z=round(o[2],2),y=round(b.y0,2),top=round(b.top,2),r=round(float(np.hypot(*(c-o[[0,2]]).T).max()),1),s=g,style=b.style,zone=b.zone,hulls=hulls,foot=c.round(2).tolist(),nom=b.meta.get("nom",""),tri=t))
     for i,l in enumerate(B_):
-        if len(l["ci"])==len(l["c"]) and Polygon(l["ci"]).is_valid: l["c"]=l["ci"]
         b,ms=build(l,i); b.y0=l["y"]; b.gmin=l["gmin"]; emit(i,b,ms,l["c"])
         if i%200==0: print(i,round(time.time()-T0,1),flush=True)
     for k,(b,ms,c) in enumerate(extra): emit(len(B_)+k,b,ms,c)

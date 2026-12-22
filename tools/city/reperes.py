@@ -237,7 +237,7 @@ def labo(out,sid):
             n=5 if z<-8 and x<606 else (4 if z<-2 else (2 if z<8 else 1)); H=5+3.8*(n-1)
             if z>8 and x in(611.5,620): H=R_.uniform(1.4,3.2)
             r.box((x,z),G0,.55,H-.3,.55,0,"beton_use",P_SOCLE)
-    r.q2([(x0,G0,z0),(x1,G0,z0),(x1,G0+12.6,z0),(x0,G0+12.6,z0)],(0,0,-1),"beton_joint",P_MUR); r.q2([(x0,G0,z0+.3),(x1,G0,z0+.3),(x1,G0+12.6,z0+.3),(x0,G0+12.6,z0+.3)],(0,0,1),"beton_use",P_SOCLE,col=[.30,.28,.27]); r.b.boxes.append((((x0+x1)/2,z0+.15),G0,x1-x0,12.6,.3,0))
+    r.q2([(x0,G0,z0-.03),(x1,G0,z0-.03),(x1,G0+12.6,z0-.03),(x0,G0+12.6,z0-.03)],(0,0,-1),"beton_joint",P_MUR); r.q2([(x0,G0,z0+.3),(x1,G0,z0+.3),(x1,G0+12.6,z0+.3),(x0,G0+12.6,z0+.3)],(0,0,1),"beton_use",P_SOCLE,col=[.30,.28,.27]); r.b.boxes.append((((x0+x1)/2,z0+.15),G0,x1-x0,12.6,.3,0))
     for i in range(110):   # gravats
         d=abs(R_.gauss(0,1)); a=R_.uniform(.2,2.9); p=(610+math.cos(a)*d*11,14+math.sin(a)*d*9); s=R_.uniform(.25,1.7)*(1.4 if d<.8 else .8); h=s*R_.uniform(.25,.7); an=R_.uniform(0,3)
         r.beam((p[0]-s/2*math.cos(an),G0+h*.3,p[1]-s/2*math.sin(an)),(p[0]+s/2*math.cos(an),G0+h*R_.uniform(.3,1.2),p[1]+s/2*math.sin(an)),s*.7,h,R_.choice(["beton_use","beton_use","brique_brune","tole_rouille"]),P_NEUTRE,3 if s>1 else 1)
