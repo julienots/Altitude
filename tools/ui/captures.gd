@@ -9,9 +9,12 @@ func frames(n: int) -> void:
 func ticks(n: int) -> void:
 	for i in n: await get_tree().physics_frame
 func shot(n: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await frames(3)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 	print("capture ", n)
+	RenderingServer.render_loop_enabled = false      # rendu logiciel : on ne dessine que les images gardées
 func want(n: String) -> bool: return only.is_empty() or n in only
 func settle(s: float) -> void:
 	# Le rendu logiciel est lent : on laisse les animations finir en temps simulé (--fixed-fps).
@@ -25,6 +28,7 @@ func run() -> void:
 	save.erase()
 	var main = load("res://core/main.tscn").instantiate()
 	get_tree().root.add_child(main)
+	RenderingServer.render_loop_enabled = false
 	await frames(1)
 	G.hud.menus.progress = 0.62
 	if want("chargement"): await settle(1.2); await shot("chargement")
@@ -33,6 +37,8 @@ func run() -> void:
 	var menus = G.hud.menus
 	await settle(3.0)
 	if want("titre"): await shot("titre")
+	if want("titre2"): await settle(14.0); await shot("titre2")
+	if want("titre3"): await settle(15.0); await shot("titre3")
 	if want("nouvelle"): menus.open(&"nouvelle"); await settle(0.8); await shot("nouvelle")
 	menus.close()
 	m.new_game(1)

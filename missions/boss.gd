@@ -40,6 +40,12 @@ const BOSSES := {
 		"astuce": "Quand il charge, mets un mur derrière toi et écarte-toi."},
 }
 
+## Lieu du duel : le boss ne le quitte pas, et y revient d'un bond s'il en est éjecté.
+var arena := Vector3.INF
+var arena_radius := 34.0
+var _leap := -1.0
+var _leap_from := Vector3.ZERO
+var _leap_to := Vector3.ZERO
 var powers: VillainPowers
 var phase := 0
 var armor := 0.0
@@ -187,6 +193,10 @@ func _cast(attack: StringName) -> void:
 func _strike_tick(dt: float) -> void: super._strike_tick(dt)
 
 func _physics_process(dt: float) -> void:
+	if _leap >= 0.0: _leaping(dt); return
+	if arena.is_finite() and not out and state not in [State.DOWN, State.HELD] and avatar.mode != Avatar.Mode.RAGDOLL:
+		var away := _flat(global_position - arena).length()
+		if global_position.y < arena.y - 5.0 or away > arena_radius * 1.6: _leap_back(); return
 	# L'incantation bloque le pas mais reste vulnérable, contrairement à une cinématique.
 	if state == State.SCRIPT and _casting != &"" and not blind:
 		if target: _turn(target.global_position - global_position, 3.5, dt)
@@ -224,7 +234,52 @@ func _fly_around(dt: float, _dist: float) -> void:
 	velocity = velocity.move_toward((d * 1.4).limit_length(24.0), 34.0 * dt)
 	_turn(target.global_position - global_position, 7.0, dt)
 
+func _leap_back() -> void:
+	_interrupt()
+	_set_sky(false)
+	_leap = 0.0
+	_leap_from = global_position
+	var side := _flat(global_position - arena)
+	_leap_to = Terrain.ground(arena + (side.normalized() if side.length() > 0.1 else Vector3.BACK) * arena_radius * 0.45 + Vector3.UP * 1.5)
+	velocity = Vector3.ZERO
+	_play(&"takeoff")
+	Sound.at(&"decollage", global_position)
+	if Game.fx: Game.fx.impact(&"landing", global_position, Vector3.UP, 0.8)
+
+func _leaping(dt: float) -> void:
+	var length := clampf(_leap_from.distance_to(_leap_to) / 45.0, 0.7, 2.4)
+	_leap += dt / length
+	var u := smoothstep(0.0, 1.0, _leap)
+	var next := _leap_from.lerp(_leap_to, u) + Vector3.UP * sin(u * PI) * 7.0
+	# Il longe l'extérieur du bâtiment en montant, puis passe par-dessus le bord.
+	if _leap_to.y - _leap_from.y > 8.0:
+		var rise := clampf(u * 1.5, 0.0, 1.0)
+		var over := clampf((u - 0.55) / 0.45, 0.0, 1.0)
+		next = _leap_from.lerp(_leap_to, over * over * (3.0 - 2.0 * over))
+		next.y = lerpf(_leap_from.y, _leap_to.y + 6.0, rise) if u < 0.7 else lerpf(_leap_to.y + 6.0, _leap_to.y, smoothstep(0.7, 1.0, u))
+	velocity = (next - global_position) / maxf(dt, 0.001)
+	global_position = next
+	if target: _turn(target.global_position - global_position, 6.0, dt)
+	avatar.rotation.y = _heading
+	avatar.move_velocity = velocity.limit_length(30.0)
+	avatar.mode = Avatar.Mode.FLY
+	if _leap < 1.0: return
+	_leap = -1.0
+	velocity = Vector3.ZERO
+	avatar.mode = Avatar.Mode.GROUND
+	_play(&"land_heavy")
+	Sound.at(&"atterrissage_lourd", global_position)
+	if Game.fx: Game.fx.impact(&"landing", global_position, Vector3.UP, 1.1)
+	_go(State.FIGHT)
+
 func _move_body(dt: float) -> void:
+	# Au bord de l'arène, la vitesse vers l'extérieur s'éteint.
+	if arena.is_finite() and state != State.DOWN:
+		var off := _flat(global_position - arena)
+		if off.length() > arena_radius:
+			var n := off.normalized()
+			var push := velocity.dot(n)
+			if push > -2.0: velocity -= n * (push + 2.0)
 	if _sky and state != State.DOWN: move_and_slide()
 	else: super._move_body(dt)
 
@@ -233,6 +288,7 @@ func _drive_avatar(dt: float) -> void:
 	if avatar.mode != Avatar.Mode.RAGDOLL and _sky: avatar.mode = Avatar.Mode.FLY
 
 func take_hit(hit: Hit) -> void:
+	if _leap >= 0.0: return
 	if out or blind: return
 	_untouched = 0.0
 	if armor > 0.0:

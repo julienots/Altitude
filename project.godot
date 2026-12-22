@@ -42,6 +42,17 @@ pointing/emulate_touch_from_mouse=true
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
 
+[shader_globals]
+
+ville_lampes={
+"type": "sampler2D",
+"value": ""
+}
+ville_nuit={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 renderer/rendering_method="mobile"

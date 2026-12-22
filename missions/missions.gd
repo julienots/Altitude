@@ -93,19 +93,25 @@ func setup() -> void:
 
 func playing() -> bool: return state == State.PLAY
 
+const BELVEDERE := Vector3(65.6, 59.0, -40.2)     # bord de toit dégagé au-dessus du Centre, plein ouest, face au couchant
+
 func title_view() -> void:
 	_set_state(State.TITLE)
 	Game.input.enabled = false
 	Sound.music(&"menu")
 	if Game.player.avatar: Game.player.avatar.visible = true
-	# Le héros attend sur le toit de la tour ; la caméra tourne lentement autour de lui et de la ville.
+	# Le héros attend au bord d'un toit, face au couchant ; la caméra le quitte pour la ville puis revient sur lui.
 	Game.player.set_suited(true)
-	place_player(&"tour_helion_toit")
+	Game.player.teleport(Transform3D(Basis(Vector3.UP, PI * 0.5), Terrain.ground(BELVEDERE + Vector3.UP * 2.0) + Vector3.UP * 0.05))
+	if Game.city:
+		Game.city.set_weather(&"clair", 0.0)
+		Game.city.set_time(19.55)
+		Game.city.update_focus(BELVEDERE, Vector3.ZERO)
 	Game.player.freeze(true)
 	cinema.play([
-		{"sur": &"joueur", "de": Vector3(-2.3, 1.2, 3.6), "a": Vector3(-1.5, 1.5, 4.4), "vise": Vector3(-1.9, 1.7, -3), "duree": 16.0, "fov": 44.0, "doux": false},
-		{"sur": &"tour_helion_toit", "de": Vector3(60, 24, 70), "a": Vector3(20, 30, 92), "vise": Vector3(12, -4, 0), "duree": 16.0, "fov": 46.0, "doux": false, "mur": false},
-		{"sur": &"joueur", "de": Vector3(1.2, 1.35, -2.8), "a": Vector3(2.4, 1.5, -2.2), "vise": Vector3(0.9, 1.45, 0), "duree": 14.0, "fov": 34.0, "doux": false}], runner.frame, true)
+		{"sur": &"joueur", "de": Vector3(-1.7, 1.75, 3.5), "a": Vector3(-1.2, 1.95, 4.6), "vise": Vector3(-2.2, 1.0, -9), "duree": 16.0, "fov": 46.0, "doux": false},
+		{"sur": &"joueur", "de": Vector3(-7.5, 1.0, -5.5), "a": Vector3(-5.0, 2.6, -7.5), "vise": Vector3(-1.6, 1.3, 0), "duree": 15.0, "fov": 40.0, "doux": false, "mur": false},
+		{"sur": &"joueur", "de": Vector3(1.5, 1.45, -2.3), "a": Vector3(2.1, 1.6, -1.6), "vise": Vector3(0.65, 1.5, 0), "duree": 14.0, "fov": 34.0, "doux": false, "mur": false}], runner.frame, true)
 
 func has_save() -> bool: return Save.exists()
 

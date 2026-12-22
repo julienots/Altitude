@@ -86,12 +86,14 @@ func test_buttons() -> void:
 	await ticks(200)
 	ok(p.suited, "le masque appelle l'armure")
 	await frames(10)
+	c._remember(&"eveil")
 	for a in [&"solaire", &"onde", &"metal", &"arcane", &"eveil"]:
 		p.powers.energy = 100.0
 		ok(not c.buttons[a].shown, "« %s » rangé dans l'éventail" % a)
 		touch(0, where(&"eventail"), true); await frames(1); touch(0, where(&"eventail"), false)
 		await frames(20)
 		if c.arc: seen[&"eventail"] = true
+		ok(not c.buttons[c.last_power].shown, "le pouvoir sous le pouce n'est pas répété dans l'éventail")
 		await use(a, seen)
 		ok(c.last_power == a and not c.arc, "« %s » passe en accès direct et l'éventail se referme" % a)
 		await ticks(30)

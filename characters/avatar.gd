@@ -15,6 +15,7 @@ const DECALAGE_ANCRE := {&"hand_l": Vector3(0, 0.09, 0), &"hand_r": Vector3(0, 0
 const ALLURES: Array[StringName] = [&"marche", &"marche_vive", &"petit_trot", &"trot", &"course", &"foulee_1", &"foulee_2", &"sprint"]
 const MOBILES: Array[StringName] = [&"land_light", &"jump_start"]   # écourtées dès que le personnage court
 const TIENT: Array[StringName] = [&"knockdown", &"death"]            # la dernière pose est gardée
+const LACHE: Array[String] = ["punch", "uppercut", "heavy", "ground_slam", "hit_heavy", "knockdown", "death", "getup", "dodge", "block", "cower", "cast"]   # gestes où la main gauche quitte le fusil
 static var _scenes := {}
 
 var look: StringName
@@ -172,6 +173,7 @@ func current_action() -> StringName: return _action
 func play(action: StringName, speed := 1.0, blend := 0.12) -> float:
 	if not BIBLI.has_animation(action): return 0.0
 	if mode == Mode.RAGDOLL: return 0.0
+	if action == &"pistol_shoot": recul()
 	var an := BIBLI.get_animation(action)
 	if _action != &"" and not _act_fini: action_event.emit(_action, &"end")
 	_action = action
@@ -238,6 +240,12 @@ func anchor_transform(n: StringName) -> Transform3D:
 	var b: int = _os.get(ANCRES.get(n, &"Hips"), 0)
 	var t := skeleton.global_transform * os_final(b)
 	return t.translated_local(DECALAGE_ANCRE.get(n, Vector3.ZERO)).orthonormalized()
+
+## Arme longue tenue à deux mains : la posture résout les bras, l'arme suit la main droite.
+func porter_arme_longue(oui := true) -> void: _post.arme = oui
+func arme_transform() -> Transform3D:
+	return skeleton.global_transform.orthonormalized() * (os_final(_os[&"RightHand"]).orthonormalized() * _post.prise_droite().affine_inverse())
+func recul() -> void: _post.arme_recul = 1.0
 
 ## Pose définitive d'un os d'ancrage, telle qu'affichée (animation + couches + physique), dans le repère du squelette.
 func os_final(b: int) -> Transform3D:
@@ -549,6 +557,9 @@ func _pose_pivot(centre: float) -> void:
 	_pivot.position = _pivot.position.lerp(cible_h - q * cible_h, 0.35) if (cible_h - q * cible_h).distance_to(_pivot.position) > 0.02 else cible_h - q * cible_h
 
 func _vise(dt: float) -> void:
+	if _post.arme:
+		_post.arme_libre = mode == Mode.FLY or LACHE.any(func(d: String) -> bool: return String(_action).begins_with(d))
+		_post.arme_visee = 1.0 if aim_weight > 0.4 else 0.0
 	_regard_t -= dt
 	if _regard_t < 0.0:
 		_regard_t = _rng.randf_range(1.2, 4.5)

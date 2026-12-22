@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://characters/shaders/lampes_ville.gdshaderinc"
 // Peinture blindée usée, hélices en rotation (alpha de sommet 0,5), œil rouge (alpha 0).
 uniform sampler2D metal : source_color, filter_linear_mipmap, repeat_enable;
 varying vec4 c;
@@ -19,4 +20,5 @@ void fragment() {
 	METALLIC = 0.55;
 	ROUGHNESS = 0.42 + 0.3 * (1.0 - u);
 	EMISSION = c.a < 0.2 ? vec3(2.0, 0.12, 0.05) : vec3(0.0);
+	EMISSION += eclairage_lampes(VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC);
 }

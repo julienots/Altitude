@@ -70,9 +70,11 @@ func place(snap := false) -> void:
 	var hub := Vector2(-198, -84)
 	spots[&"pouvoir"] = [hub, 39.0]
 	spots[&"eventail"] = [hub + Vector2(-46, 52), 19.0]
-	for i in POWERS.size():
-		var q := deg_to_rad(196.0 - i * 30.0)
-		spots[POWERS[i]] = [hub + Vector2(cos(q), -sin(q)) * 122.0, 30.0]
+	var autres := _autres()
+	spots[last_power] = [hub, 30.0]
+	for i in autres.size():
+		var q := deg_to_rad(190.0 - i * 36.0)
+		spots[autres[i]] = [hub + Vector2(cos(q), -sin(q)) * 122.0, 30.0]
 	for a in spots:
 		buttons[a].goal = c + spots[a][0] * k
 		buttons[a].radius = spots[a][1] * k
@@ -117,7 +119,7 @@ func _wanted() -> Array:
 		l.append_array([&"attack", &"dodge"])
 		l.append_array([&"pouvoir", &"eventail"])
 		if arc:
-			l.append_array(POWERS)
+			l.append_array(_autres())
 			l.erase(&"interact")
 		if p.flying: l.append(&"down")
 		if combat:
@@ -299,6 +301,9 @@ func _up(i: int) -> void:
 
 # --- Pouvoirs -------------------------------------------------------------------------------------------------------
 
+## Les quatre pouvoirs de l'éventail : le cinquième est déjà sous le pouce.
+func _autres() -> Array: return POWERS.filter(func(a: StringName) -> bool: return a != last_power)
+
 func _remember(a: StringName) -> void:
 	if a == last_power: return
 	last_power = a
@@ -329,7 +334,7 @@ func _power_fingers(_dt: float, real: float) -> void:
 			if f.power != &"" or not f.moved: continue
 			var best: StringName = &""
 			var d := 46.0 * factor()
-			for a in POWERS:
+			for a in _autres():
 				var k: float = f.at.distance_to(buttons[a].goal)
 				if k < d: d = k; best = a
 			if best != _arc_hover: _arc_hover = best; f.t = 0.0; Game.vibrate(8)

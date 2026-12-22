@@ -107,7 +107,7 @@ func _draw() -> void:
 	if Game.missions.suspicion >= 0.0: _draw_suspicion()
 	if not Game.missions.bar.is_empty(): _draw_bar()
 	if _place_t > 0.0 and _boss_a <= 0.01: S.write(self, Vector2(size.x * 0.5, 100), _place.to_upper(), 18, Color(S.PAPER, minf(1.0, _place_t) * minf(1.0, (4.5 - _place_t) * 2.0) * alpha * 0.9), &"nom", HORIZONTAL_ALIGNMENT_CENTER)
-	if _saved_t > 0.0: S.write(self, Vector2(size.x - 130, 40), "Sauvegardé", 16, Color(S.PAPER, minf(1.0, _saved_t) * 0.6 * alpha), &"texte", HORIZONTAL_ALIGNMENT_RIGHT)
+	if _saved_t > 0.0: S.write(self, Vector2(size.x - 190, 40), "Sauvegardé", 16, Color(S.PAPER, minf(1.0, _saved_t) * 0.6 * alpha), &"texte", HORIZONTAL_ALIGNMENT_RIGHT)
 
 ## Projette un point du monde ; hors champ, ramène au bord sur une ellipse.
 func project(at: Vector3, margin := 62.0) -> Dictionary:

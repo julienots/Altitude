@@ -1,6 +1,7 @@
 shader_type spatial;
 // Cheveux, sourcils et cils : bord alpha adouci, éclat anisotrope discret le long de la mèche (deux bandes), lumière enveloppante.
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
+#include "res://characters/shaders/lampes_ville.gdshaderinc"
 uniform sampler2D texture_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 teinte : source_color = vec3(1.0);
 uniform float seuil = 0.42;
@@ -29,6 +30,7 @@ void fragment() {
 	SPECULAR = 0.22;
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.5;
+	EMISSION += eclairage_lampes(VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC) * AO;
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT);

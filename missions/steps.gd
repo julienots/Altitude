@@ -184,6 +184,8 @@ class Boss extends Base:
 		boss.configure(def.genre, def.get("options", {}))
 		var id: StringName = def.get("nom", def.genre)
 		boss.position = run.at(def.ou) + Vector3.UP * 0.05
+		boss.arena = run.at(def.ou)
+		boss.arena_radius = def.get("arene", 34.0)
 		if run.actor(id):
 			# Le personnage est déjà en scène : le combattant prend exactement sa place.
 			boss.position = run.actor(id).global_position
