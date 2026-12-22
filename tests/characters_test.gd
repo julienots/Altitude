@@ -15,6 +15,7 @@ func _ready() -> void:
 	await _prechargement()
 	_creation()
 	_contrat()
+	_silhouettes()
 	_boucles()
 	_articulations()
 	_visages()
@@ -228,3 +229,38 @@ func _pantin() -> void:
 	for k in 200: a.avance(DT, true)
 	dit(a.anchor(&"head").y > 1.3, "debout après le relevé (tête %.2f m)" % a.anchor(&"head").y)
 	a.free()
+
+## Largeur et profondeur du côté gauche du corps (x > 0), par tranches de hauteur, au repos.
+func _tranches(ms: Array[MeshInstance3D]) -> PackedVector2Array:
+	const N := 10
+	var lo: Array[Vector2] = []; var hi: Array[Vector2] = []
+	for i in N: lo.append(Vector2(9, 9)); hi.append(Vector2(-9, -9))
+	for m in ms:
+		for k in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in t.size():
+				var p := v[t[i]]; var q := v[t[i + 1 if i % 3 < 2 else i - 2]]
+				for j in 6:
+					var c := p.lerp(q, j / 6.0); if c.x < 0.0 or absf(c.x) > 0.32: continue   # sans les bras
+					var b := clampi(int(c.y / 0.19), 0, N - 1); lo[b] = lo[b].min(Vector2(c.x, c.z)); hi[b] = hi[b].max(Vector2(c.x, c.z))
+	var r := PackedVector2Array()
+	for i in N: r.append((hi[i] - lo[i]).max(Vector2.ZERO))
+	return r
+
+## Les niveaux lointains gardent la carrure du modèle complet : ni jambe en lame, ni tête absente.
+func _silhouettes() -> void:
+	for l: StringName in Avatar.LOOKS:
+		var a := neuf(l)
+		for groupe: String in (["suit", "civil"] if l == &"noctis" else ["tout"]):
+			var par: Array = [[] as Array[MeshInstance3D], [] as Array[MeshInstance3D], [] as Array[MeshInstance3D]]
+			for m in a.skeleton.get_children():
+				if m is MeshInstance3D and (groupe == "tout" or (m in a.suit_meshes) == (groupe == "suit")): par[int(m.get_meta(&"lod", 0))].append(m)
+			var ref := _tranches(par[0])
+			for n in [1, 2]:
+				var t := _tranches(par[n]); var pire := 1.0; var ou := 0
+				for i in ref.size():
+					if ref[i].x < 0.05 or ref[i].y < 0.05: continue
+					var r := minf(minf(t[i].x / ref[i].x, ref[i].x / maxf(t[i].x, 0.001)), minf(t[i].y / ref[i].y, ref[i].y / maxf(t[i].y, 0.001)))
+					if r < pire: pire = r; ou = i
+				dit(pire > 0.62, "%s %s LOD%d : carrure conservée à %d %% au pire (tranche %d)" % [l, groupe, n, roundi(pire * 100.0), ou])
+		a.free()

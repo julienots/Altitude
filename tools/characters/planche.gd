@@ -27,9 +27,10 @@ func prend() -> Image:
 	for i in 4: await process_frame
 	return vue.get_texture().get_image()
 func nouveau(l: String) -> Avatar:
+	var niveau := int(l.get_slice("/", 1)) if l.contains("/") else 0; l = l.get_slice("/", 0)   # look/2 : niveau de détail
 	var suit := 1.0; var nom := l.get_slice("@", 0).get_slice("+", 0)   # look+teinte@action
 	if nom == "noe": nom = "noctis"; suit = 0.0
-	var av := Avatar.create(StringName(nom)); av.suit_progress = suit; monde.add_child(av); av.set_process(false)
+	var av := Avatar.create(StringName(nom)); av.suit_progress = suit; monde.add_child(av); av.set_process(false); av.set_lod(niveau)
 	if l.contains("+"): av.teinte_armure(Avatar.TEINTES[StringName(l.get_slice("+", 1).get_slice("@", 0))])
 	return av
 func portraits(looks: PackedStringArray) -> Image:

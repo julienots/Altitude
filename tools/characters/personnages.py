@@ -81,11 +81,26 @@ def tete_fine(b, n, F, h):
     """le visage et les oreilles gardent les deux tiers des triangles de peau ; la couture tête/corps est verrouillée"""
     m = b.w[b.t].mean(1)[:, [IDX['Head'], IDX['Neck']]].sum(1) > .55; o = [b.garde(np.where(m)[0]), b.garde(np.where(~m)[0])]; q = int(n*.68)
     return joint([simplifie(x, k, verrou=TN.bords(x)) for x, k in zip(o, (q, n-q)) if len(x.t)])
+def loin(corps, poils, im, n, J, **o_):
+    """dernier niveau : corps et chevelure sous une même peau fermée, puis séparés par matériau"""
+    L = [corps]+poils
+    for k, x in enumerate(L):
+        x.extra['poil'] = np.full(len(x.v), float(k > 0))
+        if k: x.extra['piece'] = np.full(len(x.v), 99.)
+    s = enveloppe(joint(L), n, **{'part_tete': .24, **o_}, zone=lambda v: (v[:, 1] > J['Head'][1]-.03).astype(float)); g = s.extra.pop('poil')[s.t].mean(1) > .5; s.extra.pop('piece', 0); c = s.garde(np.where(~g)[0]); o = [('corps', c)]
+    for x in L: x.extra.pop('poil')
+    if g.any():      # teinte médiane des mèches, prise au cœur d'une zone opaque
+        a = np.asarray(im.convert('RGBA').resize((256, 256)), np.float32); from scipy import ndimage as nd
+        pl = nd.minimum_filter(a[..., 3], 5) > 235; pl = pl if pl.any() else a[..., 3] >= a[..., 3].max()-1; q = np.argwhere(pl); f = np.stack([nd.uniform_filter(a[..., i], 5) for i in range(3)], -1)[pl]; y, x = q[np.linalg.norm(f-np.median(f, axis=0), axis=1).argmin()]
+        h = s.garde(np.where(g)[0]); h.uv[:] = [(x+.5)/256, (y+.5)/256]; o.append(('cheveux', h))
+    return o
+def tuiles(s):
+    s.extra['piece'] = np.floor(s.uv[:, 0]*16); return s
 def allege(c, n, k):
     if 'taille' not in c.extra: return simplifie(c, n, poids_n=.2, poids_uv=.6, grossier=k == 1)
     t = c.extra['taille'][c.t[:, 0]]; m = t > 0; a = simplifie(c.garde(np.where(~m)[0]), n, poids_n=.2, poids_uv=.6); g = np.where(t > (.11, .24)[k])[0]
     return joint([a, simplifie(c.garde(g), (1500, 260)[k], poids_n=.05, poids_uv=.0)]) if len(g) else a
-def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe, sourcil='eyebrow001', recolore=None, chaus=None, ton=None, plus=None, teinte=(1, 1, 1), poil=(1, 1, 1), tri0=(2500, 1950, 420, 1300), lods=(1700, 420), extra=None, atl=1024, civil=False, couvert=True, boss=None, orm=512, valeurs={}, nbp=None, denp=None):
+def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe, sourcil='eyebrow001', recolore=None, chaus=None, ton=None, plus=None, teinte=(1, 1, 1), poil=(1, 1, 1), tri0=(2500, 1950, 420, 1300), lods=(1700, 560), extra=None, atl=1024, civil=False, couvert=True, boss=None, orm=512, valeurs={}, nbp=None, denp=None):
     print('==', nom); h = H.Humain(macro, details, expr); L = []
     vt = [(surf(h.ajuste('clothes', chaussures)), tex_vet(chaussures, .55, recolore=chaus, t=512))] if not hab else [(surf(h.ajuste('clothes', hab)), tex_vet(hab, recolore=recolore)), (surf(h.ajuste('clothes', chaussures)), tex_vet(chaussures, .55, recolore=chaus, t=512))] if chaussures else [(surf(h.ajuste('clothes', hab)), tex_vet(hab, recolore=recolore))]
     FO = {'cligne': {'eye-left-closure': 1., 'eye-right-closure': 1.}, 'bouche': {'mouth-open': .9}}; H2 = {k: H.Humain(macro, details, {**expr, **x}) for k, x in FO.items()}
@@ -127,7 +142,9 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
     sf, A, Nn, O = atlas([(b, tp)]+vt+[ey], atl, [dens_peau]+([1.] if hab else [])+([.9] if chaussures else [])+(denp or [.6]*(len(vt)-bool(hab)-bool(chaussures)))+[.25]); ecrit_tex(nom, A, Nn, O, orm); im.save(f'{TEX}/{nom}_h.webp', quality=92)
     e = Ecrivain(); F, T = squelette_json(e, h, extra or []); J = h.joints; bd = liaisons(J, F, NOMS)
     e.d['materiaux'] = {'corps': mat(nom, **valeurs), 'cheveux': dict(shader='cheveux', textures={'texture_albedo': f'res://characters/textures/{nom}_h.webp'}, valeurs={})}
-    nb = nbp or [tri0[0]]+[tri0[1]]+([tri0[2]] if chaussures else [])+[700]*(len(sf)-2-(2 if chaussures else 1)+0)+[300]; c0 = [tete_fine(x, n, F, h) if k == 0 and not boss else simplifie(x, n, verrou=TN.bords(x) if 0 < k <= (1 if hab else 0) else None) for k, (x, n) in enumerate(zip(sf, nb))]; h0 = joint([simplifie(s, tri0[3]) if s.kind == 'hair' else s if s.kind != 'eyelashes' else simplifie(s, 120) for s in ch]); corps = joint(c0)
+    nb = nbp or [tri0[0]]+[tri0[1]]+([tri0[2]] if chaussures else [])+[700]*(len(sf)-2-(2 if chaussures else 1)+0)+[300]; c0 = [tete_fine(x, n, F, h) if k == 0 and not boss else simplifie(x, n, verrou=TN.bords(x) if 0 < k <= (1 if hab else 0) else None) for k, (x, n) in enumerate(zip(sf, nb))]; h0 = joint([simplifie(s, tri0[3]) if s.kind == 'hair' else s if s.kind != 'eyelashes' else simplifie(s, 120) for s in ch]); 
+    for k, x in enumerate(c0): x.extra['piece'] = np.full(len(x.v), float(k))
+    corps = joint(c0)
     pre = 'Civil_' if civil else ''
     tq = corps.w[corps.t].mean(1)[:, [IDX['Head'], IDX['Neck']]].sum(1) > .55; tq &= np.abs(corps.extra['bouche'])[corps.t].sum((1, 2)) >= 0; 
     if civil:
@@ -135,7 +152,8 @@ def humain(out, nom, macro, details, expr, peau, yeux_c, hab, chaussures, coiffe
         for x in (corps, h0): x.extra['repos'] = S.peau(x.v, x.w, J, F, G_[0], P_[0])
     tete = corps.garde(np.where(tq)[0]); reste = corps.garde(np.where(~tq)[0])
     e.maillage(pre+'Corps0', 0, [('corps', reste)], NOMS, bd); e.maillage(pre+'Tete0', 0, [('corps', tete), ('cheveux', h0)], NOMS, bd, ('cligne', 'bouche'))
-    for k, n in enumerate(lods): e.maillage(pre+f'Corps{k+1}', k+1, [('corps', allege(corps, n, k)), ('cheveux', simplifie(h0, (420, 90)[k] if tri0[3] < 1500 else (600, 160)[k], poids_n=.05, poids_uv=.1, grossier=True))], NOMS, bd)
+    e.maillage(pre+'Corps1', 1, [('corps', allege(corps, lods[0], 0)), ('cheveux', simplifie(h0, 420 if tri0[3] < 1500 else 600, poids_n=.05, poids_uv=.1))], NOMS, bd)
+    e.maillage(pre+'Corps2', 2, loin(corps, [x for x in ch if x.kind == 'hair'], im, lods[1], J), NOMS, bd)
     return e, h, F, T
 def armure_brute(noe, F, T):
     """Noctis lié au squelette de Noé : surfaces par matériau, dans la pose de liaison de l'armure."""
@@ -172,7 +190,8 @@ def noctis(out):
     bm = liaisons(h.joints, F, NOMS)
     e.maillage('Armure0', 0, [('armure', a0)], noms, bd); e.maillage('Cape0', 0, [('armure', c0)], noms, bd); e.maillage('Gants0', 0, [('armure', m0)], NOMS, bm)
     e.maillage('Armure1', 1, [('armure', joint([simplifie(a0, 3200), simplifie(c0, 900)]))], noms, bd); e.maillage('Gants1', 1, [('armure', simplifie(m0, 400))], NOMS, bm)
-    e.maillage('Armure2', 2, [('armure', joint([simplifie(a0, 700), simplifie(c0, 200)]))], noms, bd)
+    ma = Surf(S.peau(m0.v, m0.w, h.joints, F, Fa, np.array([J[n] for n in NOMS])), m0.n, m0.uv, np.concatenate([m0.w, np.zeros((len(m0.v), len(noms)-len(NOMS)))], 1), m0.t, m0.col, {'repos': m0.extra['repos']}); ma.n = normales(ma.v, ma.t, soude(ma.v))   # gantelets dans la pose de l'armure
+    e.maillage('Armure2', 2, [('armure', joint([enveloppe(tuiles(joint([a0, ma])), 800, part_tete=.2, zone=lambda v: (v[:, 1] > J['Head'][1]-.03).astype(float)), simplifie(c0, 240)]))], noms, bd)
     e.fin(out+'/noctis')
 def cape_extra(h):
     parts, g = N.lire(); cape = N.rig_cape(g); J = N.articulations(h); Fa = S.reperes(J); iu = IDX['UpperChest']; out = []
