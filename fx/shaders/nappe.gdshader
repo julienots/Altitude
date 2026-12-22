@@ -31,6 +31,8 @@ void fragment() {
 	float bas = smoothstep(0.0, 0.22, st.y) * smoothstep(1.0, 0.82, st.y);
 	float seuil = mix(0.12, 0.58, age);
 	float op = smoothstep(seuil, seuil + 0.42, d) * f * f * (1.6 - 0.6 * f) * bas;
+	float rase = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));   // pas de feuillet vu par la tranche
+	op *= smoothstep(0.04, 0.5, rase);
 	ALBEDO = teinte.rgb * mix(0.72, 1.12, n2);
 	NORMAL = normalize(nv + vec3(n1 - 0.5, n2 - 0.5, 0.0) * 1.5);
 	ALPHA = clamp(op * teinte.a * smoothstep(0.0, 0.04, age) * pow(1.0 - age, 1.3) * smoothstep(0.3, 1.8, -VERTEX.z), 0.0, 1.0);

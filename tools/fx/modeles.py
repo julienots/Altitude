@@ -121,5 +121,7 @@ ajout(bmesh.ops.create_cone, T((0, .287, -.027)) @ Rx(-math.pi/2), gris, cap_end
 ajout(bmesh.ops.create_cone, T((0, .296, -.027)) @ Rx(-math.pi/2), (1, .10, .04, 0), cap_ends=True, segments=14, radius1=.024, radius2=.020, depth=.012)
 ajout(cube, T((0, -.10, .115)) @ S(.006, .006, .09), sombre, size=1)
 bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); d = objet("drone", bm, "drone")
+for m in bpy.data.meshes:
+    if m.color_attributes: m.color_attributes.active_color_index = 0; m.color_attributes.render_color_index = 0
 for o in bpy.data.objects: print(o.name, len(o.data.polygons), "tris")
 bpy.ops.export_scene.gltf(filepath=sys.argv[1], export_format="GLB", export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=True, export_materials="EXPORT", export_tangents=False, export_animations=False)

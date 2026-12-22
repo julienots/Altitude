@@ -9,6 +9,7 @@ uniform float clock = 0.0;
 uniform float feu = 1.0;
 uniform bool boucle = false;
 uniform float cadence = 40.0;
+uniform float hate = 1.0;                // < 1 : la planche défile vite au départ, puis traîne
 uniform vec3 vent = vec3(0.35, 0.0, 0.2);
 uniform vec4 lueur = vec4(0.0);          // position et puissance de la flamme la plus proche
 uniform vec3 lueur_teinte = vec3(1.0, 0.5, 0.2);
@@ -36,7 +37,7 @@ void vertex() {
 		q.xy += (coin.x * repere.xy + coin.y * repere.zw) * s;
 		// un peu vers la caméra : le volume ne s'enfonce pas dans le mur qui le porte
 		q *= 1.0 - min(0.35 * s / max(-q.z, 0.3), 0.3);
-		float f = boucle ? mod(t * cadence + INSTANCE_CUSTOM.x * 10.0 + 640.0, 64.0) : u * 62.99;
+		float f = boucle ? mod(t * cadence + INSTANCE_CUSTOM.x * 10.0 + 640.0, 64.0) : pow(u, hate) * 62.99;
 		etat = vec4(floor(f), boucle ? mod(floor(f) + 1.0, 64.0) : min(floor(f) + 1.0, 63.0), fract(f), INSTANCE_CUSTOM.w);
 		float fin = boucle ? smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.72, 1.0, u)) : 1.0 - smoothstep(0.62, 1.0, u);
 		teinte = vec4(COLOR.rgb, COLOR.a * fin * smoothstep(0.25, 1.6, -q.z));

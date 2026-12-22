@@ -22,14 +22,14 @@ void fragment() {
 	if (ouvre <= 0.0) discard;
 	float limbe = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 3.2);
 	float flux = texture(bruit, n.xy * 0.6 + n.z * 0.3 + vec2(clock * 0.05, -clock * 0.11)).g;
-	float e = limbe * (0.26 + 0.30 * flux) + trait * (0.035 + 0.30 * limbe) + 0.012 * flux;
+	float e = limbe * (0.26 + 0.30 * flux) + trait * (0.022 + 0.30 * limbe) + 0.012 * flux;
 	float choc = 0.0;
 	for (int i = 0; i < 6; i++) {
 		float t = clock - coups[i].w;
 		if (t > 0.9 || t < 0.0) continue;
 		float a = acos(clamp(dot(n, coups[i].xyz), -1.0, 1.0));
-		float anneau = exp(-pow((a - t * 2.4) * 7.0, 2.0)) * exp(-t * 4.5), nappe = exp(-a * a * 11.0) * exp(-t * 6.5);
-		choc += anneau * (0.35 + 1.3 * trait) + nappe * (0.7 + 1.3 * trait + 0.8 * step(0.55, alea));
+		float anneau = exp(-pow((a - t * 2.4) * 7.0, 2.0)) * exp(-t * 4.5), nappe = exp(-a * a * 16.0) * exp(-t * 6.5);
+		choc += anneau * (0.16 + 0.9 * trait) + nappe * (0.18 + 1.2 * trait + 0.40 * alea * alea);
 	}
 	float naissance = ouvre * (1.0 - ouvre) * 3.0;
 	vec3 c = teinte * (e + choc + naissance * (0.10 + trait * 0.7)) + vec3(1.0) * pow(choc, 2.0) * 0.45;

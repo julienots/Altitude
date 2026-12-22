@@ -61,3 +61,8 @@ func avancer(horloge: float) -> void:
 	var vivant := horloge < fin
 	if vivant != visible: visible = vivant
 	if vivant: (material_override as ShaderMaterial).set_shader_parameter(&"clock", horloge)
+
+## Efface tout (changement de scène, banc d'essai).
+func vider() -> void:
+	for i in nombre: eteindre(i)
+	fin = -1.0

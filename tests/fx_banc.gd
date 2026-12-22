@@ -106,6 +106,7 @@ func batir() -> void:
 	s.shadow_enabled = true
 	s.directional_shadow_max_distance = 30.0
 	s.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	get_tree().physics_interpolation = false
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	add_child(s)
 	if nuit:
@@ -152,6 +153,7 @@ func vider() -> void:
 	for m in mannequins:
 		if is_instance_valid(m): m.queue_free()
 	mannequins.clear()
+	for l in fx.lots.values(): l.vider()
 	corps.position = Vector3.ZERO; corps.velocity = Vector3.ZERO; av.set(&"pose", &"debout")
 
 func cadre(o: Vector3, vers: Vector3, fov := 60.0) -> void:
@@ -174,9 +176,11 @@ func bande(nom: String, instants: Array, action: Callable, chaque := Callable(),
 			await get_tree().process_frame
 			if chaque.is_valid(): chaque.call()
 		RenderingServer.render_loop_enabled = true
+		if im.is_empty(): await get_tree().process_frame      # la carte d'ombres veut une image d'avance
 		await RenderingServer.frame_post_draw
 		print("t=%.2f image %d ms" % [t, Time.get_ticks_msec()])
 		im.append(get_viewport().get_texture().get_image())
+	colonnes = mini(colonnes, im.size())
 	var w := im[0].get_width(); var h := im[0].get_height()
 	var o := Image.create(w * colonnes, h * ceili(float(im.size()) / colonnes), false, im[0].get_format())
 	for i in im.size(): o.blit_rect(im[i], Rect2i(0, 0, w, h), Vector2i(i % colonnes * w, i / colonnes * h))
@@ -269,7 +273,7 @@ func essai_plongeon() -> void:
 	pouvoirs.cooldowns[&"onde"] = 0.0
 	for i in 5: cible(Vector3(cos(i * 1.2) * 4.0, 0, sin(i * 1.2) * 4.0 - 4))
 	voiture(Vector3(-6, 0, -7.0))
-	cadre(Vector3(7.5, 3.6, 7.5), Vector3(0, 1.8, -4), 62)
+	cadre(Vector3(5.5, 2.4, 5.5), Vector3(0, 1.5, -3.5), 62)
 	await bande("plongeon", [0.4, 0.5, 0.6, 0.8, 1.4, 2.6], func(): pouvoirs.press(&"onde", true), _tirer(Vector3(0, 0, -4)))
 
 func essai_impacts() -> void:
@@ -432,6 +436,7 @@ func essai_vitesse() -> void:
 	var tic := func():
 		v.v = minf(v.v + 3.2, 150.0)
 		corps.position.z -= v.v / 30.0
+		corps.reset_physics_interpolation()
 		cadre(corps.position + Vector3(3.2, 1.2, 4.2), corps.position + Vector3(0, 0.2, -1.5), 65)
 		fx.speed_effects(av, Vector3(0, 0, -v.v))
 	await bande("vitesse", [0.3, 0.55, 0.62, 0.72, 0.95, 1.4], func(): pass, tic)
@@ -445,3 +450,17 @@ func essai_freinage() -> void:
 		if v.z > -5.0:
 			for x in [-0.8, 0.8]: fx.trace_pneu(Vector3(x, 0, v.z), Vector3(x, 0, v.z - 0.3))
 			v.z -= 0.3)
+
+func essai_nappe() -> void:
+	vider()
+	cadre(Vector3(4.0, 2.4, 9.5), Vector3(0, 0.8, 0), 60)
+	await bande("nappe", [0.15, 0.4, 1.0, 2.0], func(): fx.nappe(Vector3.ZERO, 0.6, 10.0, 1.6, 3.5, Color(0.5, 0.47, 0.43, 0.95)), Callable(), 2)
+
+func essai_lumiere() -> void:
+	vider()
+	cadre(Vector3(4.0, 2.4, 9.5), Vector3(0, 0.8, 0), 60)
+	var s: DirectionalLight3D = find_children("*", "DirectionalLight3D", false, false)[0]
+	print("bande soleil ", s.light_energy, " ", s.visible, " ", s.rotation, " ", s.light_color)
+	await bande("lum_a", [0.1, 0.2], func(): pass)
+	s.shadow_enabled = false
+	await bande("lum_b", [0.1, 0.2], func(): pass)

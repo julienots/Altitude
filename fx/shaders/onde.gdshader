@@ -15,7 +15,7 @@ void fragment() {
 	float coup = limbe * smoothstep(0.0, 0.30, f);
 	vec2 dec = n.xy * vec2(1.0, -1.0) * coup * force * 0.085 * (0.7 + 0.5 * grain);
 	vec3 fond = texture(ecran, SCREEN_UV - dec).rgb;
-	float v = clamp(coup * vapeur * smoothstep(0.35, 1.0, grain) * force, 0.0, 0.75);
+	float v = clamp(coup * vapeur * smoothstep(0.1, 1.5, grain) * force, 0.0, 0.75);
 	ALBEDO = mix(fond * (1.0 + coup * force * 0.12), clarte, v);
 	ALPHA = clamp(coup * 3.0 * force, 0.0, 1.0);
 }

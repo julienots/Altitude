@@ -341,10 +341,11 @@ func _decharger(p: Vector3, rayon: float, degats: float, sol: bool) -> void:
 		fx.feuilles(s, 3.0, Vector3.UP * 3.0, 8)
 		if not sol: fx.trace(FX.Trace.FISSURES, s, Vector3.UP, 3.4, 40.0)
 	if sol:
+		fx.nappe(s, 0.6, 13.0, 1.9, 4.0, Color(c.r, c.g, c.b, 0.95))
 		fx.crack(s, Vector3.UP, 5.2)
 		fx.debris(s + Vector3.UP * 0.3, Vector3.UP, 12, &"beton")
 		fx.gravats(s, Vector3.UP, 40, 8.0, 0.10, c * 0.8)
-		for i in 5: fx.volute(s + Vector3.UP * 0.4 + Vector3(_g.randfn(), 0, _g.randfn()) * 0.8, Vector3(_g.randfn(), 5.0, _g.randfn()), 1.0, 4.2, 3.2, Color(c.r, c.g, c.b, 0.55), 2.0, 0.15, -0.4)
+		for i in 6: fx.volute(s + Vector3.UP * 0.3 + Vector3(_g.randfn(), 0, _g.randfn()) * 1.3, Vector3(_g.randfn() * 2.5, _g.randf_range(1.5, 5.5), _g.randfn() * 2.5), 1.6, 4.4, _g.randf_range(1.6, 2.8), Color(c.r * 0.8, c.g * 0.8, c.b * 0.8, 0.26), 2.2, 0.35, -0.3)
 		fx.slowmo.emit(0.25, 0.16)
 	# les vitres proches encaissent la surpression
 	var eclats := 0
@@ -357,7 +358,7 @@ func _decharger(p: Vector3, rayon: float, degats: float, sol: bool) -> void:
 		if vitre and eclats < 4:
 			eclats += 1
 			fx.impact(&"glass", h.position, h.normal, 1.2)
-		else: fx.volute(h.position + h.normal * 0.2, h.normal * 1.2 + Vector3.DOWN * 0.6, 0.4, 1.9, 1.7, Color(c.r, c.g, c.b, 0.35), 1.6, 0.5)
+		else: fx.volute(h.position + h.normal * 0.2, h.normal * 1.2 + Vector3.DOWN * 0.6, 0.5, 1.7, 1.5, Color(c.r, c.g, c.b, 0.16), 1.6, 0.5)
 	if eclats: Sound.at(&"verre_eclats", p)
 
 func _avancer_fronts(dt: float) -> void:
@@ -401,7 +402,7 @@ func _piquer(dt: float) -> void:
 	var fx := FX.courant
 	var h := _rai(_centre(), _centre() + dir * (v * dt * 2.0 + 2.2), 1)
 	if fx and _plongee_t > 0.15:
-		fx.volute(_centre() - dir * 0.8, dir * v * 0.3, 0.5, 1.6, 0.5, Color(0.92, 0.95, 1.0, 0.20), 3.0)
+		if fx.qualite() > 0: fx.air_chaud(_centre() + dir * 0.5, 1.2, 2.2, 0.2, 0.8)
 		fx.onde(_centre() + dir * 0.6, 0.6, 1.5, 0.12, 0.6, 0.3) if fmod(_plongee_t, 0.1) < dt else null
 	if h or (_plongee_t > 0.15 and corps.is_on_floor()):
 		if h: corps.global_position = h.position + h.normal * 0.02 - Vector3.UP * (0.0 if h.normal.y > 0.5 else 0.9)

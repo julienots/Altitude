@@ -60,7 +60,7 @@ func _ready() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
 	for d in [["explosion", 14, false, 1.0], ["boule", 72, false, 1.15], ["feu", 40, true, 1.0], ["fumee", 220, false, 0.0]]:
-		var m := _mat("volume", {"planche_a": load(TX + d[0] + "_a.png"), "planche_b": load(TX + d[0] + "_b.png"), "boucle": d[2], "feu": d[3]})
+		var m := _mat("volume", {"planche_a": load(TX + d[0] + "_a.png"), "planche_b": load(TX + d[0] + "_b.png"), "boucle": d[2], "feu": d[3], "hate": 0.70 if d[0] == "explosion" else 1.0})
 		lots[StringName(d[0])] = Lot.creer(self, "Volutes_" + d[0], q, m, d[1], 2 if d[0] != "fumee" else 1)
 	lots[&"etincelles"] = Lot.creer(self, "Etincelles", q, _mat("etincelle", {}), 900, 4)
 	lots[&"lueurs"] = Lot.creer(self, "Lueurs", q, _mat("lueur", {}), 48, 5)
@@ -422,10 +422,10 @@ func explosion(point: Vector3, radius: float, power: float) -> void:
 	eclair(point, r * 1.6, r * 4.6, 0.11, Color(1.0, 0.86, 0.62, 1.4))
 	lumiere(point + Vector3.UP * r * 0.35, Color(1.0, 0.56, 0.24), 7.0 * minf(power, 1.6), r * 6.0 + 5.0, 0.75)
 	onde(point, r * 0.35, r * 3.4, 0.36, 1.2, 0.35)
-	naitre(&"explosion", point + Vector3.UP * r * 0.75, Vector3.UP * 0.5, 2.7, 1.0, r * 2.9, r * 4.0, -0.25, Color(0.13, 0.12, 0.11, 1.0), _g.randf_range(-0.35, 0.35), 0.0, rel - r * 0.75 if bas else -99.0, 1.25)
+	naitre(&"explosion", point + Vector3.UP * r * 0.75, Vector3.UP * 0.9, 4.6, 0.8, r * 2.9, r * 4.0, -0.25, Color(0.13, 0.12, 0.11, 1.0), _g.randf_range(-0.35, 0.35), 0.0, rel - r * 0.75 if bas else -99.0, 1.25)
 	if qualite() > 0:
 		var d := _dans_disque(r * 0.6)
-		naitre(&"explosion", point + d + Vector3.UP * r * 0.15, d.normalized() * 1.6 + Vector3.UP * 0.6, 2.2, 1.5, r * 1.7, r * 2.6, -0.3, Color(0.10, 0.095, 0.09, 0.95), _g.randf_range(-1.2, 1.2), 0.0, rel - r * 0.15 if bas else -99.0, 1.1, 0.06)
+		naitre(&"explosion", point + d + Vector3.UP * r * 0.15, d.normalized() * 1.6 + Vector3.UP * 0.9, 3.8, 1.5, r * 1.7, r * 2.6, -0.3, Color(0.10, 0.095, 0.09, 0.95), _g.randf_range(-1.2, 1.2), 0.0, rel - r * 0.15 if bas else -99.0, 1.1, 0.06)
 	for i in _nb(5):
 		var v := _autour(Vector3.UP * 0.5, 0.8)
 		naitre(&"boule", point + v * r * 0.4, v * r * 2.4, _g.randf_range(0.45, 0.85), 2.6, r * 0.8, r * 1.7, -1.0, Color(0.07, 0.065, 0.06, 0.85), _g.randf() * TAU, 0.0, -99.0, 1.2, _g.randf() * 0.12)
@@ -515,8 +515,10 @@ func speed_effects(avatar: Avatar, velocity: Vector3) -> void:
 		var pas := clock - _pt_t > 0.022
 		if pas: _pt_t = clock
 		var i := 0
+		# le corps est dessiné entre deux tics de physique : les filets suivent la position affichée
+		var ecart := avatar.get_global_transform_interpolated().origin - avatar.global_position if avatar.is_inside_tree() else Vector3.ZERO
 		for n in [&"hand_l", &"hand_r", &"foot_l", &"foot_r"]:
-			var p := avatar.anchor(n)
+			var p := avatar.anchor(n) + ecart
 			if pas:
 				for k in range(i + 31, i, -1): _pts[k] = _pts[k - 1]
 			_pts[i] = Vector4(p.x, p.y, p.z, _ruban_force * (1.0 if i < 64 else 0.6))
@@ -531,7 +533,7 @@ func speed_effects(avatar: Avatar, velocity: Vector3) -> void:
 		shake.emit(0.45, avatar.global_position)
 		Sound.at(&"mur_du_son", avatar.global_position)
 	elif v < MUR_SON * 0.8: _sonique = false
-	if _cone.visible: _cone.global_transform = Transform3D(_base_vers(velocity.normalized()).scaled_local(Vector3.ONE * (1.0 + _cone_t * 2.2)), avatar.global_position + Vector3.UP + velocity.normalized() * 1.0)
+	if _cone.visible: _cone.global_transform = Transform3D(_base_vers(velocity.normalized()).scaled_local(Vector3.ONE * (0.75 + _cone_t * 1.3)), avatar.get_global_transform_interpolated().origin + Vector3.UP * 0.9 + velocity.normalized() * 0.3)
 	if v > 26.0 and clock > _rase:
 		# rase-mottes : le sillage soulève poussière, papiers et feuilles
 		_rase = clock + 0.07
@@ -802,19 +804,19 @@ func _feuille() -> ArrayMesh:
 	return _maille(v, n, PackedVector2Array(), ind)
 
 func _tronc() -> ArrayMesh:
-	# cône ouvert vers l'arrière (+Z), avant vers -Z
+	# nappe de condensation : s'évase derrière les épaules puis s'arrête net sur le choc ; avant vers -Z
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var ind := PackedInt32Array()
-	for i in 41:
-		var a := i * TAU / 40.0
-		for j in 5:
-			var t := j / 4.0
-			var r := lerpf(0.35, 2.5, pow(t, 0.8))
-			v.append(Vector3(cos(a) * r, sin(a) * r, t * 1.5))
-			n.append(Vector3(cos(a), sin(a), -0.6).normalized())
-			uv.append(Vector2(i / 40.0, t))
-			if i < 40 and j < 4:
-				var o := i * 5 + j
-				ind.append_array([o, o + 1, o + 5, o + 5, o + 1, o + 6])
+	for i in 65:
+		var a := i * TAU / 64.0
+		for j in 11:
+			var t := j / 10.0
+			var r := 0.30 + 2.1 * pow(t, 0.62)
+			v.append(Vector3(cos(a) * r, sin(a) * r, t * 1.7 - 0.5))
+			n.append(Vector3(cos(a), sin(a), -1.3 * pow(maxf(t, 0.05), -0.38)).normalized())
+			uv.append(Vector2(i / 64.0, t))
+			if i < 64 and j < 10:
+				var o := i * 11 + j
+				ind.append_array([o, o + 1, o + 11, o + 11, o + 1, o + 12])
 	return _maille(v, n, uv, ind)
 
 func _icosaedre() -> Array:

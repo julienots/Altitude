@@ -15,7 +15,7 @@ void vertex() {
 }
 void fragment() {
 	float u = texture(metal, lp.xz * 1.7 + lp.y).r;
-	ALBEDO = c.rgb * (0.55 + 0.9 * u);
+	ALBEDO = c.rgb * (0.55 + 0.9 * u) + smoothstep(0.62, 0.9, u) * 0.06;
 	METALLIC = 0.55;
 	ROUGHNESS = 0.42 + 0.3 * (1.0 - u);
 	EMISSION = c.a < 0.2 ? vec3(2.0, 0.12, 0.05) : vec3(0.0);
