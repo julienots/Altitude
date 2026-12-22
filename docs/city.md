@@ -20,6 +20,10 @@ Environ 1 km² dense dans un monde de ±1500 m. La place Centrale est à l'origi
 
 | Identifiant | Nom | x | y | z |
 |---|---|---|---|---|
+| `appartement_noe` | Appartement de Noé | -241.5 | 14.1 | -451.8 |
+| `banque` | Banque des Arsenaux | 88.9 | 6.1 | -22.6 |
+| `caserne` | Caserne des sapeurs-pompiers | 135.4 | 6.1 | -570.0 |
+| `commissariat` | Commissariat central | 197.2 | 6.1 | -219.1 |
 | `chantier` | Chantier Volta | 468.2 | 6.1 | -90.3 |
 | `entrepot` | Entrepôt 7 | 738.0 | 6.1 | 493.0 |
 | `hopital` | Hôpital Saint-Elme | 243.4 | 6.1 | -545.9 |

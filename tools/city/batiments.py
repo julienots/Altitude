@@ -132,7 +132,7 @@ class Maker:
             if r.random()<shops or shops>=1:
                 m=max(1,round(rest/r.uniform(5.2,7.6))); units=[("shop" if rest>2.6 else "mur",rest/m)]*m
             else: m=max(1,round(rest/bay_w(st))); units=[("mur",rest/m)]*m
-            if ent: units.insert(len(units)//2 if pu is not None else (r.randrange(len(units)+1) if L>9 else 0),("entree",dw))
+            if ent: units.insert((0 if s.b.meta.get("caserne") else len(units)//2) if pu is not None else (r.randrange(len(units)+1) if L>9 else 0),("entree",dw))
             if gar: units.insert(len(units),("garage",3.8))
         x=0.
         for kind,uw in units:
@@ -424,7 +424,7 @@ def build(l,i):
     if l.get("inner"): shops=0
     V=Vol(c,l["y"],fl if not setb else fl[:-1],l["kinds"],cover)
     if l.get("role") in PUBLICS:   # façade publique : ni commerce ni garage, l'entrée au milieu du plus long côté sur rue
-        shops=0; m.b.meta["public"]=max((i for i,q in enumerate(l["kinds"]) if q=="rue"),key=lambda i:np.hypot(*(c[(i+1)%len(c)]-c[i]))); m.b.meta["pub"]=[0,0]
+        shops=0; m.b.meta["public"]=max((i for i,q in enumerate(l["kinds"]) if q=="rue"),key=lambda i:np.hypot(*(c[(i+1)%len(c)]-c[i]))); m.b.meta["pub"]=[0,0]; m.b.meta["caserne"]=l["role"]=="caserne"   # caserne : entrée au bout, les portes rouges occupent le milieu
     for e in range(len(c)): m.edge(V,e,shops)
     if l.get("role"): import reperes; reperes.service(m,l,V)
     # soubassement jusqu'au sol le plus bas
@@ -454,7 +454,7 @@ def build(l,i):
     elif st=="industriel" and len(c)==4: m.roof_tiles(V,.16,"tole",.3)
     else: m.roof_flat(V)
     # échelles de secours sur la brique
-    if st=="brique" and n>=2:
+    if st=="brique" and n>=2 and l.get("role") not in PUBLICS:
         for e,k in enumerate(l["kinds"]):
             a,bb=c[e],c[(e+1)%len(c)]; L=np.hypot(*(bb-a))
             if k!="rue" or L<8 or r.random()<.45: continue
@@ -470,6 +470,7 @@ def build(l,i):
     b.top=max([v.top for v in b.vols]+[y1 for _,_,y1 in b.hullextra]+[r_[3] for r_ in b.ridges])
     return b,m.finish()
 def fire_escape(m,a,b,y0,he,n):
+    if "pub" in m.b.meta: m.b.meta["pub"][1]+=1
     L=np.hypot(*(b-a)); t=(b-a)/L; nr=np.array([-t[1],t[0]]); w=4.6; s0=max(.5,L/2-w/2); d=1.15; q=lambda s,z,y:((a+t*s+nr*z)[0],y,(a+t*s+nr*z)[1]); v0,v1=row_uv("caillebotis"); g0,g1=row_uv("barreaux"); e0,e1=row_uv("echelle"); fer=P_FER
     for f in range(n):
         y=y0+f*he-.05
