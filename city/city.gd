@@ -115,7 +115,18 @@ func place(id: StringName) -> Transform3D:
 	if l.is_empty(): push_warning("lieu inconnu : %s" % id); return spawn_point
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(l.cap)), Vector3(l.x, l.y, l.z))
 func random_street_point(c: Vector3, rmin: float, rmax: float) -> Vector3: return reseau.trottoir(c, rmin, rmax)
-func path_on_sidewalks(a: Vector3, b: Vector3) -> PackedVector3Array: return reseau.path(a, b)
+func path_on_sidewalks(a: Vector3, b: Vector3) -> PackedVector3Array:
+	return PackedVector3Array([a, b]) if _tout_droit(a, b) else reseau.path(a, b)
+
+func _tout_droit(a: Vector3, b: Vector3) -> bool:
+	# sur une place ou un parvis, on coupe droit : ni mur, ni chaussée, ni marche à franchir
+	var l := a.distance_to(b)
+	if l > 60.0 or absf(a.y - b.y) > 1.0: return false
+	var q := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.9, b + Vector3.UP * 0.9, 1)
+	if get_world_3d().direct_space_state.intersect_ray(q): return false
+	for i in range(1, int(l)):
+		if reseau.sol(a.lerp(b, i / l)) in [&"asphalte", &"eau"]: return false
+	return true
 func path_on_roads(a: Vector3, b: Vector3) -> PackedVector3Array: return trafic.itineraire(a, b)
 func scare(p: Vector3, radius: float) -> void: trafic.effrayer(p, radius)
 func affoler(p: Vector3, r: float) -> void: passants.affoler(p, r)
