@@ -51,7 +51,8 @@ var _choice_options: Array = []
 var _autosave := 45.0
 var _tint_mats: Array = []
 var _pending_warm := true
-var _regen := 0.0
+var _last_bark := ""
+var _bark_at := -9.0
 
 func _init() -> void:
 	name = "Aventure"
@@ -340,7 +341,13 @@ func hush() -> void:
 	line.emit("", "", 0.0)
 
 func tip(text: String) -> void: tip_shown.emit(text)
-func bark(who: Node3D, text: String) -> void: barked.emit(who, text)
+## Cri lancé par un figurant. Une bande ne parle pas d'une seule voix : un à la fois, jamais deux fois la même phrase de suite.
+func bark(who: Node3D, text: String) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	if text == _last_bark and now - _bark_at < 12.0 or now - _bark_at < 1.1: return
+	_last_bark = text
+	_bark_at = now
+	barked.emit(who, text)
 
 func flash(c: Color, d: float) -> void: flashed.emit(c, d)
 

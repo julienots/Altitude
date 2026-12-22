@@ -120,7 +120,14 @@ func project(at: Vector3, margin := 62.0) -> Dictionary:
 	var a := d.angle()
 	var e := Vector2(size.x * 0.5 - margin * 1.6, size.y * 0.5 - margin * 1.5)
 	var k := 1.0 / sqrt(pow(cos(a) / e.x, 2) + pow(sin(a) / e.y, 2))
-	return {"at": c + Vector2(cos(a), sin(a)) * k, "in": false, "angle": a}
+	var at_edge := c + Vector2(cos(a), sin(a)) * k
+	# Les pouces occupent les deux coins du bas : on glisse le repère à côté.
+	var f: float = hud.controls.factor()
+	if at_edge.x > size.x - 336 * f and at_edge.y > size.y - 490 * f:
+		if at_edge.y < size.y * 0.5: at_edge.y = size.y - 490 * f
+		else: at_edge.x = size.x - 336 * f
+	if at_edge.x < 262 * f and at_edge.y > size.y - 252 * f: at_edge.y = size.y - 252 * f
+	return {"at": at_edge, "in": false, "angle": a}
 
 func _draw_markers() -> void:
 	var p := Game.player.global_position
