@@ -5,5 +5,5 @@
 *.jks
 .DS_Store
 build/
-
 __pycache__/
+*.blend1
