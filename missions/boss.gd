@@ -4,7 +4,7 @@ signal phase_changed(boss: Enemy, phase: int)
 signal hint(text: String)
 
 const BOSSES := {
-	&"braise": {"nom": "Braise", "looks": [&"braise"], "vie": 900.0, "vitesse": 6.4, "courage": 99.0, "cadence": 1.7, "xp": 120, "vue": 90.0, "esquive": 0.22, "aplomb": 60.0, "taille": 1.0,
+	&"braise": {"nom": "Braise", "looks": [&"braise"], "vie": 780.0, "puissance": 0.6, "vitesse": 6.4, "courage": 99.0, "cadence": 2.0, "xp": 120, "vue": 90.0, "esquive": 0.22, "aplomb": 60.0, "taille": 1.0,
 		"coups": [{"action": &"punch_2", "degats": 11.0, "allonge": 1.6, "annonce": 0.4, "force": 5.0}, {"action": &"kick_2", "degats": 14.0, "allonge": 1.9, "annonce": 0.5, "force": 8.0}],
 		"phases": [
 			{"attaques": {&"boules": 3, &"jet": 2}, "tempo": 1.0},
@@ -33,8 +33,8 @@ const BOSSES := {
 			{"attaques": {&"jet": 3, &"nova": 2, &"boules": 2}, "tempo": 0.8},
 			{"attaques": {&"pluie": 3, &"nova": 3, &"jet": 2}, "tempo": 0.62}]},
 	# Chef de quai : sans pouvoirs, mais en exosquelette lourd.
-	&"contremaitre": {"nom": "Vidal, chef de quai", "looks": [&"voyou_3"], "vie": 720.0, "vitesse": 4.6, "courage": 99.0, "cadence": 1.7, "xp": 90, "vue": 70.0, "esquive": 0.05, "aplomb": 70.0, "taille": 1.22, "exo": true, "charge": true,
-		"coups": [{"action": &"punch_3", "degats": 20.0, "allonge": 2.1, "annonce": 0.65, "force": 10.0, "lourd": true}, {"action": &"ground_slam", "degats": 22.0, "allonge": 2.6, "annonce": 0.95, "force": 11.0, "lourd": true, "zone": 3.8},
+	&"contremaitre": {"nom": "Vidal, chef de quai", "looks": [&"voyou_3"], "vie": 1050.0, "vitesse": 5.4, "courage": 99.0, "cadence": 1.15, "xp": 90, "vue": 70.0, "esquive": 0.16, "aplomb": 70.0, "taille": 1.22, "exo": true, "charge": true,
+		"coups": [{"action": &"punch_3", "degats": 20.0, "allonge": 2.3, "annonce": 0.48, "force": 10.0, "lourd": true}, {"action": &"ground_slam", "degats": 22.0, "allonge": 2.8, "annonce": 0.75, "force": 11.0, "lourd": true, "zone": 4.2},
 			{"action": &"kick_2", "degats": 14.0, "allonge": 2.0, "annonce": 0.5, "force": 8.0}],
 		"phases": [{"attaques": {}, "tempo": 1.0}, {"attaques": {}, "tempo": 0.7}], "faible": {}, "armure": 0.0, "perce": [], "repli": &"", "ideal": 4.0,
 		"astuce": "Quand il charge, mets un mur derrière toi et écarte-toi."},
