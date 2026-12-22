@@ -6,6 +6,7 @@ const World := preload("res://missions/world.gd")
 const Lore := preload("res://missions/lore.gd")
 signal closed
 var _plan: Texture2D
+var _voile := _fond()
 var zoom := 1.0
 var center := Vector2(0.5, 0.5)     # 0..1 sur la carte
 var chosen := {}
@@ -143,8 +144,13 @@ func _draw() -> void:
 				names.append([at, p])
 		_hits.append(p.merged({"at": at}))
 	for e in names:
+		# Un voile sombre aux bouts ronds sous le nom : lisible sur un toit clair comme sur la mer.
+		var large := S.font(&"gras").get_string_size(e[1].nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		if e[1].has("note"): large = maxf(large, S.font(&"texte").get_string_size(e[1].note, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+		_voile.bg_color = Color(S.INK, 0.66 * _a)
+		draw_style_box(_voile, Rect2(e[0].x - large * 0.5 - 11, e[0].y + 25, large + 22, 42.0 if e[1].has("note") else 23.0))
 		S.write(self, e[0] + Vector2(0, 41), e[1].nom, 17, Color(S.PAPER, _a), &"gras", HORIZONTAL_ALIGNMENT_CENTER)
-		if e[1].has("note"): S.write(self, e[0] + Vector2(0, 60), e[1].note, 15, Color(S.PAPER, 0.65 * _a), &"texte", HORIZONTAL_ALIGNMENT_CENTER)
+		if e[1].has("note"): S.write(self, e[0] + Vector2(0, 60), e[1].note, 15, Color(S.PAPER, 0.82 * _a), &"texte", HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.missions.waypoint.is_finite():
 		var at := _to_screen(Game.city.world_to_map(Game.missions.waypoint))
 		draw_arc(at, 11 + 2 * sin(Time.get_ticks_msec() * 0.005), 0, TAU, 40, Color(S.GOLD, _a), 2.0, true)
@@ -174,3 +180,9 @@ func _survey() -> Texture2D:
 			if g > 1.0: c = Color(0.17, 0.2, 0.23) if g < 9.0 else Color(0.26, 0.3, 0.34).lerp(Color(0.6, 0.64, 0.66), clampf(g / 120.0, 0.0, 1.0))
 			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
+
+func _fond() -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.set_corner_radius_all(11)
+	b.anti_aliasing = true
+	return b
