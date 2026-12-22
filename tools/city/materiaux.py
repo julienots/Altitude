@@ -41,7 +41,7 @@ def main():
         A.paste(Image.fromarray((srgb(c)*255+.5).astype("uint8")),((i%C)*S,(i//C)*S))
         B.paste(Image.fromarray((np.dstack([n[...,0],n[...,1],r,a])*255+.5).clip(0,255).astype("uint8"),"RGBA"),((i%C)*S,(i//C)*S))
         info.append(dict(nom=k,metres=m,couche=i,moyenne=[float(x) for x in c.mean((0,1))])); print(i,k,round(L,3),[round(x,2) for x in mean/L])
-    A.save(OUT+"/materiaux_c.webp",quality=90,method=4); B.save(OUT+"/materiaux_n.webp",quality=82,method=4,exact=True)
+    A.resize((C*768,R*768),Image.LANCZOS).save(OUT+"/materiaux_c.webp",quality=90,method=4); B.resize((C*512,R*512),Image.BOX).save(OUT+"/materiaux_n.webp",quality=82,method=4,exact=True)
     json.dump(info,open(os.path.dirname(__file__)+"/materiaux.json","w"),indent=0,ensure_ascii=False)
     A.resize((C*400,R*400)).save("/tmp/claude-0/s/270480241889/scratchpad/ville/sheets/mat.jpg")
 main()

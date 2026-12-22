@@ -500,5 +500,6 @@ if __name__=="__main__":
     for k,(b,ms,c) in enumerate(extra): emit(len(B_)+k,b,ms,c)
     for M,g in((F1,"m"),(A1,"ma")):
         for sec,m in M.items(): pk.add(g,f"{sec[0]}_{sec[1]}",m.arrays(),((sec[0]+.5)*CELL,6,(sec[1]+.5)*CELL))
+    json.dump(LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1)
     pk.close(); json.dump(info,open(TMP+"/bat_info.json","w")); json.dump([[float(x) for x in lin(np.array(c))] for c in PALB],open(TMP+"/teintes.json","w")); pickle.dump(dict(TILES=TILES,PALB=PALB),open(TMP+"/tuiles.pkl","wb"))
     print("bâtiments",len(info),"tri niveau 0",tot,"max",mx,"tri niveau 1",sum(m.tris for m in F1.values()),"+",sum(m.tris for m in A1.values()),"tuiles",len(TILES),round(time.time()-T0,1),"s")

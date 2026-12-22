@@ -137,5 +137,5 @@ def main():
     while len(L)<12: L.append(Image.new("RGBA",(1024,1024),(128,128,128,0)))
     A=Image.new("RGBA",(4096,3072),(0,0,0,0))
     for i,im in enumerate(L): A.paste(im,(i%4*1024,i//4*1024))
-    A.save(OUT+"/planches.png",optimize=True); A.resize((1400,1050)).save("/tmp/claude-0/s/270480241889/scratchpad/ville/sheets/planches.png")
+    A.resize((3072,2304),Image.LANCZOS).save(OUT+"/planches.png",optimize=True); A.resize((1400,1050)).save("/tmp/claude-0/s/270480241889/scratchpad/ville/sheets/planches.png")
 main()

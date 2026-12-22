@@ -1,6 +1,7 @@
 extends Node3D
 ## Affichage par secteurs : masse toujours présente, détail chargé en tâche de fond autour du joueur, fondu tramé entre les deux.
 const CELL := 128.0
+const Paquet := preload("res://city/paquet.gd")
 var mats := {}                 # nom -> ShaderMaterial
 var info: Array = []           # fiches des bâtiments
 var origin := {}               # secteur -> infos de chargement
@@ -47,15 +48,15 @@ func load_base(files: PackedStringArray) -> void:
 		var path := "res://city/data/" + f
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await get_tree().process_frame
 		var r: Resource = ResourceLoader.load_threaded_get(path)
-		if r: _add_base(f.get_basename().trim_prefix("base_"), r)
+		if r: _add_base(f.get_basename().trim_prefix("base_"), Paquet.lire(r))
 		n += 1; progress.emit(float(n) / files.size())
 	for i in info.size():
 		var s: String = info[i].s
 		if not _by_sector.has(s): _by_sector[s] = []
 		_by_sector[s].append(i)
 
-func _add_base(key: String, r: Resource) -> void:
-	var m: Dictionary = r.get_meta("m"); var o: Dictionary = r.get_meta("o"); var d := {}
+func _add_base(key: String, r: Dictionary) -> void:
+	var m: Dictionary = r.m; var o: Dictionary = r.o; var d := {}
 	if m.has("sol"): d.sol = _mesh(self, m.sol, mats.sol, o.sol)
 	if m.has("m"):
 		d.m = _mesh(self, m.m, mats.masse, o.m)
@@ -78,12 +79,16 @@ func update(p: Vector3, dt: float, now := false) -> void:
 			if ResourceLoader.exists(path): ResourceLoader.load_threaded_request(path); _sector[key] = {"state": 1, "path": path}
 			else: _sector[key] = {"state": 3}
 		elif not s.is_empty():
+			if s.state == 4 and (now or WorkerThreadPool.is_task_completed(s.task)): WorkerThreadPool.wait_for_task_completion(s.task); s.state = 2
 			if s.state == 1:
 				var st := ResourceLoader.load_threaded_get_status(s.path)
 				if now:
 					while ResourceLoader.load_threaded_get_status(s.path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: OS.delay_msec(2)
 					st = ResourceLoader.THREAD_LOAD_LOADED
-				if st == ResourceLoader.THREAD_LOAD_LOADED: s.res = ResourceLoader.load_threaded_get(s.path); s.state = 2
+				if st == ResourceLoader.THREAD_LOAD_LOADED:
+					var r: Resource = ResourceLoader.load_threaded_get(s.path)
+					if now: s.res = Paquet.lire(r); s.state = 2
+					else: s.state = 4; s.task = WorkerThreadPool.add_task(func() -> void: s.res = Paquet.lire(r))
 				elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS: s.state = 3
 			elif d > r2 + 190.0 and s.state == 2:
 				var busy := false
@@ -99,8 +104,8 @@ func update(p: Vector3, dt: float, now := false) -> void:
 			else: _shown[i].dir = 1.0 if dist < r2 + 14.0 else -1.0
 	if now: _fade_step(10.0)
 
-func _show(i: int, res: Resource) -> void:
-	var m: Dictionary = res.get_meta("m"); var o: Dictionary = res.get_meta("o"); var id := str(int(info[i].id)); var l := []
+func _show(i: int, res: Dictionary) -> void:
+	var m: Dictionary = res.m; var o: Dictionary = res.o; var id := str(int(info[i].id)); var l := []
 	for k in [["_o", mats.detail], ["_a", mats.ajoure]]:
 		if m.has(id + k[0]):
 			var n := _mesh(self, m[id + k[0]], k[1], o[id + k[0]]); n.set_instance_shader_parameter(&"fondu", 0.0); l.append(n)

@@ -1,0 +1,28 @@
+shader_type spatial;
+// Carrosseries : couleur par instance ; personnalisé = (dégâts, feux stop, clignotant, salissure).
+#include "ville.gdshaderinc"
+varying flat vec4 k; varying vec3 w; varying vec3 wn; varying flat vec4 ic; varying vec3 lp; varying vec3 teinte;
+void vertex() {
+	k = floor(CUSTOM0 * 255.0 + 0.5); ic = INSTANCE_CUSTOM; lp = VERTEX; teinte = COLOR.rgb / 0.735; float dg = ic.x;
+	if (dg > 0.01 && k.x < 6.0) { vec3 q = floor(VERTEX * 2.1 + 0.5); float n = h1(q.xz + q.y * 3.7) * 0.6 + h1(floor(VERTEX.xz * 4.0 + 0.5) + 9.0) * 0.4; VERTEX -= NORMAL * n * dg * 0.20; VERTEX.y -= dg * 0.10 * smoothstep(0.9, 1.4, VERTEX.y) * n; }
+	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+void fragment() {
+	int m = int(k.x + 0.5); vec3 n = normalize(wn), v = normalize(CAMERA_POSITION_WORLD - w); float dist = length(CAMERA_POSITION_WORLD - w); vec4 mo = lire_monde(w + n); float ciel = ciel_visible(mo, w.y);
+	vec3 alb = vers_lineaire(teinte); float ru = 0.28, me = 0.0, ao = COLOR.a; vec3 em = vec3(0.0); float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+	float sale = ic.w * smoothstep(0.75, 0.2, lp.y) * (0.5 + 0.5 * bruit(lp.zy * 7.0)); float joint = 0.0;
+	if (m == 0) { // joints de portières et de capot
+		float z = lp.z; vec2 p = vec2(min(abs(z + 0.52), min(abs(z - 0.42), abs(z - 1.18))), lp.y); joint = smoothstep(0.012, 0.004, p.x) * step(0.36, lp.y) * step(abs(n.y), 0.6) * step(abs(n.z), 0.8) * smoothstep(35.0, 15.0, dist);
+		alb *= 1.0 - 0.8 * joint; alb = mix(alb, vec3(0.16, 0.14, 0.11), sale * 0.6); ru = mix(0.26, 0.8, sale); me = 0.12; float g = bruit(lp.xz * 9.0 + lp.y * 5.0); if (ic.x > 0.05) { float ra = smoothstep(0.62, 0.7, g) * ic.x; alb = mix(alb, vec3(0.12), ra); ru = mix(ru, 0.7, ra); } }
+	else if (m == 1) { alb = vec3(0.012, 0.015, 0.017); ru = 0.05; if (ic.x > 0.35) { float c = abs(fract(h1(floor(lp.zy * 9.0)) + bruit(lp.zy * 26.0) * 2.0) - 0.5); alb = mix(alb, vec3(0.55, 0.6, 0.62), smoothstep(0.12, 0.02, c) * ic.x); ru = 0.4; } }
+	else if (m == 2 || m == 10) { alb = vec3(0.018); ru = 0.6; if (m == 10) ao *= 0.4; }
+	else if (m == 3) { alb = vec3(0.52); ru = 0.28; me = 0.85; }
+	else if (m == 4) { float b = 0.5 + 0.5 * sin(lp.x * 90.0); alb = vec3(0.62, 0.66, 0.68) * (0.45 + 0.4 * b); ru = 0.08; me = 0.3; em = vec3(1.0, 0.9, 0.72) * nuit * 6.0 * step(ic.x, 0.6) * step(0.0, ic.y); em += vec3(1.0, 0.42, 0.04) * 5.0 * step(0.5, abs(ic.z)) * step(0.0, ic.z * lp.x) * step(0.78 * 0.9, abs(lp.x)); }
+	else if (m == 5) { alb = vec3(0.30, 0.008, 0.006); ru = 0.12; em = vec3(1.0, 0.03, 0.01) * (nuit * 0.9 * step(0.0, ic.y) + max(ic.y, 0.0) * 4.0) * step(ic.x, 0.6); em += vec3(1.0, 0.42, 0.04) * 5.0 * step(0.5, abs(ic.z)) * step(0.0, ic.z * lp.x) * step(0.66, abs(lp.x)); }
+	else if (m == 6) { alb = vec3(0.016); ru = 0.85; }
+	else if (m == 7) { alb = vec3(0.7) * (1.0 - 0.75 * step(0.35, h1(floor(vec2(lp.x * 34.0, 3.0)))) * step(abs(fract(lp.y * 9.0) - 0.5), 0.3)); ru = 0.4; }
+	if (mouille > 0.01) ru *= 1.0 - 0.3 * mouille;
+	ALBEDO = alb; ROUGHNESS = ru; METALLIC = me; SPECULAR = 0.6; AO = clamp(ao * mix(0.3, 1.0, ciel), 0.0, 1.0); AO_LIGHT_AFFECT = 0.0; EMISSION = em + (alb + vec3(0.02 + 0.3 * fr) * step(ru, 0.3)) * lampes(w, n);
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); lit_loin = soleil_lointain(w, n, dist);
+}
+#include "lumiere.gdshaderinc"

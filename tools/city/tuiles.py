@@ -6,9 +6,9 @@ import modules as X
 from batiments import lin,make_pal,CFG
 import random
 Image.MAX_IMAGE_PIXELS=None
-OUT=HERE+"/../../city/tex"; S=512; O=256
-mc=lin(np.asarray(Image.open(OUT+"/materiaux_c.webp").convert("RGB"),"u1").astype("f4")/255); mn=np.asarray(Image.open(OUT+"/materiaux_n.webp"),"u1").astype("f4")/255
-pl=np.asarray(Image.open(OUT+"/planches.png"),"u1").astype("f4")/255
+OUT=HERE+"/../../city/tex"; S=512; O=128
+mc=lin(np.asarray(Image.open(OUT+"/materiaux_c.webp").convert("RGB").resize((4096,9216)),"u1").astype("f4")/255); mn=np.asarray(Image.open(OUT+"/materiaux_n.webp").convert("RGBA").resize((4096,9216)),"u1").astype("f4")/255
+pl=np.asarray(Image.open(OUT+"/planches.png").resize((4096,3072)),"u1").astype("f4")/255
 TINT={LAYER[k] for k in("pierre","pierre_taille","enduit","enduit_vieux","brique_claire","beton_banche","beton_use","peinture","tole","rideau","beton_joint","granit","conteneur","ardoise")}
 def raster(mod,w,h,buf,alpha=False):
     z,col,nrm,mask=buf; px=S/w; py=S/h

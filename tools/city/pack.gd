@@ -1,5 +1,6 @@
 extends SceneTree
 ## Transforme les tableaux bruts des outils Python en maillages Godot compressés : base_*.res (toujours chargés) et detail_*.res (à la demande).
+const Paquet := preload("res://city/paquet.gd")
 const FLAGS := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 func _initialize() -> void:
 	var tmp := OS.get_cmdline_user_args()[0]
@@ -13,7 +14,7 @@ func _initialize() -> void:
 			var g: String = e.g
 			var key: String; var name: String
 			if g.begins_with("d_"): key = "detail_" + g.substr(2); name = e.n
-			elif g in ["relief", "voitures", "arbres", "divers"]: key = g; name = e.n
+			elif g in ["relief", "voitures", "arbres", "objets"]: key = g; name = e.n
 			else: key = "base_" + e.n; name = g
 			if not groups.has(key): groups[key] = {}
 			groups[key][name] = {"m": build(f, e), "o": Vector3(e.o[0], e.o[1], e.o[2])}
@@ -22,12 +23,11 @@ func _initialize() -> void:
 		if d.ends_with(".res") and (b.begins_with("base_") or b.begins_with("detail_")) and not groups.has(b) and "bat" in OS.get_cmdline_user_args(): DirAccess.remove_absolute(out + d)
 	var total := 0
 	for key in groups:
-		var r := Resource.new(); var o := {}; var m := {}
+		var o := {}; var m := {}
 		if key.begins_with("base_") and ResourceLoader.exists(out + key + ".res"):
-			var old: Resource = ResourceLoader.load(out + key + ".res", "", ResourceLoader.CACHE_MODE_IGNORE); m = old.get_meta("m"); o = old.get_meta("o")
+			var old: Dictionary = Paquet.lire(ResourceLoader.load(out + key + ".res", "", ResourceLoader.CACHE_MODE_IGNORE)); m = old.m; o = old.o
 		for n in groups[key]: m[n] = groups[key][n].m; o[n] = groups[key][n].o
-		r.set_meta("m", m); r.set_meta("o", o)
-		ResourceSaver.save(r, out + key + ".res", ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(Paquet.ecrire({"m": m, "o": o}), out + key + ".res")
 		total += FileAccess.get_file_as_bytes(out + key + ".res").size()
 	print("fichiers ", groups.size(), " octets ", total)
 	quit()
