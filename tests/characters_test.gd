@@ -16,6 +16,7 @@ func _ready() -> void:
 	_contrat()
 	_boucles()
 	_articulations()
+	_visages()
 	_appuis()
 	_evenements()
 	_robustesse()
@@ -99,6 +100,24 @@ func _articulations() -> void:
 	dit(pire.genou > -8.0, "genoux jamais retournés (pire %.1f° %s)" % [pire.genou, qui.get("genou", "")])
 	dit(pire.coude > -14.0, "coudes jamais retournés (pire %.1f° %s)" % [pire.coude, qui.get("coude", "")])
 	a.free()
+
+## Déplacement réel des sommets du visage, bouche et paupières entièrement fermées ou ouvertes, tel que le moteur le calcule selon le mode du maillage.
+func _visages() -> void:
+	var pire := 0.0; var mini := 9.0; var qui := ""
+	for l: StringName in Avatar.LOOKS:
+		var a := neuf(l)
+		for mi: MeshInstance3D in a.find_children("*Tete0", "MeshInstance3D", true, false):
+			var am := mi.mesh as ArrayMesh; if am.get_blend_shape_count() == 0: continue
+			var relatif := am.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+			for s in am.get_surface_count():
+				var base: PackedVector3Array = am.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]; var f := am.surface_get_blend_shape_arrays(s); var m := 0.0
+				for g in f.size():
+					var v: PackedVector3Array = f[g][Mesh.ARRAY_VERTEX]
+					for i in v.size(): m = maxf(m, (v[i] if relatif else v[i] - base[i]).length())
+				if m > pire: pire = m; qui = l
+				if s == 0: mini = minf(mini, m)
+		a.free()
+	dit(pire < 0.04 and mini > 0.002, "visage : déplacement maximal %.1f cm (%s), au moins %.1f cm partout" % [pire * 100.0, qui, mini * 100.0])
 
 func _appuis() -> void:
 	for l: StringName in [&"noctis", &"civil_f_3", &"civil_h_3"]:

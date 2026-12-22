@@ -5,6 +5,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D texture_albedo : source_color, filter_nearest, repeat_disable;
 uniform sampler2D texture_orm : hint_default_white, filter_nearest, repeat_disable;
 uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable;   // rg maille, ba cuir
+// Teinte débloquée : rgb la couleur voulue, a son emprise (0 = tenue d'origine). Les métaux n'en prennent qu'une partie.
+uniform vec4 teinte : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 lueur : source_color = vec3(0.62, 0.86, 1.0);
 uniform float lueur_force = 2.6;
 varying vec3 repos;
@@ -20,6 +22,8 @@ vec3 incline(vec3 n, vec3 p, vec2 uv, vec2 pente) {
 void fragment() {
 	vec4 c = texture(texture_albedo, UV);
 	vec3 o = texture(texture_orm, UV).rgb;
+	float clarte = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+	c.rgb = mix(c.rgb, teinte.rgb * clamp(0.18 + sqrt(clarte) * 2.2, 0.0, 1.25), teinte.a * (1.0 - 0.6 * o.b) * c.a);
 	vec3 g = abs(cross(dFdx(repos), dFdy(repos)));
 	vec2 q = g.z >= g.x && g.z >= g.y ? repos.xy : (g.x >= g.y ? repos.zy : repos.xz);
 	float maille = step(0.8, o.r), cuir = step(0.5, o.r) * (1.0 - maille), metal = 1.0 - maille - cuir;

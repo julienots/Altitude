@@ -30,7 +30,7 @@ def habille(b, plein, L, jeu=.0045):
     for s in L:
         p, n = echantillons(plein, .010); k = soude(s.v); tr = cKDTree(p); d, i = tr.query(s.v, k=4); h = np.einsum('ijk,ijk->ij', s.v[:, None]-p[i], n[i]); l = np.linalg.norm(s.v[:, None]-p[i]-h[..., None]*n[i], axis=2); h = np.where((l < .02) & (h > -.02), h, 9.).min(1)
         e = np.clip(jeu-h, 0, .012); m = np.zeros(k.max()+1); np.maximum.at(m, k, e); s.v = s.v+n[i[:, 0]]*m[k][:, None]
-    c, cc = couverture(b, L); vis = (b.w[:, IDX['Head']] > .6); c &= ~vis; cc &= ~vis; b.v = b.v-b.n*(.0055*c)[:, None]; return b.garde(np.where(~cc[b.t].all(1))[0])
+    c, cc = couverture(b, L); col = (b.w[:, IDX['Neck']] > .12) & couverture(b, L, .05)[1]; cc &= (b.w[:, IDX['Neck']] <= .12) | col; vis = (b.w[:, IDX['Head']] > .6); c &= ~vis; cc &= ~vis; b.v = b.v-b.n*(.0055*c)[:, None]; return b.garde(np.where(~cc[b.t].all(1))[0])
 
 def bras_bas(T, angle=1.52):
     """pose neutre bras le long du corps"""

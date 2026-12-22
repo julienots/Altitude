@@ -65,6 +65,9 @@ def ajoute(m, n, ax, deg, espace='local'):
     else:
         G, _ = ref.fk(m); g = qmul(q, G[:, i]); m.lq[:, i] = g if PAR[i] < 0 else qmul(qinv(G[:, PAR[i]]), g)
     return m
+def vers(m, n, d):
+    """oriente l'os n vers la direction d du monde"""
+    m = m.copie(); G, _ = ref.fk(m); i = IDX[n]; d = np.array(d, float)/np.linalg.norm(d); y = qrot(G[:, i], np.array([0, 1., 0])); g = np.stack([qmul(S.qbetween(y[t], d), G[t, i]) for t in range(m.n)]); m.lq[:, i] = qmul(qinv(G[:, PAR[i]]), g); return m
 def amplifie(m, k, base=None):
     """amplifie l'écart à la pose de base (première image)"""
     from scipy.spatial.transform import Rotation as R
@@ -201,7 +204,11 @@ def actions():
     action('getup_back', au_sol(m2m('laytoidle', .05, 1.55, 1.05)))
     action('getup_front', au_sol(centre(cmu('140_01', .6, 5.2, 1.9, s=2.), -1)))
     action('death', au_sol(m2m('death-b', 0, 1.9)), fin='tient')
-    clip('block_loop', au_sol(boucle(m2m('reject', 1.25, 1.9))), True)
+    # parade : avant-bras croisés devant le visage, buste ramassé, appuis de combat
+    b = m2m('fighting-idle')
+    for n, d in (('Spine', 9.), ('Chest', 7.), ('Head', 6.)): b = ajoute(b, n, [1, 0, 0], d)
+    for c, sg in (('Left', 1), ('Right', -1)): b = vers(vers(b, c+'UpperArm', (sg*.10, -.30, 1.)), c+'LowerArm', (-sg*.42, .95, .10 if sg > 0 else .32))
+    clip('block_loop', souffle(mains(b, 'poing'), 1.2, 1.), True)
     leg = m2m('fighting-idle'); se = m2m('spell-simple-idle', 0, 1.65); mir = inverse(se)
     def lance(bg, bd, tr, n=1.65): 
         x = greffe(m2m('fighting-idle', 0, n), bg, BRAS['Left']); x = greffe(x, bd, BRAS['Right']); return au_sol(ferme(greffe(x, tr, TRONC)))

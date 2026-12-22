@@ -11,7 +11,7 @@ def combler(a, garder, zone, s=9):
     d = d/np.maximum(p, 1e-3)[..., None]; r = np.random.default_rng(3).normal(0, .012, w.shape)[..., None]; f = gf((~garder & zone).astype(np.float32), 1.5)[..., None]*1.3; f = np.clip(f, 0, 1); return o*(1-f)+(d+r)*f
 def teint(a, m, c, contraste=1., grain=0.):
     """teinte la zone m en gardant plis et trame"""
-    l = lum(a); k = l/max(np.median(l[m]) if m.any() else 1, .02); k = np.clip(k, .15, 2.4)**contraste; b = np.clip(np.array(c)*k[..., None], 0, 1); return np.where(m[..., None], b, a)
+    l = lum(a); q = m & (l > .05); k = l/max(np.median(l[q]) if q.any() else 1, .02); k = np.clip(k, .15, 2.4)**contraste; b = np.clip(np.array(c)*k[..., None], 0, 1); return np.where(m[..., None], b, a)
 ZONES = {   # bas : fonction(x, y) -> zone du pantalon ; le reste est le haut
     'male_casualsuit02': lambda x, y: (y > .415) & (x < .72), 'male_casualsuit04': lambda x, y: (y > .415), 'male_casualsuit06': lambda x, y: y > .43,
     'female_casualsuit01': lambda x, y: (y > .435) & (x < .76), 'female_casualsuit02': lambda x, y: (y > .40) & (x < .73), 'female_sportsuit01': lambda x, y: (y > .44) & (x < .755),
@@ -19,6 +19,10 @@ ZONES = {   # bas : fonction(x, y) -> zone du pantalon ; le reste est le haut
 def recolore(nom, haut=None, bas=None, second=None, motif=None, c_bas=1., c_haut=1.):
     """haut/bas/second : couleurs sRGB 0..1. second = chemise rayée sous la veste ou seconde teinte des rayures."""
     def f(a):
+        if nom in ('male_casualsuit03', 'male_casualsuit05'):   # hors du patron : couleur du tissu le plus proche, pour qu'aucun bord ne soit noir
+            from scipy.ndimage import distance_transform_edt
+            from scipy.ndimage import binary_closing, binary_erosion
+            m = binary_erosion(binary_closing(np.pad(a.max(2) > .13, 12), iterations=9)[12:-12, 12:-12], iterations=3); i = distance_transform_edt(~m, return_indices=True)[1]; a = np.where(m[..., None], a, a[i[0], i[1]])
         x, y = grille(a); b = ZONES[nom](x, y) if nom in ZONES else np.zeros(x.shape, bool); h = ~b; r, g, bl = a[..., 0], a[..., 1], a[..., 2]
         if nom in ('male_casualsuit02', 'male_casualsuit04', 'female_casualsuit01', 'female_casualsuit02', 'female_sportsuit01'):
             tissu = (bl > r*1.6) & (bl > .3); fond = (abs(r-bl) < .06) & (r > .7) if 'female' in nom else np.zeros_like(b); mauvais = dil(~tissu & ~fond & h, iterations=3); a = combler(a, ~mauvais & tissu, h)
@@ -31,7 +35,7 @@ def recolore(nom, haut=None, bas=None, second=None, motif=None, c_bas=1., c_haut
             cs, cb = gf((r > g*1.18).astype(np.float32), 7), gf((bl > r*1.12).astype(np.float32), 7)
             if nom == 'male_casualsuit03': b = (cb > cs) & (cb > 1e-6); h = ~b; ray = h
             elif nom == 'female_elegantsuit01': ray = (cs > .06) | dil(r > g*1.18, iterations=6); b = ~ray; h = ray
-            else: ray = (dil(r > g*1.18, iterations=6) | (cs > .10)) & h; 
+            else: ray = (cs > .13) & h; 
             uni = h & ~ray
             if nom == 'male_casualsuit05' and haut is not None: a = teint(a, uni, haut, c_haut)
             s = second if nom == 'male_casualsuit05' else haut

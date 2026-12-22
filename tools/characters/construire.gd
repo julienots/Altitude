@@ -32,7 +32,7 @@ func look(dir: String, nom: String) -> void:
 	for M in d.maillages:
 		var am := ArrayMesh.new()
 		for f in M.formes: am.add_blend_shape(f)
-		if M.formes.size(): am.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+		if M.formes.size(): am.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED   # les formes sont des positions complètes, pas des écarts
 		for s in M.surfaces:
 			var a := []; a.resize(Mesh.ARRAY_MAX)
 			a[Mesh.ARRAY_VERTEX] = v3(s.v); a[Mesh.ARRAY_NORMAL] = v3(s.no); a[Mesh.ARRAY_TANGENT] = f32(s.ta)

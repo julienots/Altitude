@@ -437,6 +437,19 @@ func _varie_repos(dt: float) -> void:
 	if but != _repos_vu:
 		_repos_vu = but; _n_repos.animation = but; _post.transition(0.5)
 
+## Teintes d'armure à débloquer (rgb la couleur, a l'emprise) ; la première est la tenue d'origine.
+const TEINTES: Dictionary[StringName, Color] = {
+	&"nuit": Color(1, 1, 1, 0), &"braise": Color(0.42, 0.035, 0.03, 0.85), &"lune": Color(0.62, 0.66, 0.72, 0.85), &"orage": Color(0.03, 0.22, 0.24, 0.85)}
+
+## Change la teinte de l'armure de cet avatar seulement (les autres gardent le matériau partagé).
+func teinte_armure(c: Color) -> void:
+	for m in suit_meshes:
+		for i in m.mesh.get_surface_count():
+			var o := (m.get_surface_override_material(i) if m.get_surface_override_material(i) else m.mesh.surface_get_material(i)) as ShaderMaterial
+			if o == null or not o.shader.resource_path.ends_with("armure.gdshader"): continue
+			if m.get_surface_override_material(i) == null: o = o.duplicate() as ShaderMaterial; m.set_surface_override_material(i, o)
+			o.set_shader_parameter(&"teinte", c)
+
 ## Paupières et bouche : seulement de près.
 func _visage(dt: float) -> void:
 	if lod > 0 or _tetes.is_empty(): return
