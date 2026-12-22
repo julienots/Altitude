@@ -121,6 +121,13 @@ func _arme(sk: Skeleton3D, dt: float) -> void:
 	var b := Basis(q) * Basis(Vector3.UP, PI)          # le modèle vise vers -Z, le squelette regarde vers +Z
 	var epaule := ep + (Vector3(0.055, -0.075, 0.075)).lerp(Vector3(0.045, 0.035, 0.055), v) - q * Vector3.BACK * arme_recul * 0.035
 	var x := Transform3D(b, epaule - b * ARME_CROSSE)
+	# Bras trop court quand le buste se tord : l'arme revient vers le corps, les deux mains restent dessus.
+	var eg := sk.get_bone_global_pose(bras[0][0]).origin; var portee := (lb1 + lb2) * 0.985
+	for i in 2:
+		var dg := (x * prise_gauche()).origin - eg
+		if dg.length() > portee: x.origin -= dg.normalized() * (dg.length() - portee)
+		var dd := (x * prise_droite()).origin - ep
+		if dd.length() > portee: x.origin -= dd.normalized() * (dd.length() - portee)
 	_bras(sk, bras[1], x * prise_droite(), Vector3(-0.75, -1.0, -0.15), w)
 	_bras(sk, bras[0], x * prise_gauche(), Vector3(0.45, -1.0, 0.05), w)
 	for k in 2:

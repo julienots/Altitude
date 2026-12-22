@@ -15,6 +15,7 @@ const DECALAGE_ANCRE := {&"hand_l": Vector3(0, 0.09, 0), &"hand_r": Vector3(0, 0
 const ALLURES: Array[StringName] = [&"marche", &"marche_vive", &"petit_trot", &"trot", &"course", &"foulee_1", &"foulee_2", &"sprint"]
 const MOBILES: Array[StringName] = [&"land_light", &"jump_start"]   # écourtées dès que le personnage court
 const TIENT: Array[StringName] = [&"knockdown", &"death"]            # la dernière pose est gardée
+const LACHE: Array[String] = ["punch", "uppercut", "heavy", "ground_slam", "hit_heavy", "knockdown", "death", "getup", "dodge", "block", "cower", "cast"]   # gestes où la main gauche quitte le fusil
 static var _scenes := {}
 
 var look: StringName
@@ -557,7 +558,7 @@ func _pose_pivot(centre: float) -> void:
 
 func _vise(dt: float) -> void:
 	if _post.arme:
-		_post.arme_libre = mode == Mode.FLY or (_action != &"" and not String(_action).begins_with("pistol") and _action != &"hit_front")
+		_post.arme_libre = mode == Mode.FLY or LACHE.any(func(d: String) -> bool: return String(_action).begins_with(d))
 		_post.arme_visee = 1.0 if aim_weight > 0.4 else 0.0
 	_regard_t -= dt
 	if _regard_t < 0.0:
