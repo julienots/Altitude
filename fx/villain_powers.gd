@@ -368,12 +368,14 @@ func _blizzard(a: Dictionary, dt: float) -> bool:
 		return true
 	a.pas -= dt
 	if fx and a.pas <= 0.0:
-		a.pas = 0.045
+		a.pas = 0.03
 		var an := _g.randf() * TAU
-		var r := 7.0 * sqrt(_g.randf())
+		var r := 6.5 * sqrt(_g.randf())
 		var d := Vector3(cos(an), 0, sin(an))
 		var tour := d.cross(Vector3.UP)
-		fx.volute(a.p + d * r + Vector3.UP * _g.randf_range(0.4, 2.8), tour * 11.0 - d * 2.0, 1.8, 4.6, 1.4, Color(0.80, 0.87, 0.95, 0.26), 0.35, 0.1)
+		fx.volute(a.p + d * r + Vector3.UP * _g.randf_range(0.4, 2.8), tour * 12.0 - d * 7.0, 0.7, 2.6, 0.75, Color(0.80, 0.87, 0.95, 0.12), 0.2, 0.1)
+		# neige chassée au ras du sol
+		fx.volute(a.p + d.rotated(Vector3.UP, 2.0) * r + Vector3.UP * 0.25, tour.rotated(Vector3.UP, 2.0) * 9.0 - d.rotated(Vector3.UP, 2.0) * 4.0, 0.3, 1.5, 0.6, Color(0.88, 0.93, 0.98, 0.30), 0.3, 0.0)
 		for i in fx._nb(16):
 			var q := Vector3(_g.randf_range(-6, 6), _g.randf_range(0.5, 5.5), _g.randf_range(-6, 6))
 			var t2 := Vector3(q.x, 0, q.z).normalized().cross(Vector3.UP)

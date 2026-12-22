@@ -527,7 +527,9 @@ func trace_pneu(a: Vector3, b: Vector3, largeur := 0.22, op := 0.8) -> void:
 	var d := b - a
 	if d.length() < 0.05: return
 	trace(Trace.PNEU, (a + b) * 0.5, Vector3.UP, largeur, 40.0, 0.0, 0.0, op, Color.WHITE, d, d.length() * 1.04, d.length() * 0.8)
-	if _g.randf() < 0.4: volute(b + Vector3.UP * 0.1, Vector3.UP * 0.4, 0.25, 1.3, 1.3, Color(0.72, 0.72, 0.74, 0.25), 1.5, -0.1, -0.1)
+	# fumée de gomme : filet continu de volutes minces entraînées par la glissade, jamais de bouffées isolées
+	for i in 2:
+		volute(a.lerp(b, _g.randf()) + Vector3(_g.randf_range(-0.12, 0.12), 0.07, _g.randf_range(-0.12, 0.12)), d.normalized() * _g.randf_range(1.0, 3.5) + Vector3.UP * _g.randf_range(0.15, 0.7), 0.14, _g.randf_range(0.6, 1.5), _g.randf_range(0.7, 1.5), Color(0.74, 0.74, 0.76, 0.13), 1.6, -0.12, -0.07)
 
 func speed_effects(avatar: Avatar, velocity: Vector3) -> void:
 	var v := velocity.length()

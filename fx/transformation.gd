@@ -160,7 +160,7 @@ func _effets(f: float, dt: float) -> void:
 		Sound.at(&"transfo_casque", _ancre(&"head"))
 		if fx:
 			fx.eclair(_ancre(&"head") + devant * 0.17 + Vector3.UP * 0.05, 0.05, 0.34, 0.14, Color(0.6, 0.82, 1.0, 0.7))
-			for c in [-1.0, 1.0]: fx.souffle_vapeur(_ancre(&"head") + avatar.global_basis.x * 0.11 * c - Vector3.UP * 0.07, (avatar.global_basis.x * c * 1.5 - devant * 0.5 + Vector3.UP * 0.25), 0.05, 0.55, 0.45, 0.13)
+			for c in [-1.0, 1.0]: fx.souffle_vapeur(_ancre(&"head") + avatar.global_basis.x * 0.11 * c - Vector3.UP * 0.07, (avatar.global_basis.x * c * 1.5 - devant * 0.5 + Vector3.UP * 0.25), 0.04, 0.40, 0.38, 0.075)
 			fx.shake.emit(0.06, torse))
 	_jalon(&"scelle", f > 1.06, func() -> void: Sound.at(&"transfo_complete", torse))
 	if _boucle: _boucle.volume_db = linear_to_db(clampf(force, 0.001, 1.0)) - 4.0
