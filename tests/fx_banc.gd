@@ -178,6 +178,7 @@ func bande(nom: String, instants: Array, action: Callable, chaque := Callable(),
 		RenderingServer.render_loop_enabled = true
 		if im.is_empty(): await get_tree().process_frame      # la carte d'ombres veut une image d'avance
 		await RenderingServer.frame_post_draw
+		if OS.has_environment("LAMPES"): print("bande lampes ", fx._lampes.map(func(l): return [l.visible, snappedf(l.light_energy, 0.1), l.global_position.snapped(Vector3.ONE * 0.1), l.omni_range]))
 		print("t=%.2f image %d ms" % [t, Time.get_ticks_msec()])
 		im.append(get_viewport().get_texture().get_image())
 	colonnes = mini(colonnes, im.size())

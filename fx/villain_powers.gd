@@ -403,7 +403,7 @@ func _alerte_metal(id: StringName, p: Vector3, r: float, delai: float) -> void:
 		fx.lots[&"gravats"].naitre(q, Vector3.UP * _g.randf_range(0.02, 0.35), fx.clock + _g.randf() * delai * 0.4, delai, 0.1, _g.randf_range(0.04, 0.10), 0.0, 0.0, Color(0.03, 0.032, 0.038, 0.0), Color(-99, 0, _g.randf_range(6, 30), _g.randf()))
 	for i in int(6 + r):
 		var an := i * TAU / int(6 + r)
-		fx.arc(p + Vector3(cos(an), 0.04, sin(an)) * r, p + Vector3(cos(an + 0.7), 0.04, sin(an + 0.7)) * r, Color(0.55, 0.62, 1.0, 0.9), 0.012, delai, 0.05, 0.05)
+		fx.arc(p + Vector3(cos(an) * r, 0.16, sin(an) * r), p + Vector3(cos(an + 0.7) * r, 0.16, sin(an + 0.7) * r), Color(0.55, 0.62, 1.0, 0.9), 0.009, delai, 0.05, 0.05)
 
 func _debut_metal(cible: Vector3) -> float:
 	avatar.play(&"cast_pull_loop", 1.0, 0.12)
@@ -511,7 +511,7 @@ func _impulsion(a: Dictionary, dt: float) -> bool:
 			for i in fx._nb(18):
 				var an := i * TAU / 18.0
 				var d := Vector3(cos(an), 0, sin(an))
-				fx.arc(a.p + d * 0.8 + Vector3.UP * 0.15, a.p + d * _g.randf_range(6, 9) + Vector3.UP * 0.1, Color(0.6, 0.68, 1.0, 1.2), 0.020, _g.randf_range(0.3, 0.6), 0.07)
+				fx.arc(a.p + d * 0.6 + Vector3.UP * _g.randf_range(0.3, 1.5), a.p + d * _g.randf_range(6, 9) + Vector3.UP * 0.06, Color(0.6, 0.68, 1.0, 1.2), 0.013, _g.randf_range(0.3, 0.6), 0.07)
 			fx.gravats(a.p, Vector3.UP * 0.2, 40, 13.0, 0.03, Color(0.05, 0.05, 0.06), &"gravats", 0.0, 1.0)
 			fx.couronne(a.p, 1.0, 17.0, 12, 1.0, Color(0.45, 0.44, 0.43, 0.4), 1.6)
 	a.r += 26.0 * dt

@@ -59,7 +59,7 @@ func _ready() -> void:
 	sc.free()
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
-	for d in [["explosion", 14, false, 1.0], ["boule", 72, false, 1.15], ["feu", 40, true, 1.0], ["fumee", 220, false, 0.0]]:
+	for d in [["explosion", 14, false, 1.55], ["boule", 72, false, 1.15], ["feu", 40, true, 1.0], ["fumee", 220, false, 0.0]]:
 		var m := _mat("volume", {"planche_a": load(TX + d[0] + "_a.png"), "planche_b": load(TX + d[0] + "_b.png"), "boucle": d[2], "feu": d[3], "hate": 0.70 if d[0] == "explosion" else 1.0})
 		lots[StringName(d[0])] = Lot.creer(self, "Volutes_" + d[0], q, m, d[1], 2 if d[0] != "fumee" else 1)
 	lots[&"etincelles"] = Lot.creer(self, "Etincelles", q, _mat("etincelle", {}), 900, 4)
@@ -424,8 +424,13 @@ func impact(kind: StringName, point: Vector3, normal: Vector3, strength := 1.0) 
 			# gerbe : couronne de gouttes, colonne centrale, embruns
 			gravats(point, Vector3.UP * 0.9, int(46 * s), 5.5 * s, 0.045, Color(0.62, 0.74, 0.80), &"verre", 0.0, 0.8)
 			gravats(point, Vector3.UP, int(18 * s), 8.5 * s, 0.07, Color(0.70, 0.80, 0.85), &"verre", 0.0, 0.18)
-			for i in _nb(int(7 * s)): volute(point + _dans_disque(0.35 * s), _autour(Vector3.UP, 0.45) * _g.randf_range(2.5, 6.0) * s, 0.3, 1.5 * s, _g.randf_range(0.6, 1.2), Color(0.85, 0.90, 0.94, 0.34), 2.2, 0.8)
-			nappe(point, 0.2, 2.6 * s, 0.35 * s, 0.9, Color(0.82, 0.88, 0.92, 0.6))
+			# filets d'eau minces, lancés vite et qui retombent : pas de vapeur en suspension
+			for i in _nb(int(30 * s)):
+				var an := i * 2.399
+				var haut := i % 3 == 0
+				var d := Vector3(cos(an), 3.2 if haut else _g.randf_range(1.1, 1.9), sin(an)).normalized()
+				volute(point + Vector3(cos(an), 0, sin(an)) * 0.2 * s, d * _g.randf_range(2.2, 4.6) * sqrt(s) * (1.25 if haut else 1.0), 0.06, _g.randf_range(0.16, 0.34) * s, _g.randf_range(0.5, 0.85), Color(0.74, 0.82, 0.87, 0.42), 0.2, 9.8)
+			nappe(point, 0.2, 1.8 * s, 0.14 * s, 0.7, Color(0.82, 0.88, 0.92, 0.5))
 		_: impact(&"concrete", point, n, s)
 
 func explosion(point: Vector3, radius: float, power: float) -> void:
