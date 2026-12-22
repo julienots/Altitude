@@ -90,8 +90,8 @@ def gravier(i, run):
 
 
 for _n, _f in dict(asphalte=asphalte, beton=beton, herbe=herbe, metal=metal, bois=bois, sable=sable, eau=eau, verre=verre, gravier=gravier).items():
-    son("pas_" + _n, 5, target=-27, gain=-7, pitch=.06, vol=2, reach="proche", prio=20, voices=6, gap=.04)(lambda i, f=_f: fade(f(i, 0), 0, .05))
-    son("course_" + _n, 5, target=-23, gain=-5, pitch=.05, vol=1.8, reach="proche", prio=28, voices=6, gap=.04)(lambda i, f=_f: fade(f(i + 1, 1), 0, .05))
+    son("pas_" + _n, 5, target=-27, gain=-3, pitch=.06, vol=2, reach="proche", prio=20, voices=6, gap=.04)(lambda i, f=_f: fade(f(i, 0), 0, .05))
+    son("course_" + _n, 5, target=-23, gain=-4, pitch=.05, vol=1.8, reach="proche", prio=28, voices=6, gap=.04)(lambda i, f=_f: fade(f(i + 1, 1), 0, .05))
 
     def _jump(i, f=_f):
         a = f(i + 2, 1)
@@ -172,7 +172,7 @@ def shape(x, fast=.03, slow_=.13, k=.38):
 def flesh(i, low, crack, size=1.0):
     """Impact sur le corps : claquement de peau, masse, grave de choc, parfois un craquement sourd."""
     h = one("12/37-hits", R(i, "hit17*", "hit29*", "hit33*", "hit21*", "hit25*", "hit05*", "hit13*"), 0, .5, U(.92, 1.08) / size)
-    w = one("12/40-wet", "wet_towel_on_body-*", R(i, 3, 15, 19, 27, 31, 7, 11), .3, U(.8, 1.0) / size)
+    w = one("12/37-hits", "hit[01][0-9]*", R(i, 9, 12, 16, 11, 14, 17, 10), .3, U(.8, 1.0) / size)
     m = one("11/impact", "qubodupImpactMeat0*.flac", i, .35, U(.75, .95) / size)
     k = one("k/impact", "impactPunch_heavy*", i, .4, U(.85, 1) / size)
     p = [(shape(h, .035 * size, .12 * size), 0, 1), (shape(w, .02, .09), 0, -3), (shape(m, .03, .1), 0, -5), (shape(k, .04, .11), 0, -6),
@@ -236,7 +236,7 @@ def _(i):
 @son("parade", 4, target=-18, gain=-1, prio=60)
 def _(i):
     s = one("9/10-impactshield", "impact.*", R(i, 0, 3, 6, 8), .6, U(.85, 1))
-    f = one("12/40-wet", "wet_towel_on_body-*", 7 + i * 5, .25, .8)
+    f = one("12/37-hits", "hit[01][0-9]*", 11 + i, .25, .8)
     return mix((shape(s, .04, .16, .45), 0, 1), (shape(f, .02, .08), 0, -4), (snap(), 0, -10), (thump(150, 70, .2, .035), 0, -6), (one("k/impact", "impactPlate_medium*", i, .3, .9), 0, -6))
 
 
@@ -256,11 +256,11 @@ def _(i):
 
 @son("chute_corps", 4, target=-17, gain=0, prio=55)
 def _(i):
-    a = one("12/12-wet", "wet_towel_on_floor-*", i * 2, .5, U(.65, .8))
+    a = one("12/37-hits", "hit*", 24 + i * 3, .5, U(.65, .8))
     b = one("10/75-cc0", "bfh1_hit_*", R(i, 2, 5, 8, 11), .4, .75)
     k = one("k/impact", "impactSoft_heavy*", i, .4, .8)
     t2 = U(.09, .16)
-    return mix((shape(a, .05, .16), 0, 2), (shape(b, .04, .12), 0, -3), (k, 0, -6), (thump(90, 42, .35, .07), 0, -4), (one("12/12-wet", "wet_towel_on_floor-*", i * 2 + 1, .4, .85), t2, -6), (one("10/202-more", "Cloth_0*", i, .4), .03, -14))
+    return mix((shape(a, .05, .16), 0, 2), (shape(b, .04, .12), 0, -3), (k, 0, -6), (thump(90, 42, .35, .07), 0, -4), (one("12/37-hits", "hit*", 25 + i * 3, .4, .85), t2, -6), (one("10/202-more", "Cloth_0*", i, .4), .03, -14))
 
 
 # ---------------------------------------------------------------- voix
@@ -272,24 +272,24 @@ def voice(x, body=2.0):
     return dsp.trim_tail(dsp.trim_head(x, -17, .012), -34)
 
 
-@son("voix_effort_h", 6, target=-19, gain=-3, pitch=.035, prio=52, voices=2, gap=.12)
+@son("voix_effort_h", 6, target=-19, gain=-5, pitch=.035, prio=52, voices=2, gap=.12)
 def _(i):
     p = R(i, ("11/male-grunt", "3grunt1*"), ("12/15-vocal", "*-11*"), ("11/male-grunt", "3grunt3*"), ("12/15-vocal", "*-01*"), ("11/male-grunt", "3grunt5*"), ("12/15-vocal", "*-08*"))
     return voice(S(*p), 2.5)[: n_(.62)]
 
 
-@son("voix_effort_f", 4, target=-19, gain=-3, pitch=.035, prio=52, voices=2, gap=.12)
+@son("voix_effort_f", 4, target=-19, gain=-5, pitch=.035, prio=52, voices=2, gap=.12)
 def _(i):
     return voice(take("8/female-hurt", "*", R(i, 2, 4, 1, 6), .62, 0, 1.03, .1, .35, .02), 0)
 
 
-@son("voix_douleur_h", 6, target=-18, gain=-2, pitch=.035, prio=56, voices=3, gap=.15)
+@son("voix_douleur_h", 6, target=-18, gain=-5, pitch=.035, prio=56, voices=3, gap=.15)
 def _(i):
     p = R(i, ("12/15-vocal", "*-04*"), ("9/pain-sounds", "*Track 2*"), ("12/15-vocal", "*-06*"), ("12/15-vocal", "*-13*"), ("9/pain-sounds", "*Track 4*"), ("12/15-vocal", "*-15*"))
     return voice(S(*p), 1.5)[: n_(.85)]
 
 
-@son("voix_douleur_f", 4, target=-18, gain=-2, pitch=.035, prio=56, voices=3, gap=.15)
+@son("voix_douleur_f", 4, target=-18, gain=-5, pitch=.035, prio=56, voices=3, gap=.15)
 def _(i):
     return voice(take("8/female-hurt", "*", R(i, 0, 3, 5, 7), .85, 0, .98, .1, .35, .02), 0)
 
@@ -389,6 +389,6 @@ def _(i):
 @son("cape_claquement", 5, target=-24, gain=-6, pitch=.1, vol=2.5, reach="proche", prio=25, voices=3, gap=.05)
 def _(i):
     a = one("10/202-more", "Cloth_0*", i + 1, .4, U(.8, 1.05))
-    b = one("12/40-wet", "wet_towel_on_body-*", 4 + i * 6, .16, 1.15)
+    b = mix((one("12/37-hits", "hit[01][0-9]*", 12 + i, .16, 1.3), 0, -4), (one("10/202-more", "Cloth_0*", i, .16, 1.2), 0, 0))
     f = bp(noise(.3), 250, 2600, 1) * expdec(.3, .05, .004) * (1 + .7 * np.sin(2 * np.pi * U(24, 36) * t_(.3)))
     return hp(mix((a, 0, 0), (lp(b, 3800), .01, -9), (f, .01, -9)), 170)

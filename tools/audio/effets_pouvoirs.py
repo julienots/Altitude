@@ -260,7 +260,7 @@ def _(i):
     a = one("11/hit-sounds", R(i, "Metal Hit 1*", "Metal Hit 6*", "Harder Metal Hits.*", "Metal Hit 5*"), 0, .8, U(.65, .8))
     b = one("9/27-metal", "dull_metal_collision_1*", i, 1.0, .6)
     c = one("11/crash", "*", 0, .58, U(.65, .85))
-    fl = [(one("10/75-cc0", "bfh1_metal_falling_0*", i + k, .8, U(.6, .9)), .22 + .19 * k, -8 - 3 * k) for k in range(3)]
+    fl = [(one("10/75-cc0", "bfh1_metal_falling_0*", i + k, .8, U(.6, .9)), .22 + .19 * k, -14 - 3 * k) for k in range(3)]
     x = mix((shape(a, .06, .22), 0, 2), (shape(b, .08, .3), .002, -2), (shape(c, .05, .2), 0, 0), (thump(95, 34, .8, .18), 0, 1), (snap(), 0, -6), *fl)
     return reverb_mono(drive(x * .65, 1.5), STREET, -14)
 
@@ -508,7 +508,7 @@ def _(i):
     return reverb_mono(mix((e, 0, 0), (dn, 0, -11), (arcs(.8, 45, env([(0, 1), (.8, 0)])), 0, -5), (thump(110, 40, .6, .14), 0, 0), *fl), STREET, -15)
 
 
-@son("decharge", 4, "ogg", target=-15, gain=0, pitch=.06, prio=70, voices=3)
+@son("decharge", 4, "ogg", target=-18, gain=3, pitch=.06, prio=70, voices=3)
 def _(i):
     d = .7
     s = one("9/electricity", "spark.wav", 0, .3, U(.55, .8), -20)

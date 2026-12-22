@@ -151,8 +151,13 @@ def score():
     return o.Score(BARS, BPM)
 
 
-def finish(x, target, ceil=-3.0):
-    """Mastering de couche : grave tenu en mono, compression légère, niveau intégré fixé."""
+def finish(x, target, ceil=-3.0, loop=True):
+    """Mastering de couche : grave tenu en mono, niveau intégré fixé, crête limitée. Une boucle est traitée avec son propre
+    contexte (la fin avant le début) : sans cela les filtres redémarrent à zéro et le raccord claque."""
+    if loop:
+        c = dsp.n_(4)
+        y = finish(np.concatenate([x[-c:], x, x[:c]]), target, ceil, False)[c:-c]
+        return y * db(target - dsp.lufs(y)) if dsp.peak_db(y) + target - dsp.lufs(y) < ceil + .5 else y
     x = dsp.hp(x, 28)
     mid, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) / 2
     side = dsp.hp(side, 140)
@@ -464,7 +469,7 @@ def triomphe():
         s.add(timp(m("D2") + 12, .5 + i * .015), 20 + i / 8, -.15, -3)
     s.add(timp(m("D2") + 12, .95), 22.6, -.15, 0)
     s.add(P("gc_ff"), 22.6, 0, 0)
-    x = finish(s.audio(HALL, -8), -17, -1.5)
+    x = finish(s.audio(HALL, -8), -17, -1.5, False)
     return dsp.fade(dsp.trim_tail(x, -60), .001, .8)
 
 
@@ -479,7 +484,7 @@ def accent():
     s.add(kick(), 0, 0, 2, 0)
     s.add(timp(m("D2") + 12, .9), 0, -.1, 0, 0)
     s.add(P("crash_mf"), 0, .1, -5, 0)
-    x = finish(s.audio(HALL, -8), -17, -1.5)
+    x = finish(s.audio(HALL, -8), -17, -1.5, False)
     return dsp.fade(dsp.trim_tail(dsp.trim_head(x), -55), .0005, .5)
 
 

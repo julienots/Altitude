@@ -51,7 +51,22 @@ def save_wav(path, x):
         w.writeframes(pcm.tobytes())
 
 
-def save_ogg(path, x, quality=4.0):
+def save_ogg(path, x, quality=4.0, ceil=-0.6):
+    """Encode puis relit : Vorbis dépasse la crête d'origine, on resserre le limiteur d'autant et on recommence."""
+    top = ceil
+    src = x
+    for _ in range(6):
+        _encode(path, x, quality)
+        over = peak_db(load(path, x.ndim == 1)) - ceil
+        if over <= 0:
+            return
+        top -= over + 0.15
+        n = len(src)
+        # Trois tours pour que le raccord d'une boucle reçoive le même gain des deux côtés.
+        x = limit(np.concatenate([src, src, src]), top)[n:2 * n]
+
+
+def _encode(path, x, quality):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     ch = 1 if x.ndim == 1 else 2
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(ch), "-i", "-",

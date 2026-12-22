@@ -127,9 +127,18 @@ def doppler(x, sec, near, v0=1.09, v1=.92, sharp=7.0, dist=.13):
 @son("voiture_passage", 3, "ogg", target=-18, gain=-1, pitch=.06, prio=40, voices=3, reach="fort", head=False)
 def _(i):
     d = 3.4
-    if i == 0:
-        x = S("9/car-1-1", "*", 0, 6.2, 5.2)
-        return x * env([(0, 0), (1.2, 1), (3.8, 1), (5.2, 0)])
+    if i < 2:
+        # Deux vrais passages isolés dans un enregistrement d'avenue : on cherche les sommets de niveau.
+        x = S("11/high-traffic", "*")
+        e = dsp.uniform_filter1d(np.abs(hp(x, 250)), n_(.6))
+        pk = []
+        while len(pk) < 3:
+            k = int(np.argmax(e))
+            pk.append(k)
+            e[max(0, k - n_(5)):k + n_(5)] = 0
+        k = max(n_(2.4), pk[i])
+        y = hp(x[k - n_(2.4):k + n_(2.6)], 60)
+        return y * env([(0, 0), (1.3, .6), (2.1, 1), (2.8, 1), (3.8, .5), (5, 0)])[: len(y)]
     n = 1.3 * d
     eng = S("8/car-sound", "Car_Engine_Loop.ogg")
     eng = np.tile(dsp.loopify(eng, .4), 4)[: n_(n)]
@@ -192,10 +201,10 @@ def _(i):
 # ---------------------------------------------------------------- armes
 @son("pistolet_tir", 4, "ogg", target=-12, gain=2, pitch=.03, prio=78, voices=4, reach="fort", gap=.04)
 def _(i):
-    a = take("11/gunshot-sounds", "cz.wav", i, 1.4, 0, U(.96, 1.04), .3, .5)
+    a = shape(one("10/gunshots", R(i, "22 Magnum*", "22 Pistol*"), 0, .9, U(.8, .95)), .06, .3, .5)
     b = one("11/the-free", R(i, "A_34P*", "A_42P*", "F_41P*", "F_47P*"), 0, 1.6, 1)
     cr = hp(noise(.05), 1500) * expdec(.05, .006, .0001)
-    x = mix((b, 0, 0), (a, 0, -4), (cr, 0, -1), (thump(150, 50, .25, .045, .012), 0, -1), (one("k/impact", "impactMetal_light*", i, .1, 1.4), .02, -22))
+    x = mix((shape(b, .05, .3, .45), 0, 2), (a, 0, -4), (cr, 0, 0), (thump(150, 50, .25, .045, .012), 0, -1), (one("k/impact", "impactMetal_light*", i, .1, 1.4), .02, -22))
     return reverb_mono(drive(x * .6, 1.2), STREET, -13)
 
 
@@ -232,10 +241,9 @@ def _(i):
 def _(i):
     d = 5.5
     a = S("10/applause", "*", 0, 4 + i * 8, d)
-    c = S("9/fireworks-with", "*", 0, 0, d) * 0
     v = S("9/crowd", "*", 0, 2 + i * 9, d)
     ch = [(dsp.resample(voice(S("8/cheers-0"), 0), U(.8, 1.2)), .2 + .55 * k, -12) for k in range(6)]
-    x = mix((a, 0, 0), (peq(v, 1400, 3), 0, -5), *ch, dur=d) + c * 0
+    x = mix((a, 0, 0), (peq(v, 1400, 3), 0, -5), *ch, dur=d)
     return reverb_mono(x * env([(0, 0), (.5, 1), (3, .9), (d, 0)]), STREET, -13)
 
 
@@ -281,13 +289,13 @@ def _(i):
 def _(i):
     x = S("10/solo-sea", R(i, "Seagull Ambient 1.wav", "Seagull Ambient 6*", "Seagull Big Hit.wav", "Seagull Ambient 5*", "Seagull Big Ambient 2*"))
     x = hp(x, 650, 4)
-    return reverb_mono(fade(dsp.trim_tail(dsp.trim_head(x, -26, .02), -34), .01, .1), BIG, -14)
+    return reverb_mono(fade(dsp.trim_tail(dsp.trim_head(x, -26, .02), -34), .01, .1), BIG, -22)
 
 
 @son("oiseau", 5, "ogg", target=-24, gain=-5, pitch=.06, vol=2.5, prio=15, voices=3, reach="moyen", bus="Ambiance", head=False)
 def _(i):
     x = S("11/forest-bird", "Forest Birds %s.wav" % R(i, "4", "6", "3", "9", "7"))
-    return reverb_mono(fade(hp(x, 900, 4)[: n_(4)], .02, .2), dsp.ir_street(1.4, 6000, 41), -13)
+    return reverb_mono(fade(hp(x, 900, 4)[: n_(4)], .02, .2), dsp.ir_street(1.4, 6000, 41), -21)
 
 
 @son("corne_brume", 2, "ogg", target=-18, gain=0, pitch=.02, prio=45, voices=1, reach="tres_fort", bus="Ambiance", head=False)
@@ -308,7 +316,14 @@ def _(i):
     b = lambda k, p: one("11/dog-sounds", "Dog Bark%s.wav" % R(k, "", " 1", " 3"), 0, .4, p, -24)
     p = U(.9, 1.05)
     x = mix((b(2 * i, p), 0, 0), (b(2 * i, p * 1.02), .42 + .1 * i, -1), (b(2, p), 1.05, -3))
-    return lp(reverb_mono(hp(x, 200), BIG, -7), 3800, 1)
+    return lp(reverb_mono(hp(x, 200), BIG, -14), 3800, 1)
+
+
+@son("miaou", 4, "ogg", target=-23, gain=-3, pitch=.05, prio=50, voices=2, reach="moyen", head=False)
+def _(i):
+    x = S(*R(i, ("9/cat-purr", "cat_softmew*"), ("10/kitten", "*.wav"), ("9/cat-purr", "cat_mewfood*"), ("11/meow", "*")))
+    x = dsp.trim_tail(dsp.trim_head(hp(x, 220, 4), -30, .01), -36)
+    return reverb_mono(fade(x[: n_(2.2)], .01, .12), STREET, -20)
 
 
 # ---------------------------------------------------------------- interface : matière de l'armure (verre, relais, souffle), sobre
@@ -318,7 +333,7 @@ AIR = dsp.ir_hall(.7, 8000, 77, .004)
 def glass(f, sec=.35, tau=.08, a=.0015, bright=.35):
     t = t_(sec)
     x = np.sin(2 * np.pi * f * t) + bright * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / (tau * .35)) + bright * .5 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t / (tau * .15))
-    return x * np.exp(-t / tau) * np.clip(t / a, 0, 1)
+    return fade(x * np.exp(-t / tau) * np.clip(t / a, 0, 1), 0, sec * .5)
 
 
 def relay(g=1.0):
@@ -326,7 +341,7 @@ def relay(g=1.0):
 
 
 def ui(name, target=-24, **k):
-    return son(name, 1, "wav" if k.pop("short", True) else "ogg", target=target, gain=k.pop("gain", -6), pitch=0, vol=0, prio=k.pop("prio", 65), voices=k.pop("voices", 2), gap=k.pop("gap", .04), bus="Interface")
+    return son(name, 1, "wav" if k.pop("short", True) else "ogg", target=target, gain=k.pop("gain", -2), pitch=0, vol=0, prio=k.pop("prio", 65), voices=k.pop("voices", 2), gap=k.pop("gap", .04), bus="Interface")
 
 
 def wet(x, g=-15):
@@ -346,12 +361,12 @@ ui("ui_carte", -24, short=False)(lambda i: wet(mix((sweep_filter(noise(.28), env
 ui("ui_dialogue", -30, prio=40, gap=.05)(lambda i: mix((relay(), 0, 0), (glass(D5, .1, .015), 0, -8)))
 ui("ui_notification", -24, short=False)(lambda i: wet(mix((glass(A5, .5, .13), 0, 0), (glass(D6, .6, .18), .1, -3), (relay(), 0, -4)), -11))
 ui("ui_verrouillage", -24, gap=.08)(lambda i: mix((relay(), 0, 2), (relay(), .05, 2), (glass(D6, .16, .03), .05, -2), (bp(noise(.06), 1500, 5000) * env([(0, 0), (.05, 1), (.06, 0)]), 0, -13)))
-ui("ui_mission", -19, short=False, gain=-4, prio=85, voices=1)(lambda i: wet(mix((thump(95, 40, .9, .24), 0, 2), *[(glass(f, 1.6, .5, .01, .15), .02 + .16 * k, -3 - k) for k, f in enumerate((D4, A4, BB4, A4))], (sweep_filter(pink(1.4, -.5), env([(0, 300), (.4, 2400), (1.4, 300)]), 1.2, "band") * env([(0, 0), (.4, 1), (1.4, 0)]) ** 2, 0, -9)), -8))
-ui("ui_objectif", -22, short=False, gain=-5, prio=75, voices=1)(lambda i: wet(mix((relay(), 0, 0), (glass(D5, .8, .2), 0, 0), (glass(A5, 1.0, .28), .12, -2), (thump(130, 65, .2, .05), 0, -5)), -9))
-ui("ui_reussite", -18, short=False, gain=-3, prio=90, voices=1)(lambda i: wet(mix((thump(100, 44, .7, .2), 0, 1), *[(glass(f, 1.8, .55, .004, .25), .1 * k, -2 - .6 * k) for k, f in enumerate((D4, A4, D5, 739.99, A5, D6))]), -7))
-ui("ui_echec", -19, short=False, gain=-3, prio=90, voices=1)(lambda i: wet(mix((thump(80, 30, 1.2, .35), 0, 2), *[(glass(f, 1.8, .6, .02, .1), .22 * k, -3) for k, f in enumerate((F4, 311.13, D4))], (lp(pink(1.6, -1), 500) * env([(0, 1), (1.6, 0)]), 0, -3)), -7))
+ui("ui_mission", -19, short=False, gain=-1, prio=85, voices=1)(lambda i: wet(mix((thump(95, 40, .9, .24), 0, 2), *[(glass(f, 1.6, .5, .01, .15), .02 + .16 * k, -3 - k) for k, f in enumerate((D4, A4, BB4, A4))], (sweep_filter(pink(1.4, -.5), env([(0, 300), (.4, 2400), (1.4, 300)]), 1.2, "band") * env([(0, 0), (.4, 1), (1.4, 0)]) ** 2, 0, -9)), -8))
+ui("ui_objectif", -22, short=False, gain=-1, prio=75, voices=1)(lambda i: wet(mix((relay(), 0, 0), (glass(D5, .8, .2), 0, 0), (glass(A5, 1.0, .28), .12, -2), (thump(130, 65, .2, .05), 0, -5)), -9))
+ui("ui_reussite", -18, short=False, gain=0, prio=90, voices=1)(lambda i: wet(mix((thump(100, 44, .7, .2), 0, 1), *[(glass(f, 1.8, .55, .004, .25), .1 * k, -2 - .6 * k) for k, f in enumerate((D4, A4, D5, 739.99, A5, D6))]), -7))
+ui("ui_echec", -19, short=False, gain=0, prio=90, voices=1)(lambda i: wet(mix((thump(80, 30, 1.2, .35), 0, 2), *[(glass(f, 1.8, .6, .02, .1), .22 * k, -3) for k, f in enumerate((F4, 311.13, D4))], (lp(pink(1.6, -1), 500) * env([(0, 1), (1.6, 0)]), 0, -3)), -7))
 ui("ui_collecte", -23, short=False, gap=.05, voices=3)(lambda i: wet(mix((relay(), 0, 0), *[(glass(f, .5, .1), .045 * k, -k) for k, f in enumerate((A5, D6, 1760))]), -11))
-ui("ui_niveau", -19, short=False, gain=-3, prio=88, voices=1)(lambda i: wet(mix((thump(110, 42, .9, .26), .5, 1), (sweep_filter(noise(.55), env([(0, 300), (.55, 6000)]), 1.5, "band") * env([(0, 0), (.5, 1), (.55, 0)]) ** 2, 0, -9), *[(glass(f, 1.7, .5, .004, .2), .5 + .03 * k, -4) for k, f in enumerate((D4, A4, D5, F5, A5))]), -7))
+ui("ui_niveau", -19, short=False, gain=0, prio=88, voices=1)(lambda i: wet(mix((thump(110, 42, .9, .26), .5, 1), (sweep_filter(noise(.55), env([(0, 300), (.55, 6000)]), 1.5, "band") * env([(0, 0), (.5, 1), (.55, 0)]) ** 2, 0, -9), *[(glass(f, 1.7, .5, .004, .2), .5 + .03 * k, -4) for k, f in enumerate((D4, A4, D5, F5, A5))]), -7))
 ui("ui_alerte", -21, gap=.2, prio=80)(lambda i: mix(*[(peq(drive(tone(A5 * r, .1), 1.4), 1500, 3) * env([(0, 0), (.004, 1), (.07, .9), (.1, 0)]), .13 * k, 0) for k, r in enumerate((1, 1.0595, 1))]))
 ui("ui_compte", -26)(lambda i: mix((relay(), 0, 2), (glass(A4, .18, .035), 0, 0), (thump(170, 90, .08, .015), 0, -4)))
 ui("ui_sauvegarde", -27, short=False)(lambda i: wet(mix((glass(F5, .5, .12), 0, 0), (glass(C5, .5, .14), .09, -2)), -10))

@@ -110,7 +110,8 @@ Le vent continu est géré par `Sound.wind`.
 | `pistolet_tir` × 4 · `pistolet_lointain` × 2 · `pistolet_recharge` × 2 · `balle_ricochet` × 4 · `balle_impact` × 3 | |
 | `foule_boucle` · `foule_panique_boucle` · `foule_acclamation` × 2 | |
 | `alarme_boucle` | banque, laboratoire |
-| `telephone` | sonnerie |
+| `telephone` | vibreur et sonnerie |
+| `miaou` × 4 | le chat des petites missions |
 
 ## Nature et port
 `pluie_boucle` `pluie_abri_boucle` `tonnerre` × 3 `tonnerre_lointain` × 2 `mer_boucle` `ressac` × 3 `mouette` × 5 `oiseau` × 5 `oiseaux_boucle` `grillons_boucle` `port_boucle` `corne_brume` × 2 `vent_boucle` `ville_jour_boucle` `ville_nuit_boucle` `ville_haute_boucle` `chien` × 2
@@ -129,4 +130,27 @@ Ces noms sont acceptés et redirigés (tableau `ALIAS` de `audio/catalogue.gd`, 
 | `braise_jet` `braise_boules` `braise_nova` `braise_pluie` | `feu_jet_boucle` `feu_boule` `feu_nova` `feu_pluie` |
 | `givre_souffle` `givre_pics` `givre_mur` `givre_blizzard` | `glace_souffle_boucle` `glace_pic` `glace_mur` `glace_blizzard_boucle` |
 | `aiguilleur_metal` `aiguilleur_drones` `aiguilleur_impulsion` `aiguilleur_seisme` | `metal_lancer` `drone_alerte` `impulsion` `seisme` |
+| `impact_beton` `coup_metal` `plongeon` | `beton_impact` `tole_impact` `plouf` |
 | `explosion` `klaxon` `coup_feu` `sirene` `foule` `pluie` `mer` `clic` … | l'id évident |
+
+## Méthodes supplémentaires
+`Sound.duck(dB, tenue)` efface la musique · `Sound.ambience_off()` coupe l'ambiance (intérieur, menu) · `Sound.ready_ratio()` 0 à 1, avancement du préchargement · `Sound.music_state()` · `Sound.report()` voix actives et état.
+
+## Mélange
+- Bus `Musique`, `Effets` (compresseur léger), `Rue` (courte réverbération, vers Effets), `Vent` (vers Effets), `Ambiance`, `Interface`, puis un limiteur à −0,8 dB sur `Master`. Ils sont créés au lancement ; aucun fichier de bus à maintenir.
+- 24 voix 3D : la plus faible (priorité, niveau perçu, âge) cède sa place. Au-delà de 8 départs dans la même image, seuls les sons de priorité 75 et plus passent.
+- La musique tient environ 9 dB sous un coup franc et se creuse sous explosions, bang et ondes.
+- Quartiers : `ambience` devine la mer, le port et la verdure d'après les mots du nom (`port`, `quai`, `plage`, `corniche`, `parc`, `colline`…). Table dans `_place()`.
+- Musique : huit couches de 32 mesures à 100 à la noire, synchronisées à l'échantillon ; changement d'état sur la mesure, sur le temps vers `combat` et `boss`. `triomphe` se joue une fois puis revient à `calme`.
+- Mise en veille Android : tout se fige à sa position, les impacts en cours sont abandonnés.
+
+## Fabriquer et contrôler
+```
+ALTITUDE_SOURCES=<dossier des sources CC0> python3 tools/audio/fabriquer.py [motif…]   # sons, catalogue.gd, réglages d'import
+python3 tools/audio/partition.py <sources> audio/musique [couche…]                     # musique
+python3 tools/audio/credits.py <sources>                                               # docs/credits_audio.md
+python3 tools/audio/controle.py [-v]                                                   # crête, niveau, raccord, silence de tête, poids
+godot --headless --path . --script res://tests/audio_test.gd                           # comportement
+godot --headless --path . --script res://tools/audio/ecoute.gd -- sortie.wav           # enregistre le vrai mélange d'une scène type
+```
+`audio/catalogue.gd` est produit : modifier les recettes (`effets_*.py`) ou `catalogue.modele.gd`.

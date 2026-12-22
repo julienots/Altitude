@@ -104,10 +104,10 @@ def build(name, i):
     if not s["st"]:
         x = dsp.mono(x)
     if s["loop"]:
-        x = x - x.mean(axis=0)
+        n = len(x)
+        x = dsp.hp(np.concatenate([x, x, x]), 28)[n:2 * n]
         x = x * db(s["target"] - dsp.lufs(np.concatenate([x, x])))
         # Limiteur appliqué sur trois tours, on garde celui du milieu : le raccord reste exact.
-        n = len(x)
         return dsp.limit(np.concatenate([x, x, x]), s["ceil"], 0.002, 0.08)[n:2 * n]
     x = dsp.hp(x, 25, 1)
     if s["head"]:
