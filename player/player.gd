@@ -691,7 +691,7 @@ func _guard_world(dt: float) -> void:
 			global_position.y = water - 0.4
 			velocity.y = maxf(velocity.y, 9.0)
 			if state in [State.GROUND, State.AIR]: _take_off()
-			Sound.at(&"plongeon", global_position)
+			Sound.at(&"plouf", global_position)
 		else:
 			teleport(_safe)
 			return
@@ -735,4 +735,4 @@ func _drive_powers(dt: float) -> void:
 
 func _on_footstep(_foot: StringName, at: Vector3, how_fast: float) -> void:
 	var ground: StringName = Game.city.surface(at) if Game.city else &"beton"
-	Sound.at(StringName("pas_" + String(ground)), at, lerpf(-16.0, -5.0, clampf(how_fast / 9.0, 0.0, 1.0)), randf_range(0.94, 1.06))
+	Sound.step(ground, at, how_fast, suited)

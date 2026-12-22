@@ -28,10 +28,7 @@ jobs:
       - name: Importer et tester
         run: |
           godot --headless --import
-          for t in tests/*_test.gd; do
-            echo "== $t"
-            timeout 900 godot --headless --fixed-fps 60 --script tests/run.gd -- "res://$t"
-          done
+          GODOT=godot OUT="$RUNNER_TEMP" tools/tests.sh
       - name: Exporter l'APK de test
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android -alias androiddebugkey \
