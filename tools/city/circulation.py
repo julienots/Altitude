@@ -235,6 +235,7 @@ ko=0; good=[]
 for a,b,z in LP:
     l=LineString([(NP[a][0],NP[a][2]),(NP[b][0],NP[b][2])]); 
     if any(bat[j].buffer(-.05).intersects(l) for j in BT.query(l)): ko+=1; continue
+    if l.distance(Point(-318.,138.))<6.3: ko+=1; continue   # kiosque à musique
     if z<0 and l.intersection(road).length>.4: ko+=1; continue   # jamais de traversée hors passage
     if a!=b: good.append((a,b,z))
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components

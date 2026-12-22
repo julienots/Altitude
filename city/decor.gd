@@ -22,6 +22,8 @@ var _lent: MultiMesh
 var _lent_t := 0.0
 var _pluie: MultiMeshInstance3D
 var _omnis: Array[OmniLight3D] = []
+var _projs: Array[OmniLight3D] = []
+var _proj := []                 # projecteurs : mâts du port, terrasse Hélion, horloge
 var _bulbes: Array = []
 var _bcases := {}
 var _omni_t := 0.0
@@ -47,7 +49,7 @@ func setup(d: Dictionary, sec: Node3D, circ: Node3D) -> void:
 	for k in _arbres: _t[k] = {"x": _arbres[k], "c": _cases(_arbres[k]), "r": 54.0, "o": _multi(pa.m[k], sec.mats.arbre, 150, true), "a": null}; _ordre.append(k)
 	_silhouettes(loin, sec, d.arbres_dim)
 	_collisions(o)
-	_halos(sec)
+	_proj = d.get("projecteurs", []); _halos(sec)
 	for q in d.mobilier.feux: _feux.append([Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2])), int(q[4]), int(q[5]), d.graphe.aretes[int(q[4])].a if int(q[5]) == 0 else d.graphe.aretes[int(q[4])].b])
 	var qm := QuadMesh.new(); qm.size = Vector2(0.23, 0.23); var lm := _multi(qm, sec.shader_material("lentille"), 6 * 70, false); _lent = lm.multimesh
 	_oiseaux(p.m.oiseau_o, sec.mats.oiseau)
@@ -55,6 +57,7 @@ func setup(d: Dictionary, sec: Node3D, circ: Node3D) -> void:
 	for i in 1500: _pluie.multimesh.set_instance_transform(i, Transform3D())
 	_pluie.visible = false
 	for i in 5: var l := OmniLight3D.new(); l.omni_range = 11.0; l.light_cull_mask = 1; l.light_energy = 0.0; l.visible = false; add_child(l); _omnis.append(l)
+	for i in 4: var l := OmniLight3D.new(); l.light_energy = 0.0; l.visible = false; l.omni_attenuation = 0.7; add_child(l); _projs.append(l)
 
 func _cases(xs: Array[Transform3D]) -> Dictionary:
 	var c := {}
@@ -100,9 +103,11 @@ func _collisions(o: Dictionary) -> void:
 			var id: int = corps[c].create_shape_owner(corps[c]); corps[c].shape_owner_set_transform(id, Transform3D(Basis(Vector3.UP, l[i + 3]), Vector3(l[i], l[i + 1], l[i + 2])) * Transform3D(Basis(), fo[1])); corps[c].shape_owner_add_shape(id, fo[0])
 
 func _halos(sec: Node3D) -> void:
+	var np := _bulbes.size()
+	for q: Array in _proj: _bulbes.append([Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]), q[6]])
 	var q := QuadMesh.new(); q.size = Vector2(2, 2); var mi := _multi(q, sec.mats.halo, _bulbes.size(), false); mi.multimesh.visible_instance_count = _bulbes.size()
 	for i in _bulbes.size():
-		var b: Array = _bulbes[i]; mi.multimesh.set_instance_transform(i, Transform3D(Basis(), b[0])); mi.multimesh.set_instance_color(i, b[1]); mi.multimesh.set_instance_custom_data(i, Color(1.0 + b[2] * 0.35, 0.0, 0.55 * b[2], 0)); _bcases.get_or_add(Vector2i(floori(b[0].x / 24.0), floori(b[0].z / 24.0)), []).append(b)
+		var b: Array = _bulbes[i]; mi.multimesh.set_instance_transform(i, Transform3D(Basis(), b[0])); mi.multimesh.set_instance_color(i, b[1]); mi.multimesh.set_instance_custom_data(i, Color(1.0 + b[2] * 0.35, 0.0, 0.55 * b[2], 0)); if i < np: _bcases.get_or_add(Vector2i(floori(b[0].x / 24.0), floori(b[0].z / 24.0)), []).append(b)
 
 func _oiseaux(m: Mesh, mat: Material) -> void:
 	var c := [Vector3(560, 44, 480), Vector3(-60, 30, 540), Vector3(-420, 32, 420), Vector3(-700, 46, 90), Vector3(-280, 40, 170), Vector3(20, 48, 330), Vector3(-1140, 40, 560), Vector3(180, 70, -60)]; var mi := _multi(m, mat, c.size() * 9, false); mi.multimesh.visible_instance_count = c.size() * 9
@@ -152,11 +157,20 @@ func _lentilles(p: Vector3) -> void:
 
 func _proches(p: Vector3, nuit: float) -> void:
 	# quelques vraies lumières pour les personnages ; la ville est déjà éclairée par la carte des lampes
-	if nuit < 0.05: for l in _omnis: l.visible = false
+	if nuit < 0.05: for l in _omnis + _projs: l.visible = false
 	if nuit < 0.05: return
 	var l := []; var k := Vector2i(floori(p.x / 24.0), floori(p.z / 24.0))
 	for x in range(-1, 2): for z in range(-1, 2): for b in _bcases.get(k + Vector2i(x, z), []): l.append([b[0].distance_squared_to(p), b])
 	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for i in _omnis.size():
 		_omnis[i].visible = i < l.size()
-		if i < l.size(): _omnis[i].global_position = l[i][1][0] + Vector3.DOWN * 0.4; _omnis[i].light_color = l[i][1][1]; _omnis[i].light_energy = 2.2 * nuit * l[i][1][2]; _omnis[i].omni_range = 13.0
+		if i < l.size(): _omnis[i].global_position = l[i][1][0] + Vector3.DOWN * 0.4; _omnis[i].light_color = l[i][1][1]; _omnis[i].light_energy = 1.1 * nuit * l[i][1][2]; _omnis[i].omni_range = 13.0
+	var pr := []
+	for q: Array in _proj:
+		if q[8] <= 0.0: continue
+		var d := Vector3(q[0], q[1], q[2]).distance_to(p)
+		if d < q[8] + 6.0: pr.append([d, q])
+	pr.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in _projs.size():
+		var o := _projs[i]; o.visible = i < pr.size()
+		if i < pr.size(): var q: Array = pr[i][1]; o.global_position = Vector3(q[0], q[1], q[2]); o.light_color = Color(q[3], q[4], q[5]); o.light_energy = q[7] * nuit * (0.45 if q[10] > 0.5 else 1.0); o.omni_range = q[8]; o.light_cull_mask = 3 if q[9] > 0.5 else 1

@@ -396,6 +396,7 @@ def assign(P,H):
             p=Point(mid[i]+nn[i]*.45); hit=[j for j in tree.query(p,predicate="intersects") if B[j] is not l]
             if hit: kinds.append("mitoyen"); nb.append(hit[0]); continue
             nb.append(-1); kinds.append("rue" if q.exterior.distance(Point(mid[i]))<(3.4 if l["zone"] in("residence","docks","affaires") else .8) and not l.get("inner") else "cour")
+        l["c0"]=c; l["ci"]=inset(c,np.array([(.006+.008*(B.index(l)%4) if k=="mitoyen" else 0.) for k in kinds])) if "mitoyen" in kinds else c   # murs mitoyens jamais dans le même plan
         l["kinds"]=kinds; l["nb"]=nb; s=[i for i,k in enumerate(kinds) if k=="rue"]
         S=np.vstack([c[i]+e[i]*u for i in s for u in(0,.5,1)]) if s else c
         l["y"]=float(H(S).max())+SW; f=l["ch"]; l["gmin"]=float(min(f(c).min(),H(S).min()))-.6; l["top"]=l["y"]+l["hr"]+l["n"]*l["he"]
@@ -495,6 +496,10 @@ if __name__=="__main__":
     def emit(i,b,meshes,c):
         global tot,mx
         D,F,AD,AF=meshes; o=np.array([float(np.mean(c[:,0])),b.y0,float(np.mean(c[:,1]))]); sec=sector(o[0],o[2]); g=f"{sec[0]}_{sec[1]}"; dA,fA,aA,aF=D.arrays(),F.arrays(),AD.arrays(),AF.arrays()
+        def unique(A):    # une face ne se dessine qu'une fois
+            if A is None: return A
+            q=np.round(A["p"][A["t"]]*500).astype(np.int64); o_=np.lexsort((q[...,2],q[...,1],q[...,0]),axis=1); q=np.take_along_axis(q,o_[...,None],1).reshape(len(q),9); nn=np.round(A["n"][A["t"][:,0]]).astype(np.int64); _,k_=np.unique(np.c_[q,nn],axis=0,return_index=True); A=dict(A); A["t"]=A["t"][np.sort(k_)]; return A
+        dA,fA,aA,aF=unique(dA),unique(fA),unique(aA),unique(aF)
         for A in(dA,fA):    # seuils et marches au ras du trottoir : relevés de 12 mm pour ne jamais partager son plan
             if A is not None: q=(np.abs(A["p"][:,1]-b.y0)<.008)&(A["n"][:,1]>.99); A["p"]=A["p"].copy(); A["p"][q,1]+=.012
         t=len(dA["t"])+(len(aA["t"]) if aA else 0); tot+=t; mx=max(mx,t); pk.add("d_"+g,f"{i}_o",dA,o); pk.add("d_"+g,f"{i}_a",aA,o)
@@ -511,6 +516,7 @@ if __name__=="__main__":
         for p,y,sx,sy,sz,a in b.boxes: hulls.append(dict(b=[round(float(x),3) for x in(p[0],y+sy/2,p[1],sx,sy,sz,a)]))
         info.append(dict(id=i,x=round(o[0],2),z=round(o[2],2),y=round(b.y0,2),top=round(b.top,2),r=round(float(np.hypot(*(c-o[[0,2]]).T).max()),1),s=g,style=b.style,zone=b.zone,hulls=hulls,foot=c.round(2).tolist(),nom=b.meta.get("nom",""),tri=t))
     for i,l in enumerate(B_):
+        if len(l["ci"])==len(l["c"]) and Polygon(l["ci"]).is_valid: l["c"]=l["ci"]
         b,ms=build(l,i); b.y0=l["y"]; b.gmin=l["gmin"]; emit(i,b,ms,l["c"])
         if i%200==0: print(i,round(time.time()-T0,1),flush=True)
     for k,(b,ms,c) in enumerate(extra): emit(len(B_)+k,b,ms,c)
@@ -518,6 +524,6 @@ if __name__=="__main__":
         for sec,m in M.items():
             for h,a in zip((g,g+"p"),scinde(m.arrays(),1.05) if g=="m" else (m.arrays(),None)):
                 if a is not None: pk.add(h,f"{sec[0]}_{sec[1]}",a,((sec[0]+.5)*CELL,6,(sec[1]+.5)*CELL))
-    import reperes; json.dump(reperes.LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1)
+    import reperes; json.dump(reperes.LIEUX,open(TMP+"/lieux.json","w"),ensure_ascii=False,indent=1); reperes.degager()
     pk.close(); json.dump(info,open(TMP+"/bat_info.json","w")); json.dump([[float(x) for x in lin(np.array(c))] for c in PALB],open(TMP+"/teintes.json","w")); pickle.dump(dict(TILES=TILES,PALB=PALB),open(TMP+"/tuiles.pkl","wb"))
     print("bâtiments",len(info),"tri niveau 0",tot,"max",mx,"tri niveau 1",sum(m.tris for m in F1.values()),"+",sum(m.tris for m in A1.values()),"tuiles",len(TILES),round(time.time()-T0,1),"s")

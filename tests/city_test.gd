@@ -16,7 +16,7 @@ func run() -> void:
 	print("chargement %d ms" % (Time.get_ticks_msec() - t))
 	for i in 3: await get_tree().physics_frame
 	sp = city.get_world_3d().direct_space_state
-	sols(); lieux(); immeubles(); coplanaires(); api(); await voitures(); circulation()
+	sols(); lieux(); await aires(); immeubles(); coplanaires(); api(); await voitures(); circulation()
 	print("RÉSULTAT ville : %s (%d échec)" % ["RÉUSSI" if echecs == 0 else "ÉCHOUÉ", echecs]); get_tree().quit(0 if echecs == 0 else 1)
 
 func sols() -> void:
@@ -50,6 +50,24 @@ func _aire(p: PackedVector2Array) -> float:
 	for i in p.size(): a += p[i].cross(p[(i + 1) % p.size()])
 	return absf(a) * 0.5
 
+func aires() -> void:
+	# aire de jeu de chaque lieu : x de -14 à 14 m, z de 0 à 26 m dans son repère (disque de 10 m sur les toits), libre de 0,3 à 2 m du sol
+	# le pont, large de 21 m, n'est contrôlé que sur son trottoir
+	var b := BoxShape3D.new(); b.size = Vector3(0.95, 1.7, 0.95)
+	for id in city.data.lieux:
+		var t := city.place(StringName(id)); var toit: bool = "toit" in id; var pris := {}; var vide := 0; var n := 0
+		city.decor.update(t * Vector3(0, 0, 13), Vector3.ZERO, 0.0, 0.0, 0.0, true); await get_tree().physics_frame; await get_tree().physics_frame
+		for i in range(-14, 14):
+			for j in range(-10 if toit else 0, 10 if toit else 26):
+				var l := Vector3(i + 0.5, 0, j + 0.5)
+				if toit and l.length() > 10.0: continue
+				if id == "pont_milieu" and (absf(l.x) > 1.0 or l.z > 1.0): continue
+				var p := t * l; var r := rayon(p + Vector3.UP * 2.6, p + Vector3.DOWN * 5.0); n += 1
+				if r.is_empty(): vide += 1; continue
+				var q := PhysicsShapeQueryParameters3D.new(); q.shape = b; q.transform = Transform3D(t.basis, r.position + Vector3.UP * 1.17); q.collision_mask = 3
+				for c in sp.intersect_shape(q, 2): pris[l] = c.collider.name
+		ok(pris.is_empty() and vide == 0, "aire de jeu libre : %s" % id, "%d cases occupées, %d sans sol sur %d %s" % [pris.size(), vide, n, str(pris).left(180)] if pris or vide else "%d cases" % n)
+
 func immeubles() -> void:
 	var l: Array = city.data.batiments; var croise := []; var flotte := []
 	for i in l.size():
@@ -80,14 +98,15 @@ func coplanaires() -> void:
 		var par := {}
 		for cle in city.sectors._masses[c]:
 			var n: MeshInstance3D = city.sectors._masses[c][cle]
-			var a: Array = n.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var a: Array = n.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var cu: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]; var co: PackedColorArray = a[Mesh.ARRAY_COLOR]
 			for i in range(0, t.size(), 3):
 				var p := [v[t[i]] + n.position, v[t[i + 1]] + n.position, v[t[i + 2]] + n.position]; var nn: Vector3 = (p[1] - p[0]).cross(p[2] - p[0])
 				if nn.length() < 0.02: continue
-				nn = nn.normalized(); var m: Vector3 = (p[0] + p[1] + p[2]) / 3.0; tot += 1; par.get_or_add([(nn * 200.0).round(), roundi(nn.dot(p[0]) * 400.0), (m / 6.0).round()], []).append([p, nn, cle])
+				nn = nn.normalized(); var m: Vector3 = (p[0] + p[1] + p[2]) / 3.0; tot += 1; par.get_or_add([(nn * 200.0).round(), roundi(nn.dot(p[0]) * 400.0), (m / 6.0).round()], []).append([p, nn, cle, [cu[t[i] * 4], co[t[i]].to_rgba32() >> 8]])
 		for l in par.values():
 			for i in l.size():
 				for j in range(i + 1, l.size()):
+					if l[i][3] == l[j][3]: continue      # même matière et même teinte : le recouvrement ne peut pas scintiller
 					var nn: Vector3 = l[i][1]; var ex := nn.cross(Vector3.UP if absf(nn.y) < 0.9 else Vector3.RIGHT).normalized(); var ey := nn.cross(ex); var A := PackedVector2Array(); var B := PackedVector2Array()
 					for q in l[i][0]: A.append(Vector2(q.dot(ex), q.dot(ey)))
 					for q in l[j][0]: B.append(Vector2(q.dot(ex), q.dot(ey)))
