@@ -131,7 +131,15 @@ Ces noms sont acceptés et redirigés (tableau `ALIAS` de `audio/catalogue.gd`, 
 | `givre_souffle` `givre_pics` `givre_mur` `givre_blizzard` | `glace_souffle_boucle` `glace_pic` `glace_mur` `glace_blizzard_boucle` |
 | `aiguilleur_metal` `aiguilleur_drones` `aiguilleur_impulsion` `aiguilleur_seisme` | `metal_lancer` `drone_alerte` `impulsion` `seisme` |
 | `impact_beton` `coup_metal` `plongeon` | `beton_impact` `tole_impact` `plouf` |
+| `solaire_tir` `onde_impact` `plongeon_onde` `metal_leve` `metal_lance` `arcane_brise` `pouvoir_refuse` `verre_brise` `vitres_tremblent` | `solaire_impact` `onde_detonation` `frappe_sol` `metal_soulevement` `metal_lancer` `arcane_fermeture` `energie_vide` `verre_bris` `verre_eclats` |
+| `transfo_contact` `transfo_plaques` `transfo_nanofibres` `transfo_cape` `transfo_inverse` | `transfo_plaque` `transfo_plaque` `transfo_filaments_boucle` `cape_claquement` `transfo_retour` |
+| `braise_souffle_charge` `braise_boule` `braise_nova_charge` `givre_inspire` `givre_craque` `givre_pic` `givre_brise` | `feu_boule` `feu_boule` `solaire_charge` `onde_charge` `glace_pic` `glace_pic` `glace_bris` |
+| `drone_moteur` `drone_vise` `drone_appel` `drone_abattu` `aiguilleur_charge` `aiguilleur_grondement` | `drone_boucle` `drone_alerte` `drone_alerte` `drone_destruction` `impulsion_charge` `seisme_boucle` |
 | `explosion` `klaxon` `coup_feu` `sirene` `foule` `pluie` `mer` `clic` … | l'id évident |
+
+## Conseils d'appel
+- Pas : passer par `Sound.step`, sans atténuation supplémentaire ; les pas sont déjà calés sous le reste du mélange, un `db` de −10 les rend inaudibles.
+- Boucles tenues (faisceau, souffle, blizzard) : `Sound.loop` puis `Sound.fade_free`, pas `at`.
 
 ## Méthodes supplémentaires
 `Sound.duck(dB, tenue)` efface la musique · `Sound.ambience_off()` coupe l'ambiance (intérieur, menu) · `Sound.ready_ratio()` 0 à 1, avancement du préchargement · `Sound.music_state()` · `Sound.report()` voix actives et état.

@@ -36,6 +36,14 @@ const ALIAS: Dictionary[StringName, StringName] = {
 	&"solaire": &"solaire_boucle", &"onde": &"onde_detonation", &"arcane_bouclier": &"arcane_boucle", &"bouclier": &"arcane_boucle",
 	&"solaire_brulure": &"solaire_brulure_boucle", &"transformation": &"transfo_impulsion", &"transfo_filaments": &"transfo_filaments_boucle",
 	&"transfo_debut": &"transfo_impulsion", &"transfo_fin": &"transfo_complete", &"casque": &"transfo_casque", &"plaque": &"transfo_plaque",
+	# Noms employés par fx/
+	&"solaire_tir": &"solaire_impact", &"onde_impact": &"onde_detonation", &"plongeon_onde": &"frappe_sol", &"metal_leve": &"metal_soulevement", &"metal_lance": &"metal_lancer",
+	&"arcane_brise": &"arcane_fermeture", &"pouvoir_refuse": &"energie_vide", &"verre_brise": &"verre_bris", &"vitres_tremblent": &"verre_eclats",
+	&"transfo_contact": &"transfo_plaque", &"transfo_plaques": &"transfo_plaque", &"transfo_nanofibres": &"transfo_filaments_boucle", &"transfo_cape": &"cape_claquement", &"transfo_inverse": &"transfo_retour",
+	&"braise_souffle_charge": &"feu_boule", &"braise_boule": &"feu_boule", &"braise_nova_charge": &"solaire_charge",
+	&"givre_inspire": &"onde_charge", &"givre_craque": &"glace_pic", &"givre_pic": &"glace_pic", &"givre_brise": &"glace_bris",
+	&"drone_moteur": &"drone_boucle", &"drone_vise": &"drone_alerte", &"drone_appel": &"drone_alerte", &"drone_abattu": &"drone_destruction",
+	&"aiguilleur_charge": &"impulsion_charge", &"aiguilleur_grondement": &"seisme_boucle",
 	# Déplacements et combat
 	&"atterrissage": &"atterrissage_leger", &"land_light": &"atterrissage_leger", &"land_heavy": &"atterrissage_lourd", &"takeoff": &"decollage",
 	&"boom": &"mur_du_son", &"bang": &"mur_du_son", &"cape": &"cape_claquement", &"accelere": &"vol_acceleration", &"pas": &"pas_asphalte", &"course": &"course_asphalte",
