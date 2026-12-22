@@ -77,7 +77,7 @@ def couches(s):
             for x, y in ((a, b), (b, a)): u, w = couverture(P[x], [P[y]], .012, .06, .0002); r[x] = (u.mean(), w)
             x = a if r[a][0] > r[b][0] else b; y = b if x == a else a
             if r[x][0] < .03: continue
-            _, w = couverture(P[x], [P[y]], .012, .06, -.010); g = np.where(c[s.t[:, 0]] == x)[0]; f[g[w[P[x].t].all(1)]] = False
+            _, w = couverture(P[x], [P[y]], .003, .06, -.014); g = np.where(c[s.t[:, 0]] == x)[0]; f[g[w[P[x].t].all(1)]] = False
     return s.garde(np.where(f)[0])
 def sous(x, L, marge=.012):
     """retire de x ce qui disparaît sous L (chaussette sous le pantalon)"""
