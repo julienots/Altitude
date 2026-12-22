@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://i7sr1rwnbrte"
+path.s3tc="res://.godot/imported/materiaux_n.webp-9b4595b16756c7158fdbc4b79e963c63.s3tc.ctexarray"
+path.etc2="res://.godot/imported/materiaux_n.webp-9b4595b16756c7158fdbc4b79e963c63.etc2.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://city/tex/materiaux_n.webp"
+dest_files=["res://.godot/imported/materiaux_n.webp-9b4595b16756c7158fdbc4b79e963c63.s3tc.ctexarray", "res://.godot/imported/materiaux_n.webp-9b4595b16756c7158fdbc4b79e963c63.etc2.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.9
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=4
+slices/vertical=9
