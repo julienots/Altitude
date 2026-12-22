@@ -126,9 +126,8 @@ func project(at: Vector3, margin := 62.0) -> Dictionary:
 	var at_edge := c + Vector2(cos(a), sin(a)) * k
 	# Les pouces occupent les deux coins du bas : on glisse le repère à côté.
 	var f: float = hud.controls.factor()
-	if at_edge.x > size.x - 336 * f and at_edge.y > size.y - 490 * f:
-		if at_edge.y < size.y * 0.5: at_edge.y = size.y - 490 * f
-		else: at_edge.x = size.x - 336 * f
+	if at_edge.x > size.x - 402 * f and at_edge.y > size.y - 312 * f: at_edge.x = size.x - 402 * f
+	elif at_edge.x > size.x - 172 * f and at_edge.y > size.y - 492 * f: at_edge.x = size.x - 172 * f
 	if at_edge.x < 262 * f and at_edge.y > size.y - 252 * f: at_edge.y = size.y - 252 * f
 	return {"at": at_edge, "in": false, "angle": a}
 
@@ -143,6 +142,8 @@ func _draw_markers() -> void:
 		var e: Dictionary = Game.missions.markers[k]
 		var at: Vector3 = Game.missions.marker_pos(e)
 		if not at.is_finite(): continue
+		# En mission ou en plein combat, la suite attend.
+		if e.kind in [&"defi", &"histoire"] and (hud.controls.combat or Game.missions.runner.active or Game.missions.world.event_id != &""): continue
 		if e.kind == &"defi" and p.distance_to(at) > near_race: continue
 		var style: Array = KINDS.get(e.kind, KINDS[&"but"])
 		var d := p.distance_to(at)
@@ -178,7 +179,7 @@ func _draw_threats() -> void:
 		var r := project(e.chest(), 20.0)
 		if r["in"]:
 			var d: float = Game.camera.global_position.distance_to(e.chest())
-			var rad := clampf(420.0 / maxf(d, 1.0), 16.0, 90.0)
+			var rad := clampf(420.0 / maxf(d, 1.0), 16.0, 58.0)
 			# Le cercle se referme sur l'adversaire : au contact, le coup part.
 			draw_arc(r.at, lerpf(rad * 2.0, rad * 0.75, u), 0, TAU, 56, Color(col, col.a * 0.85), 2.2 if not e.threat_hard else 3.2, true)
 		else:

@@ -103,7 +103,7 @@ func title_view() -> void:
 	place_player(&"tour_helion_toit")
 	Game.player.freeze(true)
 	cinema.play([
-		{"sur": &"joueur", "de": Vector3(2.0, 1.2, 3.8), "a": Vector3(-0.6, 1.5, 4.4), "vise": Vector3(1.5, 1.7, -3), "duree": 16.0, "fov": 44.0, "doux": false},
+		{"sur": &"joueur", "de": Vector3(-2.3, 1.2, 3.6), "a": Vector3(-1.5, 1.5, 4.4), "vise": Vector3(-1.9, 1.7, -3), "duree": 16.0, "fov": 44.0, "doux": false},
 		{"sur": &"tour_helion_toit", "de": Vector3(60, 24, 70), "a": Vector3(20, 30, 92), "vise": Vector3(12, -4, 0), "duree": 16.0, "fov": 46.0, "doux": false, "mur": false},
 		{"sur": &"joueur", "de": Vector3(1.2, 1.35, -2.8), "a": Vector3(2.4, 1.5, -2.2), "vise": Vector3(0.9, 1.45, 0), "duree": 14.0, "fov": 34.0, "doux": false}], runner.frame, true)
 

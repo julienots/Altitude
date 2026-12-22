@@ -22,7 +22,7 @@ var _toasts: VBoxContainer
 var _tip: Label
 var _tip_t := 0.0
 var _timer: Label
-var _shades: Array[NinePatchRect] = []
+var _shades: Array[TextureRect] = []
 var _vignette: ColorRect
 var _flash: ColorRect
 var _bars := 0.0
@@ -150,9 +150,10 @@ func _layout() -> void:
 
 func _build_texts() -> void:
 	for i in 2:
-		var n := NinePatchRect.new()
+		var n := TextureRect.new()
 		n.texture = S.shade()
-		n.patch_margin_left = 60; n.patch_margin_right = 60; n.patch_margin_top = 28; n.patch_margin_bottom = 28
+		n.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		n.stretch_mode = TextureRect.STRETCH_SCALE
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		n.visible = false
 		safe.add_child(n)
@@ -237,13 +238,13 @@ func _shade(_dt: float) -> void:
 		var b := Rect2(l.position, l.size)
 		r = b if r.size == Vector2.ZERO else r.merge(b)
 	_shades[0].visible = r.size.x > 24.0 and _objective_key != "" or _tip.modulate.a > 0.02
-	r = r.grow_individual(70, 30, 70, 30)
+	r = r.grow_individual(r.size.x * 0.3 + 40, r.size.y * 0.3 + 26, r.size.x * 0.3 + 40, r.size.y * 0.3 + 26)
 	_shades[0].position = r.position
 	_shades[0].size = r.size
 	_shades[0].modulate.a = maxf(_objective.modulate.a, _tip.modulate.a)
 	_shades[1].visible = _line_a > 0.01 and _bars < 0.6
 	var w := minf(_line.size.x, S.font(&"texte").get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _text.get_theme_font_size(&"font_size")).x)
-	var q := Rect2(_line.position.x + (_line.size.x - w) * 0.5, _line.position.y, w, _line.size.y).grow_individual(80, 30, 80, 32)
+	var q := Rect2(_line.position.x + (_line.size.x - w) * 0.5, _line.position.y, w, _line.size.y).grow_individual(w * 0.18 + 60, 38, w * 0.18 + 60, 38)
 	_shades[1].position = q.position
 	_shades[1].size = q.size
 	_shades[1].modulate.a = _line_a
