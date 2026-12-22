@@ -20,7 +20,7 @@ const BOSSES := {
 			{"attaques": {&"blizzard": 3, &"pics": 3, &"souffle": 2, &"mur": 1}, "tempo": 0.7}],
 		"faible": {&"blizzard": 2.4, &"mur": 1.4}, "armure": 90.0, "perce": [&"beam", &"fire"], "repli": &"pics", "ideal": 8.0,
 		"astuce": "Sa carapace de glace arrête les poings. Le rayon solaire la fait fondre."},
-	&"aiguilleur": {"nom": "L'Aiguilleur", "looks": [&"aiguilleur"], "vie": 950.0, "vitesse": 6.0, "courage": 99.0, "cadence": 1.6, "xp": 300, "vue": 120.0, "esquive": 0.18, "aplomb": 90.0, "taille": 1.0,
+	&"aiguilleur": {"nom": "L'Aiguilleur", "looks": [&"aiguilleur"], "vie": 950.0, "puissance": 0.75, "vitesse": 6.0, "courage": 99.0, "cadence": 1.6, "xp": 300, "vue": 120.0, "esquive": 0.18, "aplomb": 90.0, "taille": 1.0,
 		"coups": [{"action": &"punch_3", "degats": 15.0, "allonge": 1.8, "annonce": 0.45, "force": 8.0}, {"action": &"kick_3", "degats": 19.0, "allonge": 2.0, "annonce": 0.65, "force": 12.0, "lourd": true}],
 		"phases": [
 			{"attaques": {&"metal": 3, &"drones": 1}, "tempo": 1.0},
@@ -74,7 +74,7 @@ func _build() -> void:
 		powers = VillainPowers.new()
 		add_child(powers)
 		powers.setup(self, avatar, kind)
-		if &"puissance" in powers: powers.set(&"puissance", float(_diff().degats))
+		if &"puissance" in powers: powers.set(&"puissance", float(_diff().degats) * float(spec.get("puissance", 1.0)))
 		powers.warn.connect(_on_warn)
 	if armor_max > 0.0:
 		_shell = MeshInstance3D.new()

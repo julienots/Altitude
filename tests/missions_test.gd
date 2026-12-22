@@ -403,6 +403,8 @@ func test_duels() -> void:
 				elif p.flying and gap.y < 1.0: G.input.set_held(&"up", false); G.input.set_held(&"down", true)
 				else: G.input.set_held(&"down", false); G.input.set_held(&"up", false)
 				G.input.set_held(&"attack", t % 22 < 3 and flat < 4.0)
+				# Une salve de métal se pare au bouclier, elle ne s'esquive pas quatre fois de suite.
+				G.input.set_held(&"arcane", b._casting == &"metal" and b._t > 0.5)
 				if b.armor > 0.0:
 					var beam: bool = d[1] == &"givre"
 					G.input.set_held(&"solaire", beam and flat < 25.0 and t % 200 < 120)
