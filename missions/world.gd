@@ -49,6 +49,9 @@ func _physics_process(dt: float) -> void:
 	_races_tick()
 	_thank_tick(dt)
 	if event.active:
+		# Un délit s'abandonne en s'éloignant ; une poursuite se mesure au fourgon, pas à son départ.
+		var van: Node3D = event.actor(&"fourgon")
+		if van: _center = van.global_position
 		var d := Game.player.global_position.distance_to(_center)
 		if d > 380.0 and race.is_empty(): stop_event()
 		return
@@ -56,7 +59,7 @@ func _physics_process(dt: float) -> void:
 	if _next <= 0.0:
 		_next = randf_range(55.0, 100.0)
 		var pool := EVENTS.filter(func(e: StringName) -> bool: return e != _last)
-		launch(pool.pick_random())
+		if not launch(pool.pick_random()): _next = 6.0
 
 func stop_event() -> void:
 	if event_id == &"": return
@@ -68,18 +71,20 @@ func stop_event() -> void:
 
 # --- Délits ---------------------------------------------------------------------------------------------------------
 
-func launch(k: StringName) -> void:
+## Rend false quand le quartier ne s'y prête pas : pas de toit pour le chat, pas de grue à portée.
+func launch(k: StringName) -> bool:
 	stop_event()
 	_last = k
 	var p := Game.player.global_position
 	var c := Terrain.free_spot(Game.city.random_street_point(Terrain.ground(p), 60.0, 130.0), 0.7)
 	var def := _build(k, c)
-	if def.is_empty(): return
+	if def.is_empty(): return false
 	event_id = k
 	_center = c if not def.has("centre") else def.centre
 	missions.toast.emit(def.titre, def.resume, def.icone)
 	Sound.ui(&"ui_alerte")
 	event.start(def)
+	return true
 
 func _hard() -> int: return clampi(int(missions.progress.done.size() / 4.0), 0, 2)
 
@@ -122,7 +127,9 @@ func _build(k: StringName, c: Vector3) -> Dictionary:
 					for i in 3: r.fire(StringName("feu%d" % i), Terrain.free_spot(c + [Vector3(-3, 0, 0), Vector3(3.5, 0, 1), Vector3(0, 0, -4)][i]), 1.1),
 				"etapes": [{"type": &"eteindre", "texte": "Éteins les foyers", "feux": [&"feu0", &"feu1", &"feu2"], "limite": 75.0, "trop_tard": "Le feu a pris l'immeuble."}]}
 		&"grue":
-			var base := Terrain.spot([&"chantier", &"port_grues"].pick_random(), Vector3(0, 0, 8), 1.0)
+			var sites := [&"chantier", &"port_grues"].filter(func(w: StringName) -> bool: return Terrain.place(w).origin.distance_to(Game.player.global_position) < 330.0)
+			if sites.is_empty(): return {}
+			var base := Terrain.spot(sites.pick_random(), Vector3(0, 0, 8), 1.0)
 			var up := base + Vector3.UP * 17.0
 			return {"id": k, "titre": "Charge instable", "resume": "Un câble de grue lâche au-dessus des ouvriers", "icone": "crane", "xp": 50, "reputation": 6, "centre": base,
 				"decor": func(r) -> void:

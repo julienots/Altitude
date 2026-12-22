@@ -122,6 +122,10 @@ func play(id: StringName) -> void:
 			continue
 		if m.state == m.State.DEFEAT:
 			surprises += 1
+			# Le robot se fait parfois voir par un garde : un échec prévu par le jeu, qu'il rejoue comme un joueur.
+			if m.runner.def.etapes[last].type == &"infiltrer" and surprises <= 4:
+				G.hud.menus.close(); m.retry(); last = -1
+				continue
 			if surprises > 5: ok(false, "trop d'échecs : %s" % id); m.abandon(); return
 			ok(false, "%s : échec inattendu à l'étape %d, « %s »" % [id, last, G.hud.menus._args.get("raison", "?")])
 			if OS.get_environment("STRICT") != "" or guard > 60 * 60 * 6: m.abandon(); return
@@ -430,7 +434,10 @@ func test_world() -> void:
 	await ticks(30)
 	for k in m.world.EVENTS:
 		var won: int = m.progress.stats.delits
-		m.world.launch(k)
+		go(m.Terrain.point(&"place_centrale") + Vector3.UP * 0.1)
+		await ticks(10)
+		var tries := 0
+		while not m.world.launch(k) and tries < 12: tries += 1; await ticks(10)
 		await ticks(4)
 		ok(m.world.event.active, "délit %s lancé" % k)
 		var keep = m.runner
@@ -444,6 +451,15 @@ func test_world() -> void:
 		ok(m.progress.stats.delits == won + 1, "délit %s réglé (%.0f s)" % [k, n / 60.0])
 		if n >= 60 * 120: m.world.stop_event()
 		await ticks(5)
+	# Une longue poursuite ne s'annule pas parce qu'on a quitté le quartier de départ.
+	m.world.launch(&"poursuite")
+	await ticks(4)
+	var van: Node3D = m.world.event.actor(&"fourgon")
+	m.world._center = van.global_position + Vector3(900, 0, 0)
+	go(van.global_position + Vector3(0, 12, 0))
+	await ticks(3)
+	ok(m.world.event.active, "la poursuite suit le fourgon")
+	m.world.stop_event()
 	ok(m.progress.stats.delits >= 4, "délits comptés : %d" % m.progress.stats.delits)
 	var before: int = m.progress.found.size()
 	for i in m.world.visible_items().slice(0, 3):
@@ -473,11 +489,11 @@ func test_races() -> void:
 			if s and s.i < s.rings.size():
 				var d: Vector3 = s.rings[s.i].global_position - p.global_position - Vector3.UP
 				# Viser derrière l'anneau quand on est tout près, pour le traverser.
-				if d.length() < 9.0: d = -s.rings[s.i].global_basis.z * 10.0 + d
+				var axis: Vector3 = -s.rings[s.i].global_basis.z
+				if d.length() < 9.0: d += axis * 10.0 * (1.0 if axis.dot(d) >= 0.0 else -1.0)
 				G.camera.yaw = atan2(-d.x, -d.z)
 				G.camera.pitch = atan2(d.y, Vector2(d.x, d.z).length())
 				G.input.touch_stick = Vector2(0, -1)
-				if OS.get_environment("TRACE") != "" and t % 60 == 0: print(s.i, " ", d.snapped(Vector3.ONE), " vol ", p.flying, " v ", snappedf(p.speed, 1), " pos ", p.global_position.snapped(Vector3.ONE))
 				var fast: bool = p.flying and d.length() > 26.0
 				G.input.set_held(&"boost", fast)
 				G.input.set_held(&"up", t % 40 < 25 if not p.flying else (not fast and d.y > 1.5))
