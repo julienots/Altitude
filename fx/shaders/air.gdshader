@@ -19,7 +19,9 @@ void vertex() {
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
 	float m = clamp(1.0 - dot(q, q), 0.0, 1.0);
-	vec2 n = texture(bruit, UV * 0.55 + vec2(f.y, clock * 0.55)).ra + texture(bruit, UV * 1.3 - vec2(clock * 0.23, f.y - clock * 0.9)).ar - 1.0;
-	ALBEDO = texture(ecran, SCREEN_UV + n * m * f.x * f.z * 0.045).rgb;
+	// bruit doux uniquement : l'image ondule, elle ne se déchiquette jamais
+	vec2 n = vec2(textureLod(bruit, UV * 0.42 + vec2(f.y, clock * 0.32), 2.0).r + textureLod(bruit, UV * 0.95 - vec2(f.y, clock * 0.55 - f.y), 2.0).r,
+		textureLod(bruit, UV * 0.42 + vec2(f.y + 0.37, clock * 0.32 + 0.51), 2.0).r + textureLod(bruit, UV * 0.95 + vec2(f.y * 1.7, 0.23 - clock * 0.55), 2.0).r) - 1.0;
+	ALBEDO = texture(ecran, SCREEN_UV + n * m * f.x * f.z * 0.020).rgb;
 	ALPHA = smoothstep(0.0, 0.3, m) * min(f.x * 3.0, 1.0);
 }

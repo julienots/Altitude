@@ -70,7 +70,7 @@ func _ready() -> void:
 	lots[&"feuilles"] = Lot.creer(self, "Feuilles", _feuille(), _mat("eclat", {"bruit": _bruit, "rugosite": 0.8, "reflet": 0.2, "planant": 0.35}), 70)
 	lots[&"traces"] = Lot.creer(self, "Traces", q, _mat("trace", {"traces_a": load(TX + "traces_a.png"), "traces_n": load(TX + "traces_n.png"), "bruit": _bruit}), 140, -2)
 	lots[&"arcs"] = Lot.creer(self, "Arcs", _bande(28), _mat("arc", {}), 96, 5)
-	lots[&"glace"] = Lot.creer(self, "Cristaux", modeles.cristal, _mat("glace", {"bruit": _bruit}), 90)
+	lots[&"glace"] = Lot.creer(self, "Cristaux", modeles.cristal, _mat("glace", {"bruit": _bruit}), 200)
 	for i in 5:
 		var r := _forme(_bande(56), _mat("rayon", {"bruit": _bruit, "graine": i * 0.37}), 5, "Rayon%d" % i)
 		rayons.append(r)
@@ -86,7 +86,7 @@ func _ready() -> void:
 	for i in 5:
 		nappes.append(_forme(tore, _mat("nappe", {"bruit": _bruit}), 0, "Nappe%d" % i))
 		nappes[i].custom_aabb = AABB(Vector3(-20, -1, -20), Vector3(40, 8, 40))
-		_nappe_etat.append({"t": 9.0, "vie": 1.0, "r0": 0.0, "r1": 1.0, "h": 1.0})
+		_nappe_etat.append({"t": 9.0, "vie": 1.0, "r0": 0.0, "r1": 1.0, "h": 1.0, "lin": false})
 	var hexa := _sphere_hexagonale(9)
 	for i in 2:
 		var b := _forme(hexa, _mat("bouclier", {"bruit": _bruit}), 4, "Bouclier%d" % i)
@@ -168,7 +168,7 @@ func _process(dt: float) -> void:
 			continue
 		var m: ShaderMaterial = nappes[i].material_override
 		m.set_shader_parameter(&"age", u)
-		m.set_shader_parameter(&"rayon", lerpf(e.r0, e.r1, 1.0 - exp(-4.5 * u)))
+		m.set_shader_parameter(&"rayon", lerpf(e.r0, e.r1, u if e.lin else 1.0 - exp(-4.5 * u)))
 		m.set_shader_parameter(&"haut", e.h * (0.25 + 0.95 * pow(u, 0.45)))
 	for i in range(_foyers.size() - 1, -1, -1):
 		var f := _foyers[i]
@@ -176,8 +176,9 @@ func _process(dt: float) -> void:
 		f.pas -= dt
 		if f.t <= 0.0: _foyers.remove_at(i)
 		elif f.pas <= 0.0:
-			f.pas = 0.55
-			naitre(&"feu", f.p + _dans_disque(f.r * 0.35) + Vector3.UP * f.r * 0.62, Vector3.ZERO, 1.5, 1.0, f.r * 1.4, f.r * 1.8, 0.0, Color(0.2, 0.19, 0.18, 0.5), 0.0, 0.0, -99.0, 0.8 * minf(f.t, 1.0))
+			f.pas = 0.42
+			var g: float = f.r * _g.randf_range(0.75, 1.35)
+			naitre(&"feu", f.p + _dans_disque(f.r * 0.35) + Vector3.UP * g * 0.66, Vector3.ZERO, _g.randf_range(1.0, 1.7), 1.0, g * 1.4, g * 1.9, 0.0, Color(0.2, 0.19, 0.18, 0.5), _g.randf_range(-0.14, 0.14), 0.0, -g * 0.70, 0.8 * minf(f.t, 1.0))
 			volute(f.p + Vector3.UP * f.r * 1.5, Vector3.UP * 1.5, f.r * 0.8, f.r * 3.2, 3.6, Color(0.07, 0.065, 0.06, 0.42), 0.5, -0.5)
 			if _g.randf() < 0.5: lumiere(f.p + Vector3.UP * f.r, Color(1, 0.5, 0.18), 1.6 * f.r, 5.0 * f.r + 2.0, 0.9)
 	_suivre_debris()
@@ -288,7 +289,7 @@ func onde(p: Vector3, r0: float, r1: float, vie: float, force: float, vapeur := 
 	_onde_etat[k] = {"t": 0.0, "vie": vie, "r0": r0, "r1": r1, "force": force, "vapeur": vapeur}
 
 ## Rouleau de poussière continu : une seule surface au ras du sol, sans boules isolées.
-func nappe(p: Vector3, r0: float, r1: float, h: float, vie: float, c: Color) -> void:
+func nappe(p: Vector3, r0: float, r1: float, h: float, vie: float, c: Color, regulier := false) -> void:
 	var k := 0
 	for i in nappes.size():
 		if not nappes[i].visible:
@@ -297,7 +298,7 @@ func nappe(p: Vector3, r0: float, r1: float, h: float, vie: float, c: Color) -> 
 		if _nappe_etat[i].t / _nappe_etat[i].vie > _nappe_etat[k].t / _nappe_etat[k].vie: k = i
 	nappes[k].global_position = p
 	nappes[k].visible = true
-	_nappe_etat[k] = {"t": 0.0, "vie": vie, "r0": r0, "r1": r1, "h": h}
+	_nappe_etat[k] = {"t": 0.0, "vie": vie, "r0": r0, "r1": r1, "h": h, "lin": regulier}
 	var m: ShaderMaterial = nappes[k].material_override
 	m.set_shader_parameter(&"teinte", c)
 	m.set_shader_parameter(&"graine", _g.randf())

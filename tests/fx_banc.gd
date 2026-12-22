@@ -353,6 +353,7 @@ func _essai_boss(genre: StringName, att: StringName, temps: Array, de: Vector3, 
 	cadre(de, vers, fov)
 	await bande("boss_" + att, temps, func(): t[2].cast(att, corps.global_position + Vector3.UP), Callable(), 3)
 	t[2].annuler()
+	for m in t[2]._murs: m.tomber()
 	t[0].visible = false
 
 func essai_jet() -> void: await _essai_boss(&"braise", &"jet", [0.5, 0.9, 1.6], Vector3(5.5, 2.2, -1.0), Vector3(0, 1.1, -4.5))
@@ -477,5 +478,5 @@ func essai_transfo_retour() -> void:
 	transfo.instant(true)
 	cadre(Vector3(0.9, 1.5, -2.35), Vector3(0, 1.02, 0), 50)
 	await attendre(0.2)
-	await bande("transfo_retour", [0.3, 0.6, 0.9, 1.2, 1.5, 1.9], func(): transfo.toggle(false))
+	await bande("transfo_retour", [0.3, 0.6, 0.9, 1.2, 1.3, 1.4, 1.5, 1.6, 1.9], func(): transfo.toggle(false))
 	transfo.instant(true)

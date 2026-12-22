@@ -25,10 +25,19 @@ func batir(m: Mesh, mat: Material, taille: Vector3, i: int) -> void:
 	add_child(s)
 	ranger()
 
+var _ecartes: Array = []
+## Ne heurte plus ce corps jusqu'au prochain usage de la pièce.
+func ecarter(c: PhysicsBody3D) -> void:
+	add_collision_exception_with(c)
+	_ecartes.append(c)
+
 func libre() -> bool: return not _dehors
 func abandonnee() -> bool: return _dehors and not tenue
 
 func sortir(p: Vector3) -> void:
+	for c in _ecartes:
+		if is_instance_valid(c): remove_collision_exception_with(c)
+	_ecartes.clear()
 	_dehors = true
 	tenue = false
 	visible = true

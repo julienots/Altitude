@@ -43,7 +43,7 @@ void fragment() {
 	vec2 uv = (clamp(u, 0.006, 0.994) + org) * ech;
 	// les dérivées viennent des UV continues : pas de couture aux répétitions
 	vec2 dx = dFdx(st) * ech * (long_ ? vec2(bande.x, 1.0) : vec2(1.0)), dy = dFdy(st) * ech * (long_ ? vec2(bande.x, 1.0) : vec2(1.0));
-	vec4 a = textureGrad(traces_a, uv, dx, dy);
+	vec4 a = textureGrad(traces_a, uv, dx * 0.6, dy * 0.6);   // un peu plus net : une fissure doit se lire à quinze mètres
 	vec3 n = textureGrad(traces_n, uv, dx, dy).xyz;
 	float vis = 1.0, front = 0.0;
 	if (info.y < 1.0) {
@@ -60,5 +60,5 @@ void fragment() {
 	// en refroidissant, une croûte se forme : seules les veines restent rouges
 	float braise = max(a.b * (0.55 + 0.9 * b) * mix(smoothstep(0.35, 0.85, b), 1.0, info.z) - (1.0 - info.z) * 0.22, 0.0);
 	EMISSION = incandescence(braise * info.z * 1.55) * step(info.x, 3.5) + front * teinte.rgb * 0.10;
-	ALPHA = clamp(a.a * info.w * vis * teinte.a, 0.0, 1.0);
+	ALPHA = clamp(a.a * info.w * vis * teinte.a, 0.0, 0.97);
 }

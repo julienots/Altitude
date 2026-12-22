@@ -24,5 +24,5 @@ void vertex() {
 }
 void fragment() {
 	float r = abs(bord - 0.5) * 2.0, f = 1.0 - r;
-	ALBEDO = c.rgb * f * f * 0.55 + (c.rgb * 0.5 + vec3(c.a * 0.8)) * pow(f, 9.0) * 2.0;
+	ALBEDO = c.rgb * f * f * 0.8 + (c.rgb * 0.5 + vec3(c.a * 0.8)) * pow(f, 6.0) * 3.2;
 }

@@ -323,10 +323,10 @@ func _pic(a: Dictionary, _dt: float) -> bool:
 	if a.t < a.delai: return false
 	if fx:
 		var g: float = a.g
-		for i in 5:
-			var e := Vector3(_g.randfn(), 0, _g.randfn()) * 0.33
-			var h := (1.0 if i == 0 else _g.randf_range(0.35, 0.75)) * 2.2 * g
-			fx.cristal(a.p + e - Vector3.UP * 0.1, (Vector3.UP + e * 0.8 + a.d * 0.28).normalized() * h, h * 0.13, 3.4 + _g.randf(), _g.randf() * 0.05)
+		for i in 8:
+			var e := Vector3(_g.randfn(), 0, _g.randfn()) * (0.10 if i == 0 else 0.42)
+			var h := (1.0 if i == 0 else _g.randf_range(0.22, 0.75)) * 2.4 * g
+			fx.cristal(a.p + e - Vector3.UP * 0.1, (Vector3.UP + e * 1.1 + a.d * 0.35).normalized() * h, h * 0.075 + 0.05, 3.4 + _g.randf(), _g.randf() * 0.05)
 		fx.gravats(a.p + Vector3.UP * 0.2, Vector3.UP, 9, 5.5, 0.05, Color(0.62, 0.80, 0.90), &"verre")
 		for i in 2: fx.volute(a.p + Vector3.UP * 0.4, Vector3(_g.randfn(), 1.4, _g.randfn()), 0.5, 1.9, 1.3, Color(0.86, 0.93, 1.0, 0.30), 2.0, 0.4, -0.4)
 		fx.shake.emit(0.10, a.p)
@@ -368,16 +368,16 @@ func _blizzard(a: Dictionary, dt: float) -> bool:
 		return true
 	a.pas -= dt
 	if fx and a.pas <= 0.0:
-		a.pas = 0.06
+		a.pas = 0.045
 		var an := _g.randf() * TAU
 		var r := 7.0 * sqrt(_g.randf())
 		var d := Vector3(cos(an), 0, sin(an))
 		var tour := d.cross(Vector3.UP)
-		fx.volute(a.p + d * r + Vector3.UP * _g.randf_range(0.4, 2.8), tour * 8.0 - d * 1.5, 1.2, 3.4, 1.3, Color(0.86, 0.92, 1.0, 0.20), 0.5, 0.1)
-		for i in fx._nb(6):
+		fx.volute(a.p + d * r + Vector3.UP * _g.randf_range(0.4, 2.8), tour * 11.0 - d * 2.0, 1.8, 4.6, 1.4, Color(0.80, 0.87, 0.95, 0.26), 0.35, 0.1)
+		for i in fx._nb(16):
 			var q := Vector3(_g.randf_range(-6, 6), _g.randf_range(0.5, 5.5), _g.randf_range(-6, 6))
 			var t2 := Vector3(q.x, 0, q.z).normalized().cross(Vector3.UP)
-			fx.naitre(&"etincelles", a.p + q, t2 * 12.0 + Vector3.DOWN * 3.0, 0.7, 0.1, 0.0055, 0.022, 0.0, Color(0.75, 0.86, 1.0, 0.0), -99.0, 0.0, 0.5, _g.randf())
+			fx.naitre(&"etincelles", a.p + q, t2 * 12.0 + Vector3.DOWN * 3.0, 0.7, 0.1, 0.008, 0.026, 0.0, Color(0.85, 0.92, 1.0, 0.0), -99.0, 0.0, 0.5, _g.randf())
 		if _g.randf() < 0.3: fx.gravats(a.p + d * r + Vector3.UP * 3.0, tour + Vector3.DOWN * 0.3, 2, 11.0, 0.045, Color(0.62, 0.80, 0.92), &"verre", 0.0, 0.15)
 	a.coup -= dt
 	if a.coup <= 0.0:
@@ -396,21 +396,21 @@ func _alerte_metal(id: StringName, p: Vector3, r: float, delai: float) -> void:
 	var fx := FX.courant
 	if not fx: return
 	# la limaille du sol se dresse en couronnes le long des lignes de champ
-	for i in fx._nb(int(26 + r * 7)):
+	for i in fx._nb(int(40 + r * 9)):
 		var an := _g.randf() * TAU
 		var k := (float(_g.randi() % 4) + 1.0) / 4.0
 		var q := p + Vector3(cos(an), 0, sin(an)) * r * k * _g.randf_range(0.96, 1.04) + Vector3.UP * 0.05
-		fx.lots[&"gravats"].naitre(q, Vector3.UP * _g.randf_range(0.02, 0.35), fx.clock + _g.randf() * delai * 0.4, delai, 0.1, _g.randf_range(0.03, 0.07), 0.0, 0.0, Color(0.05, 0.052, 0.06, 0.0), Color(-99, 0, _g.randf_range(6, 30), _g.randf()))
+		fx.lots[&"gravats"].naitre(q, Vector3.UP * _g.randf_range(0.02, 0.35), fx.clock + _g.randf() * delai * 0.4, delai, 0.1, _g.randf_range(0.04, 0.10), 0.0, 0.0, Color(0.03, 0.032, 0.038, 0.0), Color(-99, 0, _g.randf_range(6, 30), _g.randf()))
 	for i in int(6 + r):
 		var an := i * TAU / int(6 + r)
-		fx.arc(p + Vector3(cos(an), 0.04, sin(an)) * r, p + Vector3(cos(an + 0.7), 0.04, sin(an + 0.7)) * r, Color(0.55, 0.62, 1.0, 0.7), 0.006, delai, 0.05, 0.05)
+		fx.arc(p + Vector3(cos(an), 0.04, sin(an)) * r, p + Vector3(cos(an + 0.7), 0.04, sin(an + 0.7)) * r, Color(0.55, 0.62, 1.0, 0.9), 0.012, delai, 0.05, 0.05)
 
 func _debut_metal(cible: Vector3) -> float:
 	avatar.play(&"cast_pull_loop", 1.0, 0.12)
 	Sound.at(&"metal_soulevement", _main())
 	var fx := FX.courant
 	if not fx: return 1.0
-	var vus := []
+	var lot := []
 	for i in 4:
 		var a := i * TAU / 4.0 + 0.5
 		var s := _sol(corps.global_position + Vector3(cos(a), 0, sin(a)) * 3.0)
@@ -418,7 +418,9 @@ func _debut_metal(cible: Vector3) -> float:
 		if not b: break
 		b.grab(true)
 		b.set_meta(&"boss", self)
-		b.add_collision_exception_with(corps)
+		b.ecarter(corps)
+		for autre in lot: b.ecarter(autre)
+		lot.append(b)
 		fx.trace(FX.Trace.ECLAT, s, Vector3.UP, 1.5, 40.0)
 		fx.couronne(s, 0.2, 2.6, 6, 0.5, Color(0.5, 0.47, 0.43, 0.5), 1.3)
 		_acte(&"_piece", {"b": b, "i": i, "tir": 0.95 + i * 0.28, "but": cible, "vus": [], "p0": s})
@@ -464,7 +466,6 @@ func _piece(a: Dictionary, dt: float) -> bool:
 		Sound.at(&"metal_choc", b.global_position)
 	a.v = b.linear_velocity
 	if a.t > a.tir + 1.6 or a.has("choc"):
-		b.remove_collision_exception_with(corps)
 		return true
 	return false
 
@@ -510,7 +511,7 @@ func _impulsion(a: Dictionary, dt: float) -> bool:
 			for i in fx._nb(18):
 				var an := i * TAU / 18.0
 				var d := Vector3(cos(an), 0, sin(an))
-				fx.arc(a.p + d * 0.8 + Vector3.UP * 0.15, a.p + d * _g.randf_range(6, 9) + Vector3.UP * 0.1, Color(0.6, 0.68, 1.0, 0.95), 0.010, _g.randf_range(0.2, 0.4), 0.07)
+				fx.arc(a.p + d * 0.8 + Vector3.UP * 0.15, a.p + d * _g.randf_range(6, 9) + Vector3.UP * 0.1, Color(0.6, 0.68, 1.0, 1.2), 0.020, _g.randf_range(0.3, 0.6), 0.07)
 			fx.gravats(a.p, Vector3.UP * 0.2, 40, 13.0, 0.03, Color(0.05, 0.05, 0.06), &"gravats", 0.0, 1.0)
 			fx.couronne(a.p, 1.0, 17.0, 12, 1.0, Color(0.45, 0.44, 0.43, 0.4), 1.6)
 	a.r += 26.0 * dt
@@ -529,7 +530,11 @@ func _debut_seisme(_cible: Vector3) -> float:
 	Sound.at(&"alerte_attaque", p)
 	var fx := FX.courant
 	if fx:
-		fx.trace(FX.Trace.FISSURES, p, Vector3.UP, 9.0, 40.0, 0.0, 1.0)
+		fx.trace(FX.Trace.FISSURES, p, Vector3.UP, 6.0, 40.0, 0.0, 0.6, 2.5)
+		for i in 12:
+			var an := i * TAU / 6.0 + (0.5 if i > 5 else 0.0) + _g.randf_range(-0.2, 0.2)
+			var r := 4.2 if i < 6 else 8.6
+			fx.trace(FX.Trace.FISSURES, p + Vector3(cos(an) * r, 0.0006 * i, sin(an) * r), Vector3.UP, _g.randf_range(4.6, 6.0), 40.0, 0.0, 0.7 + r * 0.05, 2.5)
 		fx.shake.emit(0.15, p)
 	_acte(&"_seisme", {"p": p, "r": 1.0, "pas": 0.0})
 	return 2.2
@@ -551,6 +556,9 @@ func _seisme(a: Dictionary, dt: float) -> bool:
 		if fx:
 			fx.crack(a.p, Vector3.UP, 4.6)
 			fx.shake.emit(0.8, a.p)
+			# rouleau calé sur le front réel : ce que l'on voit est ce qui frappe
+			fx.nappe(a.p, 1.0, 16.5, 1.5, 1.2, Color(0.5, 0.47, 0.43, 1.0), true)
+			fx.nappe(a.p, 0.5, 11.0, 1.3, 3.0, Color(0.5, 0.47, 0.43, 0.8))
 	var r0: float = a.r
 	a.r += 13.0 * dt
 	if fx and a.pas <= 0.0:
@@ -561,8 +569,9 @@ func _seisme(a: Dictionary, dt: float) -> bool:
 			var an := i * TAU / nb + _g.randf() * 0.5
 			var d := Vector3(cos(an), 0, sin(an))
 			var q: Vector3 = a.p + d * a.r
-			fx.volute(q + Vector3.UP * 0.3, d * 5.0 + Vector3.UP * 1.8, 0.6, 2.4, 1.5, Color(0.5, 0.47, 0.43, 0.42), 2.4, 0.4, -0.3)
-			if i % 2 == 0: fx.gravats(q, Vector3.UP, 3, 5.0, 0.12, fx.teinte_sol(q) * 0.9)
+			fx.volute(q + Vector3.UP * 0.2, d * 7.0 + Vector3.UP * 2.4, 0.9, 3.0, 1.2, Color(0.40, 0.375, 0.345, 0.20), 2.4, 0.5, -0.3)
+			fx.gravats(q, Vector3.UP, 2, 4.6, 0.26, fx.teinte_sol(q) * 0.7)
+			if i % 2 == 0: fx.gravats(q, Vector3.UP, 4, 5.5, 0.09, fx.teinte_sol(q) * 0.8)
 			if i % 4 == 0: fx.trace(FX.Trace.ECLAT, q, Vector3.UP, _g.randf_range(1.4, 2.4), 30.0)
 		if fmod(a.r, 4.0) < 1.3: fx.debris(a.p + fx._dans_disque(1.0) + Vector3(cos(a.r * 3.0), 0.1, sin(a.r * 3.0)) * a.r, Vector3.UP, 2, &"beton")
 		fx.shake.emit(0.12, a.p)

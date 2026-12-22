@@ -35,11 +35,11 @@ func dresser(p: Vector3, d: Vector3) -> void:
 	Sound.at(&"glace_mur", p)
 	if not fx: return
 	var cote := global_basis.x
-	for i in 19:
-		var x := (i / 18.0 - 0.5) * 6.4
-		var h := lerpf(3.5, 2.1, absf(x) / 3.2) * randf_range(0.72, 1.1)
-		var e := cote * (x + randf_range(-0.15, 0.15)) + d * randf_range(-0.28, 0.28)
-		_ids.append(fx.cristal(p + e - Vector3.UP * 0.15, (Vector3.UP + cote * x * 0.05 + d * randf_range(-0.12, 0.12)).normalized() * h, h * randf_range(0.12, 0.17), 9.3, absf(x) * 0.05))
+	for i in 30:
+		var x := (i / 29.0 - 0.5) * 6.4
+		var h := lerpf(3.5, 2.1, absf(x) / 3.2) * randf_range(0.45, 1.12)
+		var e := cote * (x + randf_range(-0.15, 0.15)) + d * randf_range(-0.38, 0.38)
+		_ids.append(fx.cristal(p + e - Vector3.UP * 0.15, (Vector3.UP + cote * (x * 0.06 + randf_range(-0.10, 0.10)) + d * randf_range(-0.2, 0.2)).normalized() * h, randf_range(0.20, 0.36), 9.3, absf(x) * 0.05))
 	fx.trace(FX.Trace.GIVRE, p, Vector3.UP, 7.4, 11.0, 0.0, 0.4, 1.0)
 	fx.gravats(p + Vector3.UP * 0.3, Vector3.UP, 24, 5.0, 0.06, Color(0.62, 0.8, 0.9), &"verre", 0.0, 0.9)
 	for i in 6: fx.volute(p + cote * randf_range(-3, 3) + Vector3.UP * 0.5, Vector3.UP * 0.8 + d * randf_range(-1, 1), 0.7, 2.6, 1.8, Color(0.86, 0.93, 1.0, 0.28), 1.5, 0.3, -0.5)
