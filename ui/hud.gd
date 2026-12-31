@@ -4,7 +4,7 @@ const S := preload("res://ui/style.gd")
 const Controls := preload("res://ui/controls.gd")
 const Overlay := preload("res://ui/overlay.gd")
 const Menus := preload("res://ui/menus.gd")
-const DEFAULTS := {"taille_boutons": 1.0, "opacite_boutons": 1.0, "positions": {}, "dernier_pouvoir": "solaire", "course_joystick": true, "inverser_x": false, "taille_textes": 1, "sous_titres": true, "ambiance": 0.8, "interface": 0.8}
+const DEFAULTS := {"taille_boutons": 1.0, "opacite_boutons": 1.0, "positions": {}, "dernier_pouvoir": "solaire", "course_joystick": true, "inverser_x": false, "taille_textes": 1, "sous_titres": true, "ambiance": 0.8, "interface": 0.8, "recul_camera": 1.0, "camera_auto": false, "cadence_120": false}
 
 var controls := Controls.new()
 var overlay := Overlay.new()

@@ -35,7 +35,6 @@ func stop() -> void:
 	_shots = []
 	if Game.camera is HeroCamera:
 		Game.camera.cinematic = false
-		Game.camera.fov = 58.0
 		Game.camera.snap()
 
 func _process(dt: float) -> void:

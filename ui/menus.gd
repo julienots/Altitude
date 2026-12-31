@@ -297,6 +297,8 @@ func _settings(pad: Control) -> void:
 	match _tab:
 		0:
 			_slider(list, "Sensibilité de la caméra", "sensibilite", 0.3, 2.5, func(v: float) -> String: return ("%.2f" % v).replace(".", ","))
+			_slider(list, "Recul de la caméra", "recul_camera", 0.75, 1.5)
+			_toggle(list, "La caméra revient seule derrière le héros", "camera_auto")
 			_toggle(list, "Inverser haut et bas", "inverser_y")
 			_toggle(list, "Inverser gauche et droite", "inverser_x")
 			_toggle(list, "Pousser le joystick à fond pour courir", "course_joystick")
@@ -307,6 +309,7 @@ func _settings(pad: Control) -> void:
 		1:
 			_segments(list, "Qualité d'image", ["Fluide", "Équilibrée", "Fine"], int(Game.settings.qualite), func(i: int) -> void: Game.set_setting("qualite", i))
 			_note(list, "Fluide baisse la définition de la ville pour garder la cadence. L'interface reste nette.")
+			_toggle(list, "Viser 120 images par seconde", "cadence_120")
 			_slider(list, "Secousses de la caméra", "secousses", 0.0, 1.0)
 			_segments(list, "Taille des sous-titres", ["Petite", "Moyenne", "Grande"], int(hud.option("taille_textes")), func(i: int) -> void: hud.set_option("taille_textes", i); hud._layout())
 			_toggle(list, "Sous-titres", "sous_titres")

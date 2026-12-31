@@ -25,6 +25,8 @@ var boost := 0.0
 var bank := 0.0
 var aim_target := Vector3.ZERO
 var aim_weight := 0.0
+var cap := 0.0                          # écart entre le corps et la direction voulue : la tête y va d'abord
+var charge := 0.0                       # 0..1 : jambes qui se chargent avant une impulsion
 var suit_progress := 0.0: set = _set_suit
 var suit_meshes: Array[MeshInstance3D] = []
 var civil_meshes: Array[MeshInstance3D] = []
@@ -52,8 +54,9 @@ var _vitesse := Vector3.ZERO; var _acc := Vector3.ZERO; var _penche := Vector3.Z
 var _lacet := 0.0; var _lacet_v := 0.0
 var _vol_t := 0.0; var _vol_mel := 0.0
 var _incl := Quaternion.IDENTITY; var _roulis := 0.0
+var _effort := 0.0; var _souffle_t := 0.0; var _tang_v := 0.0; var _air_t := 0.0   # essoufflement ; vitesse de tangage ; turbulence
 var _cumul := 0.0; var _pas_t := 0.0
-var _regard := Vector2.ZERO; var _regard_but := Vector2.ZERO; var _regard_t := 0.0
+var _cap := 0.0; var _regard := Vector2.ZERO; var _regard_but := Vector2.ZERO; var _regard_t := 0.0
 var _sol := [0.0, 0.0]; var _pente := [Vector3.UP, Vector3.UP]
 var _recul := false
 var _pantin: PhysicalBoneSimulator3D; var _pose_locale: Array[Quaternion] = []; var _pose_pantin := {}; var _repere_pantin := Transform3D.IDENTITY
@@ -355,6 +358,7 @@ func _avance(dt: float) -> void:
 		skeleton.advance(dt)
 		return
 	_cinematique(dt)
+	_ressorts(dt)
 	_suit_action(dt)
 	if _action == &"flee": _arbre.set(&"parameters/action_saut/seek_request", _phase)
 	match mode:
@@ -381,6 +385,40 @@ func _cinematique(dt: float) -> void:
 		_arbre.set(&"parameters/vol/blend_amount", 1.0 if mode == Mode.FLY else 0.0)
 		_post.transition(duree)
 		_mode_vu = mode as Mode
+
+## Choc reçu : le buste part avec le coup, revient, et la tête suit avec un temps de retard. force ≈ rad/s.
+func encaisse(direction: Vector3, force: float) -> void:
+	if not is_inside_tree(): return
+	var l := (global_basis.inverse() * direction).normalized()
+	_post.pousse(Vector3(-l.z, _rng.randf_range(-0.5, 0.5), l.x) * force)
+
+## Réception : les jambes absorbent une vitesse de chute (m/s).
+func tasse(chute: float) -> void: _post.pousse_bassin(-chute * 0.11)
+
+func phase_pas() -> float: return _phase
+
+# Le buste et les jambes ont leur propre inertie : retard au démarrage, élan à l'arrêt, corps qui se courbe dans les virages.
+func _ressorts(dt: float) -> void:
+	if lod > 1: return
+	var a := global_basis.inverse() * _acc
+	var but := Vector3.ZERO; var jambes := Vector3.ZERO
+	var s := _vitesse.length()
+	_effort = clampf(_effort + dt * (0.16 if s > 6.5 and mode == Mode.GROUND else -0.09), 0.0, 1.0)
+	_souffle_t += dt * lerpf(1.5, 4.6, _effort)
+	if mode == Mode.FLY:
+		var vh := Vector2(_vitesse.x, _vitesse.z).length()
+		var tendu := smoothstep(25.0, 80.0, s) * boost
+		var tang := atan2(_vitesse.y, maxf(vh, 1.0))
+		_tang_v = lerpf(_tang_v, clampf(angle_difference(_post.tangage_vu, tang) / maxf(dt, 0.001), -4.0, 4.0), 1.0 - exp(-dt * 8.0)); _post.tangage_vu = tang
+		_air_t += dt
+		var air := (sin(_air_t * 17.0) + sin(_air_t * 26.3 + 1.0)) * 0.006 * tendu
+		# Debout, on pivote par les épaules ; allongé, tout le corps s'arque vers l'intérieur du virage.
+		but = Vector3(_tang_v * 0.16 * tendu + air, _lacet_v * 0.07 * (1.0 - tendu), _lacet_v * 0.20 * tendu)
+		jambes = Vector3(-_tang_v * 0.16 * tendu - a.z * 0.004 * (1.0 - tendu) - air * 2.0, 0.0, -_lacet_v * 0.14 * tendu + a.x * 0.004 * (1.0 - tendu))
+	else:
+		but = Vector3(-a.z * 0.0046, 0.0, a.x * 0.0046)
+		but.x += sin(_souffle_t) * lerpf(0.004, 0.026, _effort) * (1.0 - smoothstep(0.5, 3.0, s))
+	_post.ressort_but = but; _post.jambes_but = jambes; _post.charge = charge
 
 func _marche(dt: float) -> void:
 	var plat := Vector3(_vitesse.x, 0, _vitesse.z)
@@ -548,6 +586,9 @@ func _vole(dt: float) -> void:
 	_roulis = lerpf(_roulis, -bank * lerpf(0.35, 1.05, tendu), 1.0 - exp(-dt * 6.0))
 	_incl = _incl.slerp(cible, 1.0 - exp(-dt * lerpf(5.0, 9.0, tendu)))
 	_pose_pivot(1.0)
+	# Sur place, il ne tient pas à un fil : il monte, dérive et se reprend.
+	var calme := 1.0 - smoothstep(1.0, 9.0, s)
+	_pivot.position += Vector3(sin(_air_t * 0.73) * 0.035, sin(_air_t * 1.31) * 0.06 + sin(_air_t * 0.57 + 1.0) * 0.03, sin(_air_t * 0.91 + 2.0) * 0.03) * calme
 
 func _pose_pivot(centre: float) -> void:
 	var q := _incl * Quaternion(Vector3.UP, _roulis) if centre > 0.5 else _incl
@@ -565,7 +606,8 @@ func _vise(dt: float) -> void:
 		_regard_t = _rng.randf_range(1.2, 4.5)
 		_regard_but = Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.08, 0.12)) if _rng.randf() < 0.6 and _action == &"" and mode == Mode.GROUND else Vector2.ZERO
 	_regard = _regard.lerp(_regard_but * (1.0 - aim_weight), 1.0 - exp(-dt * 5.0))
-	_post.regard_lacet = _regard.x; _post.regard_tangage = _regard.y
+	_cap = lerpf(_cap, clampf(cap, -1.1, 1.1) * 0.85 * (1.0 - aim_weight), 1.0 - exp(-dt * 9.0))
+	_post.regard_lacet = _regard.x + _cap; _post.regard_tangage = _regard.y
 	var w := aim_weight
 	if w < 0.01: _post.vise_torse = 0.0; _post.vise_tete = 0.0; return
 	var o := skeleton.global_transform * skeleton.get_bone_global_pose(_os[&"UpperChest"]).origin

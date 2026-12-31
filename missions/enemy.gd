@@ -715,6 +715,7 @@ func _stagger(hit: Hit) -> void:
 	if hit.heavy: a = &"hit_heavy"
 	elif absf(local.x) > absf(local.z): a = &"hit_l" if local.x > 0.0 else &"hit_r"
 	elif local.z < 0.0: a = &"hit_back"
+	if avatar: avatar.encaisse(hit.direction, clampf(hit.amount * 0.14 + hit.force * 0.2, 1.0, 5.0))
 	var l := _play(a, 1.0, 0.05)
 	velocity += _flat(hit.direction).normalized() * minf(hit.force, 9.0)
 	_cool = maxf(_cool, 0.5)

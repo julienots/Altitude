@@ -10,7 +10,7 @@ var hud: HUD
 var fx: FX
 var camera: Camera3D
 var input := PlayerInput.new()
-var settings := {"sensibilite": 1.0, "inverser_y": false, "qualite": 1, "vibrations": true, "musique": 0.7, "effets": 1.0, "secousses": 1.0}
+var settings := {"sensibilite": 1.0, "inverser_y": false, "qualite": 1, "vibrations": true, "musique": 0.7, "effets": 1.0, "secousses": 1.0, "recul_camera": 1.0, "camera_auto": false, "cadence_120": false}
 const SETTINGS_PATH := "user://reglages.cfg"
 
 func _ready() -> void:

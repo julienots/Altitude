@@ -21,6 +21,14 @@ var appui := [false, false]             # pied porteur d'après la phase
 var fige := true
 var bras_ecart := 0.0
 
+# --- inertie du corps (repère de l'avatar : x tangage, y lacet, z roulis, en radians)
+var ressort_but := Vector3.ZERO         # courbure voulue du buste
+var jambes_but := Vector3.ZERO          # traîne des cuisses en vol
+var charge := 0.0                       # flexion avant une impulsion
+var tangage_vu := 0.0
+var _r := Vector3.ZERO; var _rv := Vector3.ZERO; var _rt := Vector3.ZERO; var _j := Vector3.ZERO; var _jv := Vector3.ZERO
+var _b := 0.0; var _bv := 0.0; var _charge := 0.0
+
 # --- arme longue tenue à deux mains (repère du modèle : canon vers -Z, origine à la poignée)
 const ARME_POIGNEE := Vector3(0.0, -0.062, 0.004); const ARME_FUT := Vector3(0.0, 0.004, -0.335); const ARME_CROSSE := Vector3(0.0, 0.0, 0.275)
 var arme := false                       # l'avatar porte une arme longue
@@ -92,9 +100,38 @@ func _process_modification_with_delta(dt: float) -> void:
 	dt = maxf(dt, 0.0005)
 	_inertie(sk, dt)
 	_corps(sk)
+	_souple(sk, dt)
 	if pied_actif: _pieds(sk, dt)
 	else: _bassin = 0.0; _tenu = [false, false]
 	if arme: _arme(sk, dt)
+
+func pousse(v: Vector3) -> void: _rv = (_rv + v).limit_length(7.0)
+func pousse_bassin(v: float) -> void: _bv = clampf(_bv + v, -2.6, 2.6)
+
+## Ressorts amortis du buste, des cuisses et du bassin. La tête compense à moitié : le regard reste posé.
+func _souple(sk: Skeleton3D, dt: float) -> void:
+	var reste := minf(dt, 0.1)
+	while reste > 0.0:
+		var h := minf(reste, 0.0167); reste -= h
+		_rv += ((ressort_but - _r) * 150.0 - _rv * 13.5) * h; _r = (_r + _rv * h).limit_length(0.6)
+		_jv += ((jambes_but - _j) * 60.0 - _jv * 9.0) * h; _j = (_j + _jv * h).limit_length(0.5)
+		_bv += (-_b * 120.0 - _bv * 15.0) * h; _b = clampf(_b + _bv * h, -0.24, 0.04)
+	_rt = _rt.lerp(_r, 1.0 - exp(-dt * 9.0))
+	_charge = lerpf(_charge, charge, 1.0 - exp(-dt * 20.0))
+	# Le squelette regarde vers +Z, l'avatar vers -Z.
+	if _r.length_squared() > 4e-6:
+		var q := Quaternion.from_euler(Vector3(-_r.x, _r.y, -_r.z) / 3.0)
+		for o in colonne: sk.set_bone_pose_rotation(o, _monde(sk, o, q))
+		var t := Quaternion.from_euler(Vector3(_rt.x, -_rt.y, _rt.z) * 0.3)
+		sk.set_bone_pose_rotation(cou, _monde(sk, cou, t)); sk.set_bone_pose_rotation(tete, _monde(sk, tete, t))
+	if _j.length_squared() > 4e-6:
+		var q := Quaternion.from_euler(Vector3(-_j.x, _j.y, -_j.z))
+		for k in 2: sk.set_bone_pose_rotation(jambes[k][0], _monde(sk, jambes[k][0], q))
+	if _charge > 0.01:
+		# Bras en arrière, buste en avant : le ressort avant le saut.
+		var c := Quaternion(Vector3.RIGHT, 0.34 * _charge / 3.0)
+		for o in colonne: sk.set_bone_pose_rotation(o, _monde(sk, o, c))
+		for k in 2: sk.set_bone_pose_rotation(bras[k][0], _monde(sk, bras[k][0], Quaternion(Vector3.RIGHT, 0.55 * _charge)))
 
 ## Poignet et orientation de la main dans le repère de l'arme. Os de la main : +Y vers les doigts, +Z vers la paume.
 static func _prise(point: Vector3, f: Vector3, paume: Vector3, recul: float, creux: float) -> Transform3D:
@@ -211,6 +248,8 @@ func _corps(sk: Skeleton3D) -> void:
 		var d := g2.inverse() * Quaternion(Vector3.UP, clampf(hl, -1.2, 1.2) * 0.5) * Quaternion(Vector3.RIGHT, clampf(ht, -0.8, 0.7) * 0.5) * g2
 		sk.set_bone_pose_rotation(cou, d * sk.get_bone_pose_rotation(cou)); sk.set_bone_pose_rotation(tete, d * sk.get_bone_pose_rotation(tete))
 
+func tasse_bassin() -> float: return maxf(_b - 0.20 * _charge, -0.32)
+
 func _pieds(sk: Skeleton3D, dt: float) -> void:
 	var vers_monde := sk.global_transform
 	var vers_local := vers_monde.affine_inverse()
@@ -243,12 +282,12 @@ func _pieds(sk: Skeleton3D, dt: float) -> void:
 	var portee := (l1 + l2) * 0.994; var creux := 0.0
 	for k in 2:
 		if not _tenu[k]: continue
-		var h := sk.get_bone_global_pose(jambes[k][0]).origin; h.y += _bassin
+		var h := sk.get_bone_global_pose(jambes[k][0]).origin; h.y += _bassin + tasse_bassin()
 		var plan := Vector2(cible[k].x - h.x, cible[k].z - h.z).length()
 		creux = maxf(creux, h.y - cible[k].y - sqrt(maxf(portee * portee - plan * plan, 0.01)))
 	_creux = maxf(minf(creux, 0.12), _creux * exp(-dt * 14.0))
 	var racine := sk.get_bone_pose_position(hanches)
-	sk.set_bone_pose_position(hanches, racine + Vector3(0, _bassin - _creux, 0))
+	sk.set_bone_pose_position(hanches, racine + Vector3(0, _bassin - _creux + tasse_bassin(), 0))
 	for k in 2:
 		_jambe(sk, jambes[k], cible[k], g[k].basis, pente_g if k == 0 else pente_d, clampf(1.0 - (g[k].origin.y - cheville) * 6.0, 0.0, 1.0))
 

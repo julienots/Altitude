@@ -6,6 +6,7 @@ var mats := {}                 # nom -> ShaderMaterial
 var info: Array = []           # fiches des bâtiments
 var origin := {}               # secteur -> infos de chargement
 var detail_radius := 85.0
+var serrage := 1.0             # 0,55 à 1 : resserre le détail quand la vue ou la cadence le demande (core/frame_budget.gd)
 var portee_ombre := 78.0
 var fade: Array[Dictionary] = []
 var _vis := Image.create(64, 64, false, Image.FORMAT_R8)
@@ -92,7 +93,7 @@ func update(p: Vector3, dt: float, now := false) -> void:
 	_wait -= dt
 	if _wait > 0.0 and not now and p.distance_squared_to(_focus) < 64.0: return
 	_wait = 0.25; _focus = p
-	var r2 := detail_radius
+	var r2 := detail_radius * serrage
 	for key in _by_sector:
 		var c: PackedStringArray = key.split("_"); var cx := (int(c[0]) + 0.5) * CELL; var cz := (int(c[1]) + 0.5) * CELL
 		var d := Vector2(maxf(absf(p.x - cx) - 64.0, 0), maxf(absf(p.z - cz) - 64.0, 0)).length()

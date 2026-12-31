@@ -72,6 +72,9 @@ var _ram_cooldown := 0.0
 var _wanted := Vector3.ZERO
 var _sonic := false
 var _clock := 0.0
+var _elan := 0.0              # 0 à l'arrêt, 1 une fois la foulée lancée
+var _virage := 0.0            # vitesse angulaire de la trajectoire en vol (rad/s)
+var _poussee := Vector3.ZERO  # force de vol en cours : elle monte et retombe, jamais d'un coup
 var _step_lag := 0.0          # retard visuel du corps après une marche
 var _shape: CollisionShape3D
 
@@ -218,10 +221,7 @@ func _move_foot(dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var goal := _wanted.normalized() * target_speed
 	if is_on_floor() and velocity.y <= 0.1:
-		# On freine l'ancienne direction avant de repartir : demi-tour avec du poids.
-		var reversing := goal.length() > 0.1 and flat.normalized().dot(goal.normalized()) < -0.2 and flat.length() > 2.0
-		var rate := 30.0 if reversing else (26.0 if goal.length() < flat.length() else 15.0 + flat.length() * 0.6)
-		flat = flat.move_toward(goal, rate * dt)
+		flat = _stride(flat, goal, dt)
 		velocity.y = -1.5
 	else:
 		flat = flat.move_toward(goal, 9.0 * dt)
@@ -245,6 +245,27 @@ func _move_foot(dt: float) -> void:
 		_coyote -= dt
 		_air_time += dt
 		if _air_time > 0.12 and state == State.GROUND: _set_state(State.AIR)
+
+## La course a une masse : la foulée se lance, le corps décrit un arc d'autant plus large qu'il va vite, un demi-tour se freine d'abord.
+func _stride(flat: Vector3, goal: Vector3, dt: float) -> Vector3:
+	var s := flat.length()
+	var want := goal.length()
+	if want < 0.05:
+		_elan = move_toward(_elan, 0.0, dt * 5.0)
+		return flat.move_toward(Vector3.ZERO, lerpf(11.0, 21.0, smoothstep(3.0, 12.0, s)) * dt)
+	_elan = move_toward(_elan, 1.0, dt * 6.0)
+	if s < 0.7: return flat.move_toward(goal, lerpf(7.0, 15.0, _elan) * dt)
+	var angle := flat.signed_angle_to(goal, Vector3.UP)
+	if absf(angle) > 2.2 and s > 2.4: return flat.move_toward(Vector3.ZERO, 27.0 * dt)
+	var turn := lerpf(13.0, 5.6, smoothstep(2.5, 12.5, s))
+	var dir := (flat / s).rotated(Vector3.UP, clampf(angle, -turn * dt, turn * dt))
+	# On lève le pied dans les virages serrés.
+	want *= lerpf(1.0, 0.5, smoothstep(0.35, 1.9, absf(angle)))
+	var gain := lerpf(8.0, 14.0, _elan) if s < 5.0 else 12.0
+	return dir * move_toward(s, want, (gain if want > s else 17.0) * dt)
+
+## Retard visuel du corps sur une marche, que la caméra suit aussi.
+func step_offset() -> float: return _step_lag
 
 func _jump() -> void:
 	if state == State.FLY or state == State.FROZEN: return
@@ -270,6 +291,9 @@ func _land(fall: float) -> void:
 	elif fall > 4.0:
 		avatar.play(&"land_light")
 		Sound.at(&"atterrissage_leger", global_position)
+	if fall > 3.0:
+		avatar.tasse(minf(fall, 24.0))
+		if Game.camera is HeroCamera: Game.camera.kick(Vector3.DOWN * minf(fall * 0.13, 3.0))
 	if not suited and fall > 15.0:
 		take_hit(Hit.make((fall - 14.0) * 5.0, &"fall", Vector3.UP, global_position, 0.0, self, fall > 20.0))
 
@@ -294,6 +318,9 @@ func _take_off() -> void:
 	_set_state(State.FLY)
 	velocity.y = maxf(velocity.y, 13.0 if grounded else 4.0)
 	boost_time = 0.0
+	_poussee = Vector3.UP * 30.0
+	_virage = 0.0
+	if Game.camera is HeroCamera: Game.camera.kick(Vector3.DOWN * (1.8 if grounded else 0.6))
 	avatar.play(&"takeoff")
 	Sound.at(&"decollage", global_position)
 	if grounded and Game.fx: Game.fx.impact(&"landing", global_position, Vector3.UP, 0.55)
@@ -315,6 +342,8 @@ func _move_fly(dt: float) -> void:
 		var forward_share := maxf(0.0, direction.dot(Vector3(ahead.x, 0, ahead.z).normalized()))
 		direction.y = tan(pitch) * forward_share + climb * 0.75
 		var top := lerpf(BOOST, BOOST_MAX, smoothstep(2.5, 6.0, boost_time)) * speed_factor
+		# Le poids compte : un piqué donne de la vitesse, une montée raide en coûte.
+		top *= 1.0 - 0.24 * clampf(direction.normalized().y, -1.0, 1.0)
 		target = direction.normalized() * top
 	else:
 		target = direction * CRUISE * speed_factor
@@ -324,11 +353,14 @@ func _move_fly(dt: float) -> void:
 	var fast := smoothstep(25.0, 90.0, velocity.length())
 	var response := lerpf(4.2, 1.9, fast) if boosting else lerpf(5.0, 2.4, fast)
 	if velocity.length() > 2.0 and target.length() > 2.0:
-		var steer := (1.0 - exp(-(lerpf(9.0, 3.4, fast)) * dt))
-		var turned := _steer(velocity.normalized(), target.normalized(), steer)
-		velocity = turned * velocity.length()
-	var force := (target - velocity) * response
-	velocity += force.limit_length(lerpf(60.0, 85.0, boost)) * dt
+		# On entre dans le virage et on en sort en douceur : c'est la vitesse de rotation qui a de l'inertie.
+		var angle := velocity.angle_to(target)
+		_virage = lerpf(_virage, minf(angle * lerpf(9.0, 3.6, fast), lerpf(9.0, 2.9, fast)), 1.0 - exp(-lerpf(16.0, 7.0, fast) * dt))
+		if angle > 0.0005: velocity = _steer(velocity.normalized(), target.normalized(), clampf(_virage * dt / angle, 0.0, 1.0)) * velocity.length()
+	else: _virage = move_toward(_virage, 0.0, dt * 20.0)
+	var force := ((target - velocity) * response).limit_length(lerpf(60.0, 85.0, boost))
+	_poussee = _poussee.move_toward(force, lerpf(420.0, 300.0, fast) * dt)
+	velocity += _poussee * dt
 	if global_position.y > CEILING - 40.0: velocity.y = minf(velocity.y, (CEILING - global_position.y) * 1.5)
 	# Près du sol, on amortit la descente sauf en piqué volontaire.
 	var ground := _ground_below(12.0)
@@ -338,7 +370,7 @@ func _move_fly(dt: float) -> void:
 	if lock_target and not boosting: turn_goal = lock_target.global_position - global_position
 	turn_goal.y = 0.0
 	_turn_to(turn_goal, 7.0, dt)
-	bank = lerpf(bank, clampf(-yaw_rate * lerpf(0.10, 0.42, boost), -1.0, 1.0), 1.0 - exp(-6.0 * dt))
+	bank = lerpf(bank, clampf(-yaw_rate * lerpf(0.10, 0.46, boost), -1.0, 1.0), 1.0 - exp(-lerpf(6.0, 4.5, fast) * dt))
 	var before := velocity
 	move_and_slide()
 	_push_objects()
@@ -581,6 +613,8 @@ func take_hit(hit: Hit) -> void:
 		hit.amount *= 0.25
 		hit.heavy = false
 	health = maxf(0.0, health - hit.amount * (armor_factor if suited else 2.2))
+	avatar.encaisse(hit.direction, clampf(hit.amount * 0.16 + hit.force * 0.12, 0.8, 4.5))
+	if Game.camera is HeroCamera and hit.kind != &"fall": Game.camera.kick(hit.direction.normalized() * clampf(hit.amount * 0.05, 0.3, 1.6))
 	_since_hurt = 0.0
 	damaged.emit(hit)
 	Game.vibrate(60 if hit.heavy else 30)
@@ -652,6 +686,9 @@ func teleport(t: Transform3D) -> void:
 	velocity = Vector3.ZERO
 	yaw_rate = 0.0
 	boost = 0.0
+	_virage = 0.0
+	_poussee = Vector3.ZERO
+	_elan = 0.0
 	_air_time = 0.0
 	_fall_speed = 0.0
 	_safe = t
@@ -727,6 +764,10 @@ func _drive_avatar(dt: float) -> void:
 		_sonic = false
 	avatar.boost = boost
 	avatar.bank = bank
+	# Le regard part avant les épaules, les épaules avant les pieds.
+	avatar.cap = angle_difference(heading, atan2(-_wanted.x, -_wanted.z)) if _wanted.length() > 0.2 and state in [State.GROUND, State.FLY] else 0.0
+	# Tant que « monter » est tenu au sol, les jambes se chargent : le départ n'a rien d'un ascenseur.
+	avatar.charge = smoothstep(0.03, 0.2, _up_time) if suited and state == State.GROUND and _up_time > 0.0 else 0.0
 	var aiming := powers.active != &"" or lock_target != null
 	if _alive(lock_target): avatar.aim_target = _target_point(lock_target)
 	elif Game.camera is HeroCamera: avatar.aim_target = Game.camera.aim_point()
