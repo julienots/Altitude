@@ -9,7 +9,7 @@ vec3 eclairage_lampes(vec3 v, vec3 n, vec3 vue, mat4 inv_vue, vec3 albedo, float
 	// Lueur de la ville renvoyée par les nuages : elle remplit les ombres et détache la silhouette, même loin des lampes ou à contre-jour.
 	float rasant = 1.0 - clamp(dot(nw, vw), 0.0, 1.0);
 	float ciel_haut = 0.55 + 0.45 * nw.y;
-	vec3 ciel = max(ville_nuit, 0.42) * vec3(0.62, 0.74, 1.0) * ciel_haut * (albedo * (1.0 - metal * 0.6) * 0.34 + 0.006 + 0.085 * rasant * rasant * rasant);
+	vec3 ciel = max(ville_nuit, 0.56) * vec3(0.62, 0.74, 1.0) * ciel_haut * (albedo * (1.0 - metal * 0.6) * 0.34 + 0.006 + 0.085 * rasant * rasant * rasant);
 	float haut = exp(-max(w.y - 7.5, 0.0) * 0.17) * step(5.0, w.y);
 	if (haut < 0.01 || ville_nuit < 0.01) return ciel;
 	vec3 l0 = _lampe(w.xz);

@@ -22,6 +22,10 @@ func _ready() -> void:
 	p = Game.player; cam = Game.camera; Game.hud.visible = false; p.freeze(false); p.set_suited(true); Game.input.enabled = true
 	Game.city.set_weather(&"clair", 0.0); Game.city.set_time(float(a[2]) if a.size() > 2 else 16.5)
 	var o: Vector3 = Game.city.place(&"place_centrale").origin + Vector3(0, 0.1, 8); var inp := Game.input
+	# La lumière du ciel se calcule sur une dizaine d'images : sans elles, les premières vues ont une teinte fausse.
+	RenderingServer.render_loop_enabled = true
+	for i in 16: await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
 	for s in a.slice(3):
 		nom = s; n = 0
 		match s:
@@ -29,7 +33,7 @@ func _ready() -> void:
 			"arret": await pose(o, 0.6); inp.set_held(&"boost", true); inp.touch_stick = Vector2(0, -1); await ticks(70); inp.touch_stick = Vector2.ZERO; await suite(4, 9)
 			"demitour": await pose(o, 0.6); inp.touch_stick = Vector2(0, -1); inp.set_held(&"boost", true); await ticks(60); inp.touch_stick = Vector2(0, 1); await suite(4, 9)
 			"civil": p.set_suited(false); await pose(o, 0.6); inp.touch_stick = Vector2(0, -1); await ticks(50); inp.touch_stick = Vector2(0.8, -0.5); await suite(4, 9); p.set_suited(true)
-			"decollage": await pose(o, 0.6); inp.set_held(&"up", true); await suite(4, 9); inp.set_held(&"up", false)
+			"decollage": await pose(o, 0.6); inp.set_held(&"up", true); await suite(4, 8); inp.set_held(&"up", false)
 			"vol", "virage", "pique", "freinage":
 				await pose(o + Vector3(0, 70, 0), 1.2); p._take_off(); inp.set_held(&"boost", true); cam.pitch = 0.0; await ticks(100)
 				if s == "vol": await suite(4, 12)

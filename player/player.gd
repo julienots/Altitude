@@ -316,11 +316,11 @@ func _take_off() -> void:
 	var grounded := state == State.GROUND
 	_set_flying(true)
 	_set_state(State.FLY)
-	velocity.y = maxf(velocity.y, 13.0 if grounded else 4.0)
+	velocity.y = maxf(velocity.y, 23.0 if grounded else 6.0)
 	boost_time = 0.0
 	_poussee = Vector3.UP * 30.0
 	_virage = 0.0
-	if Game.camera is HeroCamera: Game.camera.kick(Vector3.DOWN * (1.8 if grounded else 0.6))
+	if Game.camera is HeroCamera: Game.camera.kick(Vector3.DOWN * (3.4 if grounded else 0.8))
 	avatar.play(&"takeoff")
 	Sound.at(&"decollage", global_position)
 	if grounded and Game.fx: Game.fx.impact(&"landing", global_position, Vector3.UP, 0.55)
@@ -767,7 +767,7 @@ func _drive_avatar(dt: float) -> void:
 	# Le regard part avant les épaules, les épaules avant les pieds.
 	avatar.cap = angle_difference(heading, atan2(-_wanted.x, -_wanted.z)) if _wanted.length() > 0.2 and state in [State.GROUND, State.FLY] else 0.0
 	# Tant que « monter » est tenu au sol, les jambes se chargent : le départ n'a rien d'un ascenseur.
-	avatar.charge = smoothstep(0.03, 0.2, _up_time) if suited and state == State.GROUND and _up_time > 0.0 else 0.0
+	avatar.charge = smoothstep(0.02, 0.13, _up_time) if suited and state == State.GROUND and _up_time > 0.0 else 0.0
 	var aiming := powers.active != &"" or lock_target != null
 	if _alive(lock_target): avatar.aim_target = _target_point(lock_target)
 	elif Game.camera is HeroCamera: avatar.aim_target = Game.camera.aim_point()

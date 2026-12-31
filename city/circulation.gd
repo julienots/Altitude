@@ -8,7 +8,7 @@ const MODELES: Array[String] = ["citadine", "berline", "break", "suv", "utilitai
 const TEINTES: Array[Color] = [Color("dfe1e0"), Color("dfe1e0"), Color("9da3a6"), Color("5c6266"), Color("5c6266"), Color("1c1e21"), Color("1c1e21"), Color("29405e"), Color("8e1f1d"), Color("3f5648"), Color("b9a98a"), Color("5b2a30")]
 const GARES := [0, 0, 1, 2, 3, 3, 4, 0]
 class Auto extends RefCounted:
-	var modele: String; var m := 0; var teinte: Color; var xf: Transform3D; var etat := GARE
+	var modele: String; var m := 0; var teinte: Color; var xf: Transform3D; var hier: Transform3D; var etat := GARE
 	var voie := -1; var s := 0.0; var v := 0.0; var a := 0.0; var prec := -1; var suivant := -1; var tenu := -1; var tenus := []; var attente := 0.0; var bloque := 0.0
 	var av := 0.9; var ar := 3.4; var roue := 0.0; var braq := 0.0; var tang := 0.0; var roulis := 0.0; var frein := 0.0; var klaxon := 0.0; var vmul := 1.0
 	var degats := 0.0; var brule := false; var sale := false; var poussiere := 0.2; var corps: RigidBody3D
@@ -316,11 +316,19 @@ func effrayer(p: Vector3, r: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	if not actif: return
+	for a in autos: a.hier = a.xf
+	for a in libres: a.hier = a.xf
 	pas(dt)
 	for a in autos: if a.corps: a.corps.global_transform = a.xf; a.corps._vit = -a.xf.basis.z * a.v
-	_dessiner_mobiles()
 
 # --- dessin
+## Entre deux pas de physique, pour que les voitures glissent aussi régulièrement que la caméra.
+func _process(_dt: float) -> void:
+	if actif: _dessiner_mobiles()
+func _entre(a: Auto, f: float) -> Transform3D:
+	var h := a.hier; var x := a.xf
+	if h.origin.distance_squared_to(x.origin) > 9.0 or h.basis.x.dot(x.basis.x) < 0.9: return x      # déplacée d'un coup : rien à relier
+	return Transform3D(Basis(h.basis.x.lerp(x.basis.x, f), h.basis.y.lerp(x.basis.y, f), h.basis.z.lerp(x.basis.z, f)), h.origin.lerp(x.origin, f))
 func _perso(a: Auto, mobile: bool) -> Color:
 	var cl := 0.0
 	if mobile and fmod(clock * 1.5, 1.0) < 0.55:
@@ -329,13 +337,13 @@ func _perso(a: Auto, mobile: bool) -> Color:
 	return Color(a.degats, (1.0 if mobile and a.a < -0.7 or (mobile and a.v < 0.3) else 0.0) if mobile else -1.0, cl, a.poussiere)
 
 func _dessiner(l: Array, k: String, mobile: bool, p: Vector3) -> void:
-	var n := {}
+	var n := {}; var f := Engine.get_physics_interpolation_fraction()
 	for a: Auto in l:
 		var e := a.xf.origin - p; var d := e.length()
 		if d > 26.0 and e.x * vue.x + e.z * vue.z < (0.42 if mobile else 0.2) * d and vue != Vector3.ZERO: continue
 		var pr := 0 if d < 17.0 else (1 if d < 48.0 else 2); var cle: String = k + a.modele + str(pr); var mm: MultiMesh = _mm[cle].multimesh; var i: int = n.get(cle, 0)
 		if i >= mm.instance_count: continue
-		var x := a.xf; var di: Dictionary = dims[a.modele]
+		var ou := _entre(a, f) if mobile else a.xf; var x := ou; var di: Dictionary = dims[a.modele]
 		if a.etat == ROULE: x.basis = x.basis * Basis(Vector3.RIGHT, a.tang) * Basis(Vector3.BACK, a.roulis)
 		var t := a.teinte * (0.12 if a.brule else 1.0); t.a = 1.0; var per := _perso(a, mobile and a.etat == ROULE)
 		mm.set_instance_transform(i, x); mm.set_instance_color(i, t); mm.set_instance_custom_data(i, per); n[cle] = i + 1
@@ -344,7 +352,7 @@ func _dessiner(l: Array, k: String, mobile: bool, p: Vector3) -> void:
 			for w in 4:
 				if j >= mr.instance_count: break
 				var s := 1.0 if w % 2 else -1.0; var av := w < 2; var r: float = di.r; var b := Basis(Vector3.UP, (a.braq if av else 0.0) + (0.0 if s > 0.0 else PI)) * Basis(Vector3.RIGHT, -a.roue * s)
-				mr.set_instance_transform(j, a.xf * Transform3D(b.scaled_local(Vector3(r * 0.95, r, r)), Vector3(s * di.voie, r, di.wb[0 if av else 1]))); mr.set_instance_color(j, Color.WHITE); mr.set_instance_custom_data(j, Color(0, 0, 0, a.poussiere)); j += 1
+				mr.set_instance_transform(j, ou * Transform3D(b.scaled_local(Vector3(r * 0.95, r, r)), Vector3(s * di.voie, r, di.wb[0 if av else 1]))); mr.set_instance_color(j, Color.WHITE); mr.set_instance_custom_data(j, Color(0, 0, 0, a.poussiere)); j += 1
 			n[kr] = j
 		if d < 80.0:
 			var ko := k + "ombre"; var kt := k + "tache"; var u: int = n.get(ko, 0)

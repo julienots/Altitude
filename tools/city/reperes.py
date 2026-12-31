@@ -213,6 +213,8 @@ def hopital(out,sid):
     # marquise des urgences et croix
     r.box(p,G0+4.1,20,.35,11.6,a,"peinture",P_TRIM); r.box(o+t*2+n*13.85,G0+4.45,20,.8,.25,a,"peinture",P_DEVANT,hull=False)
     for s in(-8.5,-2.8,2.8,8.5): q=o+t*(2+s)+n*13; r.cyl(q[0],q[1],G0,G0+4.1,.2,.2,"peinture",P_TRIM,8,3); r.b.boxes.append((tuple(q),G0,.4,4.1,.4,0))
+    # les urgences ne dorment pas : plafonniers sous la marquise et deux appliques sur la façade longue
+    for u,v,h_ in((-5.5,12.6,3.75),(2.,12.6,3.75),(9.5,12.6,3.75),(-1.,5.,3.75),(6.,5.,3.75),(-16.,3.,4.4),(-48.,3.,4.4)): q=o+t*(2+u)+n*v; projecteur(q[0],G0+h_,q[1],(1.,.95,.86),.45,1.25,18.,0,1)
     q=o+t*46.4+n*-3
     for sx,sy in((1.2,4.2),(4.2,1.2)): r.bx(q[0],q[1],G0+15-sy/2,.3,sy,sx,a,"peinture",P_NEUTRE,3,"nsewt",1,[.85,.12,.12])
     place("hopital",*(o+t*2+n*20)[[0]],G0,(o+t*2+n*20)[1]-6,0,"Hôpital Saint-Elme"); out.append(r.fini(np.vstack([v.c for v in r.b.vols]),y7+4))

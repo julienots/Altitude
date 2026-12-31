@@ -64,7 +64,7 @@ func _sea() -> void:
 		for j in n:
 			var a := i * n + j; var b := i * n + (j + 1) % n; var c := a + n; var d := b + n
 			for k in [a, c, b, b, c, d]: st.add_index(k)
-	sea = sectors._mesh(self, st.commit(), sectors.mats.mer, Vector3.ZERO); sea.custom_aabb = AABB(Vector3(-9000, -3, -9000), Vector3(18000, 6, 18000))
+	sea = sectors._mesh(self, st.commit(), sectors.mats.mer, Vector3.ZERO); sea.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; sea.custom_aabb = AABB(Vector3(-9000, -3, -9000), Vector3(18000, 6, 18000))
 
 func _collisions() -> void:
 	var ground := StaticBody3D.new(); ground.name = "Sol"; ground.collision_layer = 1; ground.collision_mask = 0; add_child(ground)

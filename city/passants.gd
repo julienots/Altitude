@@ -5,7 +5,7 @@ const Paquet := preload("res://city/paquet.gd")
 const HAUTS: Array[Color] = [Color("d8d4c8"), Color("2c3a52"), Color("7a2e2a"), Color("4a5d4c"), Color("c9a24b"), Color("8d99a6"), Color("1f2124"), Color("b5654a"), Color("e7e3dc"), Color("5a4a66"), Color("2f6b73"), Color("a8a08e")]
 enum {MARCHE, ATTEND, POSE, FUIT, TOMBE}
 class Pieton extends RefCounted:
-	var a := 0; var b := 0; var u := 0.0; var l := 1.0; var pos := Vector3.ZERO; var dir := Vector3.FORWARD; var v := 0.0; var allure := 1.35; var etat := MARCHE; var t := 0.0; var dec := 0.0
+	var a := 0; var b := 0; var u := 0.0; var l := 1.0; var pos := Vector3.ZERO; var vu := Vector3.INF; var ici := Vector3.ZERO; var dir := Vector3.FORWARD; var v := 0.0; var allure := 1.35; var etat := MARCHE; var t := 0.0; var dec := 0.0
 	var haut: Color; var perso: Color; var corps: Corps; var passage := -1; var peur := Vector3.ZERO; var geste: StringName = &""; var prec := -1; var look := 0; var lance := Vector3.ZERO
 var gens: Array[Pieton] = []
 var reseau                      # reseau.gd
@@ -122,7 +122,7 @@ func frapper(p: Pieton, hit: Hit) -> void:
 
 func _physics_process(dt: float) -> void:
 	if not actif: return
-	_tic += 1; var ob: Array = []; var n := 0; var joueur: Node3D = Game.player if Game.player else null; var jp := joueur.global_position if joueur else focus
+	_tic += 1; var ob: Array = []; _a_voir.clear(); var joueur: Node3D = Game.player if Game.player else null; var jp := joueur.global_position if joueur else focus
 	if joueur: ob.append([jp, 0.45])
 	for p in gens:
 		var loin := p.pos.distance_squared_to(focus) > 3600.0
@@ -160,11 +160,22 @@ func _physics_process(dt: float) -> void:
 		if p.corps:
 			p.corps.global_transform = Transform3D(Basis(Vector3.UP, atan2(-p.dir.x, -p.dir.z)), p.pos + lat)
 			if p.corps.avatar: p.corps.avatar.move_velocity = p.dir * p.v; continue
-		if n < _mm.instance_count and (not loin or (p.pos - focus).dot(trafic.vue) > 0.0 or trafic.vue == Vector3.ZERO):
-			_mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, atan2(-p.dir.x, -p.dir.z)) * Basis.from_scale(Vector3.ONE * (0.93 + 0.12 * p.perso.b)), p.pos + lat)); _mm.set_instance_color(n, p.haut); _mm.set_instance_custom_data(n, Color(p.perso.r, p.v, p.perso.b, p.perso.a)); n += 1
-	_mm.visible_instance_count = n
+		p.vu = p.ici if p.ici.distance_squared_to(p.pos + lat) < 1.0 else p.pos + lat; p.ici = p.pos + lat
+		if _a_voir.size() < _mm.instance_count and (not loin or (p.pos - focus).dot(trafic.vue) > 0.0 or trafic.vue == Vector3.ZERO):
+			_a_voir.append(p)
 	for a in trafic.libres: ob.append([a.xf.origin, 1.7])
 	trafic.obstacles = ob
+
+## Dessin entre deux pas de physique : la foule avance aussi régulièrement que la caméra, même à 120 images par seconde.
+var _a_voir: Array[Pieton] = []
+func _process(_dt: float) -> void:
+	if not actif or not _mm: return
+	var f := Engine.get_physics_interpolation_fraction()
+	for n in _a_voir.size():
+		var p := _a_voir[n]
+		_mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, atan2(-p.dir.x, -p.dir.z)) * Basis.from_scale(Vector3.ONE * (0.93 + 0.12 * p.perso.b)), p.vu.lerp(p.ici, f)))
+		_mm.set_instance_color(n, p.haut); _mm.set_instance_custom_data(n, Color(p.perso.r, p.v, p.perso.b, p.perso.a))
+	_mm.visible_instance_count = _a_voir.size()
 
 func conducteur(x: Transform3D) -> void:
 	# le conducteur quitte sa voiture et s'enfuit

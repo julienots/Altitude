@@ -3,6 +3,7 @@ extends Node3D
 var _slow_left := 0.0
 var _slow_scale := 1.0
 var _ambience_wait := 0.0
+var _chargement := false      # des personnages se chargent encore en tâche de fond
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -14,7 +15,7 @@ func _ready() -> void:
 	Game.hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(Game.hud)
 	await get_tree().process_frame
-	Avatar.precharge()      # les personnages se chargent dans un fil pendant que la ville se construit
+	_chargement = not Avatar.precharge()      # les personnages se chargent en tâche de fond pendant que la ville se construit
 	Game.city = City.new()
 	Game.city.name = "Ville"
 	_pausable(Game.city)
@@ -56,6 +57,7 @@ func slow(scale: float, duration: float) -> void:
 	_slow_left = duration
 
 func _process(dt: float) -> void:
+	if _chargement: _chargement = not Avatar.precharge()
 	var real := dt / maxf(Engine.time_scale, 0.05)
 	if _slow_left > 0.0:
 		_slow_left -= real

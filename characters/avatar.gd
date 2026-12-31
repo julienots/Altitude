@@ -76,16 +76,25 @@ static func create(l: StringName) -> Avatar:
 
 ## Charge des apparences en arrière-plan (écran de chargement ou approche d'un quartier) ; vrai quand toutes sont prêtes.
 ## À rappeler à chaque image jusqu'à obtenir vrai ; create() est alors instantané.
+## Deux cœurs restent toujours libres et les shaders sont compilés d'avance : quand toutes les tâches de fond chargent des matériaux,
+## celle qui compile un shader attend des bras que les autres, bloquées derrière elle, ne rendent jamais. Le jeu se figeait.
+static var _en_vol := clampi(OS.get_processor_count() - 2, 2, 6)
+static var _materiaux: Array[ShaderMaterial] = []
 static func precharge(looks: Array[StringName] = LOOKS) -> bool:
-	var pret := true
+	if _materiaux.is_empty():
+		for n in ["armure", "corps", "cheveux"]:
+			var m := ShaderMaterial.new(); m.shader = load("res://characters/shaders/%s.gdshader" % n); _materiaux.append(m)
+	var pret := true; var vol := 0
 	for l in looks:
 		if _scenes.has(l): continue
 		var p := "res://characters/looks/%s.scn" % l
 		match ResourceLoader.load_threaded_get_status(p):
 			ResourceLoader.THREAD_LOAD_LOADED: _scenes[l] = ResourceLoader.load_threaded_get(p)
-			ResourceLoader.THREAD_LOAD_IN_PROGRESS: pret = false
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS: pret = false; vol += 1
 			ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				if ResourceLoader.exists(p): ResourceLoader.load_threaded_request(p); pret = false
+				if ResourceLoader.exists(p):
+					pret = false
+					if vol < _en_vol: ResourceLoader.load_threaded_request(p); vol += 1
 	return pret
 
 static func _scene(l: StringName) -> PackedScene:

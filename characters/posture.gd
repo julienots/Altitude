@@ -117,7 +117,7 @@ func _souple(sk: Skeleton3D, dt: float) -> void:
 		_jv += ((jambes_but - _j) * 60.0 - _jv * 9.0) * h; _j = (_j + _jv * h).limit_length(0.5)
 		_bv += (-_b * 120.0 - _bv * 15.0) * h; _b = clampf(_b + _bv * h, -0.24, 0.04)
 	_rt = _rt.lerp(_r, 1.0 - exp(-dt * 9.0))
-	_charge = lerpf(_charge, charge, 1.0 - exp(-dt * 20.0))
+	_charge = lerpf(_charge, charge, 1.0 - exp(-dt * (26.0 if charge > _charge else 14.0)))
 	# Le squelette regarde vers +Z, l'avatar vers -Z.
 	if _r.length_squared() > 4e-6:
 		var q := Quaternion.from_euler(Vector3(-_r.x, _r.y, -_r.z) / 3.0)
@@ -129,9 +129,9 @@ func _souple(sk: Skeleton3D, dt: float) -> void:
 		for k in 2: sk.set_bone_pose_rotation(jambes[k][0], _monde(sk, jambes[k][0], q))
 	if _charge > 0.01:
 		# Bras en arrière, buste en avant : le ressort avant le saut.
-		var c := Quaternion(Vector3.RIGHT, 0.34 * _charge / 3.0)
+		var c := Quaternion(Vector3.RIGHT, 0.62 * _charge / 3.0)
 		for o in colonne: sk.set_bone_pose_rotation(o, _monde(sk, o, c))
-		for k in 2: sk.set_bone_pose_rotation(bras[k][0], _monde(sk, bras[k][0], Quaternion(Vector3.RIGHT, 0.55 * _charge)))
+		for k in 2: sk.set_bone_pose_rotation(bras[k][0], _monde(sk, bras[k][0], Quaternion(Vector3.RIGHT, 0.85 * _charge)))
 
 ## Poignet et orientation de la main dans le repère de l'arme. Os de la main : +Y vers les doigts, +Z vers la paume.
 static func _prise(point: Vector3, f: Vector3, paume: Vector3, recul: float, creux: float) -> Transform3D:
@@ -248,7 +248,7 @@ func _corps(sk: Skeleton3D) -> void:
 		var d := g2.inverse() * Quaternion(Vector3.UP, clampf(hl, -1.2, 1.2) * 0.5) * Quaternion(Vector3.RIGHT, clampf(ht, -0.8, 0.7) * 0.5) * g2
 		sk.set_bone_pose_rotation(cou, d * sk.get_bone_pose_rotation(cou)); sk.set_bone_pose_rotation(tete, d * sk.get_bone_pose_rotation(tete))
 
-func tasse_bassin() -> float: return maxf(_b - 0.20 * _charge, -0.32)
+func tasse_bassin() -> float: return maxf(_b - 0.34 * _charge, -0.40)
 
 func _pieds(sk: Skeleton3D, dt: float) -> void:
 	var vers_monde := sk.global_transform

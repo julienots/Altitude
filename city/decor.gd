@@ -70,7 +70,9 @@ func _cases(xs: Array[Transform3D]) -> Dictionary:
 func _multi(mesh: Mesh, mat: Material, n: int, ombre: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = n; mm.visible_instance_count = 0
 	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.layers = 2; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	i.custom_aabb = AABB(Vector3(-2000, -20, -2000), Vector3(4000, 500, 4000)); add_child(i); return i
+	i.custom_aabb = AABB(Vector3(-2000, -20, -2000), Vector3(4000, 500, 4000))
+	# Les places se redistribuent à chaque remplissage : interpolé, un arbre glisserait de l'une à l'autre.
+	i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(i); return i
 
 func _silhouettes(l: Array, sec: Node3D, dims: Array) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
