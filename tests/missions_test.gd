@@ -105,13 +105,14 @@ func play(id: StringName) -> void:
 			ok(false, "%s bloquée à l'étape %d (%s) « %s »" % [id, last, m.runner.def.etapes[last].type, m.runner.text()])
 			m.abandon()
 			return
-		if not failed_once.has(id) and last >= 2 and m.runner.active and m.playing() and not m.in_cinema and m.runner.step and at_step > 30 and m.runner.def.etapes[last].type not in [&"choix"]:
+		if not failed_once.has(id) and last >= 2 and m.runner.active and m.playing() and not m.in_cinema and m.runner.step and at_step > 30 and p._invulnerable <= 0.0 and p.state not in [p.State.DODGE, p.State.DOWN, p.State.FROZEN] and m.runner.def.etapes[last].type not in [&"choix"]:
 			failed_once[id] = true
 			var check: int = m.runner.checkpoint
+			var avant := "état %d, invulnérable %.2f s, bouclier %s, vie %.0f" % [p.state, p._invulnerable, p.powers.active, p.health]
 			p.take_hit(Hit.make(99999, &"punch", Vector3.FORWARD, p.global_position, 0.0, null))
 			await ticks(3)
 			if m.state != m.State.DEFEAT and p.state != p.State.FROZEN: await ticks(60)
-			ok(m.state == m.State.DEFEAT, "%s : la mort du héros mène à l'écran de défaite" % id)
+			ok(m.state == m.State.DEFEAT, "%s : la mort du héros mène à l'écran de défaite (%s)" % [id, avant])
 			ok(G.hud.menus.current == &"defaite" and String(G.hud.menus._args.raison).length() > 8, "%s : la raison est affichée" % id)
 			await ticks(5)
 			G.hud.menus.close()
@@ -476,6 +477,16 @@ func test_world() -> void:
 	m.world.stop_event()
 	ok(m.progress.stats.delits >= 4, "délits comptés : %d" % m.progress.stats.delits)
 	var before: int = m.progress.found.size()
+	# Le fourgon s'est arrêté au hasard : on va d'abord vers un objet pas encore trouvé, le temps que le quartier le pose.
+	for s in m.world.Lore.SPOTS:
+		if m.progress.found.has(s[0]): continue
+		go(m.Terrain.place(s[3]).origin + Vector3.UP * 0.2)
+		for k in 60 * 8:
+			await ticks(1)
+			if m.world._items.has(s[0]): break
+		if m.world._items.has(s[0]): go(m.world._items[s[0]].pos + Vector3(0, 0, 6)); break
+	await ticks(4)
+	ok(not m.world.visible_items().is_empty(), "un objet proche est signalé")
 	for i in m.world.visible_items().slice(0, 3):
 		go(i.pos)
 		await ticks(8)
