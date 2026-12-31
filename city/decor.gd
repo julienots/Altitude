@@ -7,8 +7,10 @@ const GRANDS: Array[String] = ["lampadaire", "lampadaire2", "feu", "abribus", "l
 const OMBRES: Array[String] = ["lampadaire", "lampadaire2", "feu", "abribus", "lanterne", "lanterne2", "terrasse0", "terrasse1", "terrasse2", "scooter", "arceaux", "banc", "jardiniere"]
 # hauteur ou décalage des ampoules, couleur, force
 const AMPOULES := {"lampadaire": [[Vector3(1.9, 8.40, 0)], Color(1, 0.80, 0.52), 1.5], "lampadaire2": [[Vector3(0, 7.05, 0)], Color(1, 0.86, 0.62), 1.4], "lanterne": [[Vector3(0, 3.8, 0)], Color(1, 0.78, 0.5), 1.0], "lanterne2": [[Vector3(-0.5, 3.75, 0), Vector3(0.5, 3.75, 0), Vector3(0, 4.05, 0)], Color(1, 0.78, 0.5), 0.8], "applique": [[Vector3(0.55, -0.25, 0)], Color(1, 0.78, 0.5), 0.8]}
+const PASSAGE := Vector2(50.0, 58.0)      # l'arbre modelé cède la place à sa silhouette entre ces deux distances
+var _pres := 1.0                          # 0,55 à 1 : suit le serrage des façades (core/frame_budget.gd)
 var portee := 1.0
-var trafic: Node3D
+var trafic: Node3D; var _sec: Node3D
 var focus := Vector3.ZERO
 var vue := Vector3.ZERO      # direction de la caméra à plat ; nulle = tout garder
 var _t := {}               # type -> {x: Array[Transform3D], c: cases, o: mm, a: mm, r: portée}
@@ -29,7 +31,7 @@ var _bcases := {}
 var _omni_t := 0.0
 
 func setup(d: Dictionary, sec: Node3D, circ: Node3D) -> void:
-	trafic = circ; var p: Dictionary = Paquet.lire(load("res://city/data/objets.res")); var pa: Dictionary = Paquet.lire(load("res://city/data/arbres.res")); var o: Dictionary = d.mobilier.o
+	_sec = sec; trafic = circ; var p: Dictionary = Paquet.lire(load("res://city/data/objets.res")); var pa: Dictionary = Paquet.lire(load("res://city/data/arbres.res")); var o: Dictionary = d.mobilier.o
 	var loin: Array = []     # tous les arbres : (transform, espèce, échelle, angle)
 	for k in o:
 		if k == "voiture": continue
@@ -119,7 +121,7 @@ func _oiseaux(m: Mesh, mat: Material) -> void:
 func _remplir(k: String, p: Vector3) -> void:
 	var t: Dictionary = _t[k]; var r: float = t.r * portee; var n := 0; var mm: MultiMesh = t.o.multimesh; var ma: MultiMesh = t.a.multimesh if t.a else null
 	var q := p; var coupe := not k in ESPECES and vue != Vector3.ZERO
-	if not coupe and k in ESPECES: r = 54.0
+	if k in ESPECES: r = PASSAGE.y * _pres + 7.0      # la distance se mesure depuis la caméra, quelques mètres derrière le héros
 	for x in range(floori((q.x - r) / CASE), floori((q.x + r) / CASE) + 1):
 		for z in range(floori((q.z - r) / CASE), floori((q.z + r) / CASE) + 1):
 			for i in t.c.get(Vector2i(x, z), PackedInt32Array()):
@@ -134,6 +136,10 @@ func _remplir(k: String, p: Vector3) -> void:
 
 func update(p: Vector3, vel: Vector3, dt: float, nuit: float, wet: float, now := false) -> void:
 	focus = p; var q := p + vel * 0.4
+	if absf(_pres - _sec.serrage) > 0.012 or now:
+		_pres = _sec.serrage
+		for m: ShaderMaterial in [_sec.mats.arbre, _sec.mats.arbre_loin]: m.set_shader_parameter(&"passage", PASSAGE * _pres)
+		for k in ESPECES: _vu.erase(k)
 	if now: for k in _ordre: _remplir(k, q); _vu[k] = q
 	for _j in 4:
 		_i = (_i + 1) % _ordre.size(); var k: String = _ordre[_i]

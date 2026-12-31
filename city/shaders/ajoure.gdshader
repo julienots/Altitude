@@ -10,7 +10,7 @@ varying flat vec4 k; varying vec3 w; varying vec3 wn; varying flat float vis;
 void vertex() { k = floor(CUSTOM0 * 255.0 + 0.5); w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vis = 1.0;
 	if (masse) { vis = texelFetch(visible_l1, ivec2(UV2 + 0.5), 0).r; if (vis < 0.01) VERTEX = vec3(0.0, -400.0, 0.0); } }
 void fragment() {
-	float fd = masse ? vis : fondu; if (fd < 0.99) { float tr = trame(FRAGCOORD.xy); if (masse ? tr > fd : tr >= fd) discard; }
+	float fd = masse ? vis : fondu; if (fd < 0.99) { float tr = trame(FRAGCOORD.xy); if (masse ? 1.0 - tr > fd : tr >= fd) discard; }
 	vec2 uv = UV; if (k.x == 8.0 && dot(CAMERA_POSITION_WORLD - w, wn) < 0.0) uv.x = (2.0 * floor(uv.x * 4.0) + 1.0) * 0.25 - uv.x; // enseigne drapeau : lisible des deux côtés
 	vec4 c = texture(planche, vec3(uv, k.x)); vec2 dx = dFdx(UV) * 1024.0, dy = dFdy(UV) * 1024.0; float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
 	// de près : découpe nette ; de loin : couverture moyenne tramée, sinon les ferronneries deviennent des bandes noires

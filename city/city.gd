@@ -49,7 +49,7 @@ func setup() -> void:
 
 func _qualite(q: int) -> void:
 	trafic.cible = [26, 40, 54][q]; passants.max_avatars = [5, 9, 14][q]; passants.cible = [36, 60, 84][q]; decor.portee = [0.7, 1.0, 1.25][q]; sectors.detail_radius = [62.0, 85.0, 110.0][q]
-	sky.sun.directional_shadow_max_distance = [55.0, 78.0, 100.0][q]; sectors.portee_ombre = [55.0, 78.0, 100.0][q]; sky.env.glow_enabled = q > 0
+	sectors.portee_ombre = [55.0, 78.0, 100.0][q]; sky.sun.directional_shadow_max_distance = sectors.portee_ombre * sectors.serrage; sky.env.glow_enabled = q > 0
 	get_viewport().get_tree().root.positional_shadow_atlas_size = 0 if q == 0 else 1024
 
 func _sea() -> void:
@@ -89,6 +89,8 @@ func update_focus(p: Vector3, velocity: Vector3) -> void:
 	_focus = p
 	var dt := get_process_delta_time()
 	sectors.update(p + velocity * 0.6, dt)
+	var po: float = sectors.portee_ombre * sectors.serrage      # les ombres sont la première dépense d'une rue plantée
+	if absf(sky.sun.directional_shadow_max_distance - po) > 0.9: sky.sun.directional_shadow_max_distance = po
 	var c := get_viewport().get_camera_3d()
 	var av := -c.global_basis.z if c else Vector3.ZERO; av.y = 0.0; av = av.normalized() if av.length() > 0.35 else Vector3.ZERO; trafic.vue = av; decor.vue = av
 	trafic.nuit = sky.night; trafic.update(p, velocity, c); passants.update(p, c, sky.night, sky.wet); decor.update(p, velocity, dt, sky.night, sky.wet)

@@ -43,7 +43,7 @@ vec3 interieur(vec2 cell, vec2 f, vec3 v, int room, float seed, float dist, out 
 void fragment() {
 	int mode = int(k.y + 0.5);
 	float fd = masse ? vis : fondu;
-	if (fd < 0.99) { float tr = trame(FRAGCOORD.xy); if (masse ? tr > fd : tr >= fd) discard; }
+	if (fd < 0.99) { float tr = trame(FRAGCOORD.xy); if (masse ? 1.0 - tr > fd : tr >= fd) discard; }
 	vec3 n = normalize(wn), v = w - CAMERA_POSITION_WORLD; float dist = length(v); v /= dist;
 	bool plat = abs(n.y) > 0.75; vec3 t = plat ? vec3(1, 0, 0) : normalize(vec3(n.z, 0, -n.x)); vec3 b = cross(n, t);
 	vec3 teinte = vers_lineaire(COLOR.rgb); float ao = COLOR.a; vec4 m = lire_monde(w + n * 2.0); float ciel = ciel_visible(m, w.y);

@@ -14,9 +14,9 @@ func _ready() -> void:
 		if w.begins_with("heure="): Game.city.set_time(float(w.trim_prefix("heure="))); continue
 		if w == "regule": regule = true; continue
 		if w.begins_with("rue="):      # rue=x,z : trottoir le plus proche, face à la rue
-			var c := w.trim_prefix("rue=").split(","); var q0 := Vector3(float(c[0]), 6.0, float(c[1])); var pt: Vector3 = Game.city.random_street_point(q0, 0.0, 30.0)
+			var c := w.trim_prefix("rue=").split(","); var q0 := Vector3(float(c[0]), 6.0, float(c[1])); seed(int(c[2]) if c.size() > 2 else 7); var pt: Vector3 = Game.city.random_street_point(q0, 0.0, 30.0)
 			var au_loin: Vector3 = Game.city.random_street_point(pt, 40.0, 80.0); var l: PackedVector3Array = Game.city.path_on_sidewalks(pt, au_loin); var v := (l[mini(2, l.size() - 1)] - pt) if l.size() > 1 else au_loin - pt
-			await vue(a[1], "rue_%s_%s" % [c[0].replace("-", "m"), c[1].replace("-", "m")], pt, atan2(-v.x, -v.z), -0.06, regule); continue
+			await vue(a[1], "rue_%s_%s%s" % ["_".join(c).replace("-", "m"), "regule" if regule else "libre", ""], pt, atan2(-v.x, -v.z), -0.06, regule); continue
 		match w:
 			"civil": p.set_suited(false); continue
 			"armure": p.set_suited(true); continue
@@ -47,7 +47,7 @@ func image(dossier: String, nom: String, regule: bool) -> void:
 	RenderingServer.render_loop_enabled = false
 	for i in 60: await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true
-	for i in 4: await get_tree().process_frame
+	for i in 14: await get_tree().process_frame      # la lumière du ciel se cale en une dizaine d'images
 	if regule:
 		# Le régulateur de core/frame_budget.gd, accéléré : un pas par image dessinée au lieu d'un toutes les 0,4 s.
 		for b in Game.player.get_parent().get_children():
@@ -59,4 +59,4 @@ func image(dossier: String, nom: String, regule: bool) -> void:
 	var n := "%s/%s.jpg" % [dossier, nom]
 	get_viewport().get_texture().get_image().save_jpg(n, 0.9)
 	var v := get_viewport().get_viewport_rid()
-	print(n, " joueur ", p.global_position.snappedf(0.1), " sol ", p.is_on_floor(), " appels ", RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), "+", RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " tri ", RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), " t ", Time.get_ticks_msec())
+	print(n, " joueur ", p.global_position.snappedf(0.1), " cap ", snappedf(Game.camera.yaw, 0.01), " sol ", p.is_on_floor(), " appels ", RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), "+", RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " tri ", RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), " t ", Time.get_ticks_msec())

@@ -332,8 +332,19 @@ func _note_pantin() -> void:
 func set_lod(level: int) -> void:
 	lod = clampi(level, 0, 2)
 	for m in skeleton.get_children():
-		if m is MeshInstance3D: m.visible = int(m.get_meta(&"lod", 0)) == lod and _montre(m)
+		if m is MeshInstance3D:
+			_voir(m)
+			# De près, l'ombre est projetée par la version moyenne : même silhouette, sept fois moins de triangles par passe.
+			var n := int(m.get_meta(&"lod", 0))
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod > 0 else (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	_post.active = lod < 2
+
+## Vrai pour le niveau affiché et, de près, pour le niveau moyen qui projette l'ombre.
+func niveau_vu(m: MeshInstance3D) -> bool:
+	var n := int(m.get_meta(&"lod", 0))
+	return n == lod or (lod == 0 and n == 1)
+
+func _voir(m: MeshInstance3D) -> void: m.visible = niveau_vu(m) and _montre(m)
 
 func _montre(m: MeshInstance3D) -> bool:
 	if m in suit_meshes: return suit_progress > 0.001
@@ -343,8 +354,8 @@ func _montre(m: MeshInstance3D) -> bool:
 func _set_suit(p: float) -> void:
 	suit_progress = clampf(p, 0.0, 1.0)
 	if skeleton == null: return
-	for m in suit_meshes: m.visible = suit_progress > 0.001 and int(m.get_meta(&"lod", 0)) == lod
-	for m in civil_meshes: m.visible = suit_progress < 0.999 and int(m.get_meta(&"lod", 0)) == lod
+	for m in suit_meshes: _voir(m)
+	for m in civil_meshes: _voir(m)
 
 # --- Animation --------------------------------------------------------------------------------------------------------
 

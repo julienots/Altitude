@@ -2,7 +2,7 @@ extends Node
 ## Tient la cadence : définition 3D et rayon de détail de la ville s'ajustent par petits pas. L'interface reste en pleine définition.
 ## Cadence bloquée à 60 par défaut : un écran à 120 Hz alterne sinon des images de 8 et 16 ms, et ça se voit plus que 60 réguliers.
 const RANGES := [Vector2(0.42, 0.62), Vector2(0.5, 0.78), Vector2(0.62, 1.0)]
-const TRIANGLES := [300000, 385000, 520000]     # budget d'une image par qualité
+const TRIANGLES := [330000, 440000, 600000]     # budget d'une image par qualité ; la ville entière à l'horizon en prend déjà 276 000
 var scale := 0.7
 var _average := 1.0 / 60.0
 var _wait := 2.0
@@ -55,7 +55,7 @@ func _pose(s: float) -> void:
 func _serre(d: float) -> void:
 	if Game.city: Game.city.sectors.serrage = clampf(Game.city.sectors.serrage - d, 0.55, 1.0)
 
-## Une vue trop chargée resserre le détail des immeubles (fondu déjà en place) ; il se rouvre quand la vue s'allège.
+## Une vue trop chargée resserre façades détaillées, arbres proches et portée des ombres ; tout se rouvre quand la vue s'allège.
 func _triangles() -> void:
 	if Game.city == null: return
 	var n := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)

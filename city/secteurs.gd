@@ -88,8 +88,17 @@ func _add_base(key: String, r: Dictionary) -> void:
 	if m.has("ma"): d.ma = _mesh(self, m.ma, mats.ajoure_masse, o.ma); d.ma.visibility_range_end = 320.0
 	_masses[key] = d
 
+## Bordures, marquages et corniches lointains : une avenue qui ouvre sur toute la ville en montre des centaines de milliers de triangles.
+const PORTEES := {"solp": 260.0, "mp": 360.0, "ma": 320.0}
+var _serre := 1.0
+func _porter_loin() -> void:
+	if absf(_serre - serrage) < 0.04 and not (_serre != serrage and serrage in [0.55, 1.0]): return
+	_serre = serrage; var k := remap(serrage, 0.55, 1.0, 0.5, 1.0)
+	for m: Dictionary in _masses.values():
+		for n: String in PORTEES: if m.has(n): m[n].visibility_range_end = PORTEES[n] * k
+
 func update(p: Vector3, dt: float, now := false) -> void:
-	_fade_step(dt if not now else 10.0)
+	_fade_step(dt if not now else 10.0); _porter_loin()
 	_wait -= dt
 	if _wait > 0.0 and not now and p.distance_squared_to(_focus) < 64.0: return
 	_wait = 0.25; _focus = p

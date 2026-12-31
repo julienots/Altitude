@@ -373,13 +373,13 @@ func _habiller(film: bool) -> void:
 			c.origine = n.get_surface_override_material(c.surface)
 			_copier(n.get_active_material(c.surface), c.film)
 			n.set_surface_override_material(c.surface, c.film)
-			n.visible = true
+			n.visible = avatar.niveau_vu(n)
 		elif n.get_surface_override_material(c.surface) == c.film: n.set_surface_override_material(c.surface, c.origine)
 	if _pieces: _pieces.visible = film
 
 func _montrer(arme: bool) -> void:
-	for m in avatar.suit_meshes: m.visible = arme
-	for m in avatar.civil_meshes: m.visible = not arme
+	for m in avatar.suit_meshes: m.visible = arme and avatar.niveau_vu(m)
+	for m in avatar.civil_meshes: m.visible = not arme and avatar.niveau_vu(m)
 
 # --- Plaques et tentacules : un seul maillage habillé ---------------------------------------------------------------
 
